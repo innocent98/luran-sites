@@ -113,6 +113,7 @@ export function Img({
       src={src}
       alt={image.alt}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       decoding="async"
       srcSet={srcSet}
       sizes={srcSet ? (sizes ?? "100vw") : undefined}
@@ -145,6 +146,7 @@ export function ActionBtn({
   kind = "primary",
   className,
   icon,
+  ariaLabel,
 }: {
   label: string;
   action: Cta["action"];
@@ -152,6 +154,8 @@ export function ActionBtn({
   kind?: "primary" | "secondary" | "ghost";
   className?: string;
   icon?: ReactNode;
+  /** When several buttons share a label ("Book"), say which one. */
+  ariaLabel?: string;
 }) {
   const resolved = resolveAction(action, actionCtx(ctx));
   if (!resolved) return null;
@@ -167,7 +171,7 @@ export function ActionBtn({
       ? whatsappHref(ctx.site.contact.whatsapp, resolved.prompt) ?? undefined
       : undefined;
     return (
-      <ChatButton className={cls} prompt={resolved.prompt} fallbackHref={wa}>
+      <ChatButton className={cls} prompt={resolved.prompt} fallbackHref={wa} ariaLabel={ariaLabel}>
         {inner}
       </ChatButton>
     );
@@ -176,6 +180,7 @@ export function ActionBtn({
     <a
       className={cls}
       href={resolved.href}
+      aria-label={ariaLabel}
       {...(resolved.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {inner}

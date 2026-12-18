@@ -22,6 +22,10 @@ import { PriceList } from "./sections/price-list";
 import { ProductGrid } from "./sections/product-grid";
 import { Stats } from "./sections/stats";
 import { Testimonials } from "./sections/testimonials";
+import { Team } from "./sections/team";
+import { ProcessSteps } from "./sections/process-steps";
+import { LogoStrip } from "./sections/logo-strip";
+import { Location } from "./sections/location";
 import type { Ctx } from "./ui";
 import { themeStyle } from "@/theme/tokens";
 
@@ -38,6 +42,10 @@ function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
     case "contact": return <Contact s={s} ctx={ctx} />;
     case "price_list": return <PriceList s={s} ctx={ctx} />;
     case "stats": return <Stats s={s} ctx={ctx} />;
+    case "team": return <Team s={s} ctx={ctx} />;
+    case "process_steps": return <ProcessSteps s={s} ctx={ctx} />;
+    case "logo_strip": return <LogoStrip s={s} ctx={ctx} />;
+    case "location": return <Location s={s} ctx={ctx} />;
   }
 }
 
@@ -68,6 +76,8 @@ export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound =
       <a className="skip" href="#main">Skip to content</a>
       <SiteHeader ctx={ctx} />
       <main id="main">
+        {/* every page needs exactly one h1: the hero supplies it, otherwise the page title does */}
+        {page.sections.some((s) => s.type === "hero") ? null : <h1 className="sr-only">{page.title}</h1>}
         {page.sections.map((s) => (
           <Block key={s.id} s={s} ctx={ctx} />
         ))}

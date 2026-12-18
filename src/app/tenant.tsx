@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { fetchByHost, fetchByHostFresh, type Resolved } from "@/api/client";
 import { normalizeHost } from "@/api/host";
 import type { SiteSpec } from "@/spec";
+import { ogLocale, originFor, pageUrl } from "./seo";
 
 export type TenantParams = { host: string; path?: string[] };
 
@@ -30,8 +31,18 @@ export function pageMetadata(site: Published, pageSlug: string): Metadata {
   const page = spec.pages.find((p) => p.slug === pageSlug);
   if (!page) return { title: spec.meta.name };
   const isHome = page.slug === "";
+  const title = isHome && spec.meta.tagline ? `${spec.meta.name}: ${spec.meta.tagline}` : `${page.title} · ${spec.meta.name}`;
+  const description = page.description ?? spec.meta.description;
+  const url = pageUrl(site, page.slug);
+  // Absolute, on the tenant's own primary host; generated per site by /og.png (palette + name, no remote images).
+  const image = { url: `${originFor(site)}/og.png`, width: 1200, height: 630, alt: spec.meta.name };
   return {
-    title: isHome && spec.meta.tagline ? `${spec.meta.name}: ${spec.meta.tagline}` : `${page.title} · ${spec.meta.name}`,
-    description: page.description ?? spec.meta.description,
+    metadataBase: new URL(originFor(site)),
+    title,
+    description,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    openGraph: { type: "website", siteName: spec.meta.name, title, description, url, locale: ogLocale(spec.meta.locale), images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }

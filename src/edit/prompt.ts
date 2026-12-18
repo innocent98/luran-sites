@@ -52,18 +52,22 @@ No prose, no markdown fences, nothing outside the JSON.
 hero: variant split|centered|fullbleed|editorial; heading<=90; subheading?<=220; primaryCta?; secondaryCta?; image? {src,alt}; badges[<=4 strings <=40]
 product_grid: variant cards|editorial|compact; heading<=90; subheading?; columns 2|3|4; items[1-24]{id,name<=80,description?<=240,price?{amount,currency},image?,badge?<=24}; itemAction whatsapp|chat|none; itemActionLabel<=24
 feature_list: variant cards|icons|list; heading; subheading?; items[2-8]{icon,title<=60,body<=200}
-about: variant split|centered; heading; paragraphs[1-4 strings <=600]; image?; stats[<=4]{value<=16,label<=40}
+about: variant split|centered|reversed|banner; heading; paragraphs[1-4 strings <=600]; image?; stats[<=4]{value<=16,label<=40}
 gallery: variant grid|masonry|strip; heading?; images[3-12]{src,alt,caption?<=120}
 testimonials: variant cards|quote|wall; heading; items[1-8]{quote<=300,author<=60,role?,rating? 1-5}
-faq: variant accordion|two_column; heading; items[2-12]{q<=160,a<=500}
-cta_banner: variant centered|split; heading; body?<=220; cta; secondaryCta?
-contact: variant split|card; heading; body?; showMap; showHours; showWhatsappButton; showChatButton   (phone/address/hours/social live in site.contact, edited with update_site)
-price_list: variant columns|list|cards; heading; groups[1-8]{title,items[1-20]{name,description?,price?,detail?}}; cta?
-stats: variant row|cards; heading?; items[2-4]{value<=16,label<=40}
+faq: variant accordion|two_column|cards; heading; items[2-12]{q<=160,a<=500}
+cta_banner: variant centered|split|bar; heading; body?<=220; cta; secondaryCta?
+contact: variant split|card|minimal; heading; body?; showMap; showHours; showWhatsappButton; showChatButton   (phone/address/hours/social live in site.contact, edited with update_site)
+price_list: variant columns|list|cards|menu|services; heading; groups[1-8]{title,items[1-20]{name,description?,price?,detail?}}; cta?; itemCta? (a per-item button such as "Book"; the item name is appended to the message)
+stats: variant row|cards|centered; heading?; items[2-4]{value<=16,label<=40}
+team: variant cards|list|portraits; heading; subheading?; members[1-12]{name<=60,role<=60,bio?<=240,image?}
+process_steps: variant horizontal|vertical|cards; heading; subheading?; steps[2-8]{title<=60,body<=220}; cta?   (numbered by the renderer; use only for a real sequence)
+logo_strip: variant row|grid; heading? (e.g. "Trusted by"); items[3-12]{name<=60,image?}
+location: variant split|card; heading; body?; landmark?<=120; directions[<=6 strings <=200] (numbered); parking?<=160; showHours; showMapsLink; cta?   (the address comes from site.contact; no map embed)
 Cta = {label<=32, action}; action = {kind:"link",href} | {kind:"whatsapp",message?<=300} | {kind:"chat",prompt?<=300} | {kind:"anchor",sectionId} | {kind:"call"}.
 href/src: https URL, /relative path, #anchor, mailto: or tel: only (images: https or /relative). Social networks: instagram|facebook|x|tiktok|youtube|linkedin.
 Icons: truck shield star heart clock map-pin phone mail gift sparkles leaf scissors utensils shirt credit-card message-circle check users award refresh
-Theme enums: style atelier|pulse|bloom|slate; fonts editorial-serif|modern-sans|friendly-rounded|bold-grotesk|classic-serif|tech-mono; radius none|sm|md|lg|full; density compact|comfortable|spacious; buttons solid|outline|pill; motion none|subtle|lively.`;
+Theme enums: style atelier|pulse|bloom|slate; fonts editorial-serif|modern-sans|friendly-rounded|bold-grotesk|classic-serif|tech-mono|luxe-display|warm-humanist|geometric-clean|soft-serif|condensed-impact|magazine-serif|swiss-neutral|space-tech|market-poppins|market-montserrat|didone-fashion|zine-mono|sturdy-slab|humanist-trust; radius none|sm|md|lg|full; density compact|comfortable|spacious; buttons solid|outline|pill; motion none|subtle|lively.`;
 
 // ---------- compact context ----------
 
@@ -79,6 +83,10 @@ const TYPE_WORDS: Record<string, string[]> = {
   contact: ["contact", "find us", "reach us", "location", "hours"],
   price_list: ["menu", "price list", "prices", "services", "pricing", "dish"],
   stats: ["stat", "number", "figure"],
+  team: ["team", "staff", "people", "founder", "stylist", "who we are"],
+  process_steps: ["step", "process", "how it works", "how we work"],
+  logo_strip: ["logo", "client", "partner", "trusted by", "brands"],
+  location: ["location", "directions", "find us", "address", "map", "parking"],
 };
 
 const GLOBAL_WORDS = ["whole site", "entire site", "all section", "every section", "all heading", "every heading", "all page", "whole website", "site-wide", "sitewide", "everything", "all text", "all copy", "all links", "every link", "the site", "the website", "it pop", "feel more", "feel less", "overall"];

@@ -12,7 +12,7 @@ import { slugFromHost } from "@/app/site-store";
 
 export type Plan = { poweredByRequired: boolean };
 export type Resolved =
-  | { kind: "published"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; spec: SiteSpec; bound: Bound; plan: Plan }
+  | { kind: "published"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; publishedAt: string | null; spec: SiteSpec; bound: Bound; plan: Plan }
   | { kind: "unpublished"; siteId: string }
   | { kind: "suspended"; siteId: string; reason: "abuse" | "plan_lapsed" | "owner_paused" }
   | { kind: "not_found" }
@@ -39,7 +39,7 @@ export function interpretByHost(body: unknown, allowDraft = false): Resolved {
   if (!r.spec || !r.bound) throw new UpstreamError("published response without spec or bound");
   const spec = parseSiteSpec(r.spec);
   if (!spec.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(spec.errors.slice(0, 20).map((e) => e.code))] };
-  return { kind: "published", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, spec: spec.spec, bound: r.bound, plan: r.plan };
+  return { kind: "published", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, publishedAt: r.publishedAt, spec: spec.spec, bound: r.bound, plan: r.plan };
 }
 
 async function callByHost(host: string, init: RequestInit & { next?: unknown }): Promise<Resolved> {
@@ -65,7 +65,7 @@ async function fromDisk(host: string): Promise<Resolved> {
   const res = await loadSite(slug);
   if (res.status === "not_found") return { kind: "not_found" };
   if (res.status === "invalid") return { kind: "invalid_spec", siteId: slug, codes: ["invalid"] };
-  return { kind: "published", siteId: slug, versionId: "disk", etag: "disk", host, primaryHost: host, spec: res.spec, bound: EMPTY_BOUND, plan: { poweredByRequired: false } };
+  return { kind: "published", siteId: slug, versionId: "disk", etag: "disk", host, primaryHost: host, publishedAt: null, spec: res.spec, bound: EMPTY_BOUND, plan: { poweredByRequired: false } };
 }
 
 /** ISR path. Tagged `host:<host>` so POST /api/revalidate can purge it. */

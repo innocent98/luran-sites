@@ -26,9 +26,18 @@ export function About({ s }: { s: S; ctx: Ctx }) {
   );
   return (
     <SectionShell s={s} className={`about about--${s.variant}`}>
-      {s.variant === "split" ? (
+      {s.variant === "split" || s.variant === "reversed" ? (
         <div className="about__grid">
           <div className="about__media">{s.image ? <Img image={s.image} sizes="(max-width: 860px) 100vw, 50vw" /> : <Art />}</div>
+          {text}
+        </div>
+      ) : s.variant === "banner" ? (
+        <div className="about__banner">
+          {s.image ? (
+            <div className="about__media about__media--wide">
+              <Img image={s.image} eager sizes="(max-width: 1100px) 100vw, 1100px" />
+            </div>
+          ) : null}
           {text}
         </div>
       ) : (
