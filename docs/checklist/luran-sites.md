@@ -22,6 +22,7 @@ M2 renderer production (PR #4 `feature/site-renderer-production` QA fixes; PR #5
 - [x] Pulse showcase (Danfo Strength Club); Bloom stat baseline; Slate illustration contrast
 - [x] SEO: metadata, canonical, OG + generated OG image, sitemap, robots, JSON-LD LocalBusiness / Product with live price (`docs/sop/renderer-seo-csp.md`)
 - [x] Signed preview token + `frame-ancestors` trust model; tenant CSP (production); no console violations in 33 pages x 3 widths
+- [x] Preview token hygiene: any `pt` request is `no-store` + `no-referrer`, stripped by 303, never cached (2026-12-19, `docs/sop/renderer-preview-token-hygiene.md`)
 - [x] Accessibility pass: axe 0 violations (99 runs), keyboard, focus, reduced motion (`docs/sop/renderer-g2-evidence.md`)
 - [x] G2 evidence committed under `docs/evidence/g2/`: screenshots (4 families x 3 widths), Lighthouse mobile, safety grep
 - [ ] Lighthouse performance >= 90 is stable on the 4 showcases (92-96); the generated blueprint site with remote stock images is borderline (78-90 across runs), see `docs/evidence/g2/lighthouse.md`
