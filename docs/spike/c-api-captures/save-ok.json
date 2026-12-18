@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit/save",
+    "body": {
+      "slug": "mama-nkechi-kitchen",
+      "spec": "<SiteSpec>"
+    }
+  },
+  "status": 200,
+  "response": {
+    "ok": true,
+    "file": "sites/mama-nkechi-kitchen.edited.json"
+  }
+}

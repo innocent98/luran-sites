@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/edit/spec?slug=mama-nkechi-kitchen"
+  },
+  "status": 200,
+  "response": {
+    "ok": true,
+    "spec": "<<full SiteSpec, elided in this capture; same shape as the request spec>>",
+    "source": "mama-nkechi-kitchen.json"
+  }
+}

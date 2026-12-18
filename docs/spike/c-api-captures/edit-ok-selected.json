@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "make this darker",
+      "selectedSectionId": "hero",
+      "viewingPageSlug": ""
+    }
+  },
+  "status": 200,
+  "response": {
+    "kind": "edit",
+    "ok": true,
+    "summary": "Changed the hero section tone to inverted for a darker appearance.",
+    "ops": [
+      {
+        "op": "update_section",
+        "sectionId": "hero",
+        "props": {
+          "tone": "inverted"
+        }
+      }
+    ],
+    "spec": "<<full SiteSpec, elided in this capture; same shape as the request spec>>",
+    "usage": {
+      "inputTokens": 3466,
+      "outputTokens": 36,
+      "ms": 2249,
+      "calls": 1,
+      "usd": 0.001444,
+      "model": "gpt-4.1-mini",
+      "repaired": false
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "change the text"
+    }
+  },
+  "status": 200,
+  "response": {
+    "kind": "clarify",
+    "ok": false,
+    "question": "Which section's text would you like to change, and what should the new text be?",
+    "usage": {
+      "inputTokens": 5234,
+      "outputTokens": 27,
+      "ms": 1314,
+      "calls": 1,
+      "usd": 0.0021368,
+      "model": "gpt-4.1-mini",
+      "repaired": false
+    }
+  }
+}

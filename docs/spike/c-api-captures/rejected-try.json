@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "make the hero heading exactly 150 characters long"
+    }
+  },
+  "status": 200,
+  "response": {
+    "kind": "unsupported",
+    "ok": false,
+    "reason": "The hero heading has a maximum length of 90 characters, so it cannot be made exactly 150 characters long.",
+    "suggestion": "You can make the hero subheading longer instead or add more descriptive text in another section.",
+    "usage": {
+      "inputTokens": 7333,
+      "outputTokens": 124,
+      "ms": 3991,
+      "calls": 2,
+      "usd": 0.0031316000000000004,
+      "model": "gpt-4.1-mini",
+      "repaired": true
+    }
+  }
+}

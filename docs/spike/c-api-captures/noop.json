@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "set the buttons to pill style"
+    }
+  },
+  "status": 200,
+  "response": {
+    "kind": "noop",
+    "ok": false,
+    "message": "That change would not alter the site (it already looks that way).",
+    "usage": {
+      "inputTokens": 3524,
+      "outputTokens": 27,
+      "ms": 1624,
+      "calls": 1,
+      "usd": 0.0014528000000000002,
+      "model": "gpt-4.1-mini",
+      "repaired": false
+    }
+  }
+}

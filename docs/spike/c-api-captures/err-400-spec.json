@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "make it darker"
+    }
+  },
+  "status": 400,
+  "response": {
+    "ok": false,
+    "kind": "error",
+    "message": "spec is not a valid SiteSpec",
+    "errors": [
+      "slug: Invalid input: expected string, received undefined",
+      "meta: Invalid input: expected object, received undefined",
+      "theme: Invalid input: expected object, received undefined",
+      "nav: Invalid input: expected array, received undefined",
+      "contact: Invalid input: expected object, received undefined"
+    ]
+  }
+}

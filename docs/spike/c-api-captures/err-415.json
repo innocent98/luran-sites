@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "x"
+    }
+  },
+  "status": 415,
+  "response": {
+    "ok": false,
+    "kind": "error",
+    "message": "content-type must be application/json"
+  }
+}

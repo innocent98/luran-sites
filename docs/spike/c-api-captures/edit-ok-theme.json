@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "change the primary colour to deep blue"
+    }
+  },
+  "status": 200,
+  "response": {
+    "kind": "edit",
+    "ok": true,
+    "summary": "Changed the primary color in the theme palette to a deep blue shade.",
+    "ops": [
+      {
+        "op": "set_theme_palette",
+        "palette": {
+          "primary": "#0b2a6f"
+        }
+      }
+    ],
+    "spec": "<<full SiteSpec, elided in this capture; same shape as the request spec>>",
+    "usage": {
+      "inputTokens": 5238,
+      "outputTokens": 39,
+      "ms": 1571,
+      "calls": 1,
+      "usd": 0.0021576000000000004,
+      "model": "gpt-4.1-mini",
+      "repaired": false
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "add a shopping cart with Paystack checkout"
+    }
+  },
+  "status": 200,
+  "response": {
+    "kind": "unsupported",
+    "ok": false,
+    "reason": "The site builder does not support shopping carts or payment integrations like Paystack.",
+    "suggestion": "You can add product listings and contact options for orders, but checkout and payment features are not supported.",
+    "usage": {
+      "inputTokens": 3615,
+      "outputTokens": 46,
+      "ms": 1513,
+      "calls": 1,
+      "usd": 0.0015195999999999999,
+      "model": "gpt-4.1-mini",
+      "repaired": false
+    }
+  }
+}

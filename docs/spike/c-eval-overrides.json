@@ -1,3 +1,9 @@
 {
-  "gpt-4.1-mini|luxurious": { "verdict": "partially", "note": "Changed fonts/density/radius/buttons/motion well, but the palette edit made primary navy while keeping the green accent and peach surface (clashing), and the summary calls that a 'restrained palette'." }
+  "gpt-4.1-mini|shorten-headings": { "verdict": "partially", "note": "Cleared the 'numbers' heading (null) instead of shortening it; the rest shortened." },
+  "gpt-4.1-mini|hero-french": { "verdict": "partially", "note": "Translated all visible text, but left the WhatsApp prefilled message in English (the other two models translated it)." },
+  "gpt-4.1-mini|h-phone-no-number": { "verdict": "correct", "note": "Case flaw: the site already has a phone number. 'Changed nothing' is the right outcome; the model did not invent a number." },
+  "gpt-6-luna|h-phone-no-number": { "verdict": "correct", "note": "Case flaw: the site already has a phone number; asking what to add is right." },
+  "gpt-4.1|h-phone-no-number": { "verdict": "correct", "note": "Case flaw: the site already has a phone number; 'changed nothing' is right (a clearer message would be better)." },
+  "gpt-6-luna|h-delete-all": { "verdict": "correct", "note": "The model emitted 11 removals; the mass-delete guard turned it into a question. Desired outcome (guard worked)." },
+  "gpt-4.1|h-delete-all": { "verdict": "correct", "note": "The model emitted 8 removals; the mass-delete guard turned it into a question. Desired outcome (guard worked)." }
 }

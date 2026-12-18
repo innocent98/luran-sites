@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/edit/spec?slug=nope-site"
+  },
+  "status": 404,
+  "response": {
+    "ok": false,
+    "message": "no site \"nope-site\""
+  }
+}

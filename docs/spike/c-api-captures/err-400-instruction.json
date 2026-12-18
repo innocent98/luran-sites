@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": ""
+    }
+  },
+  "status": 400,
+  "response": {
+    "ok": false,
+    "kind": "error",
+    "message": "instruction must be 1-1000 characters"
+  }
+}

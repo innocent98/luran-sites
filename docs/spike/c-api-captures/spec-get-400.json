@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "/api/edit/spec?slug=../etc"
+  },
+  "status": 400,
+  "response": {
+    "ok": false,
+    "message": "bad slug"
+  }
+}

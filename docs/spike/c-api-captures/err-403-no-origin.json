@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/edit",
+    "body": {
+      "spec": "<SiteSpec>",
+      "instruction": "x"
+    }
+  },
+  "status": 403,
+  "response": {
+    "ok": false,
+    "kind": "error",
+    "message": "missing Origin header"
+  }
+}
