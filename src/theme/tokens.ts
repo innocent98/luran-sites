@@ -49,6 +49,7 @@ export function themeStyle(theme: Theme): CSSProperties {
     "--c-text": p.text,
     "--c-muted": p.muted,
     "--c-on-primary": readableOn(p.primary),
+    "--c-on-accent": readableOn(p.accent),
     "--c-primary-soft": mix(p.background, p.primary, 0.1),
     "--c-accent-soft": mix(p.background, p.accent, 0.18),
     "--font-display": f.display,

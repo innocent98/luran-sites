@@ -1,0 +1,46 @@
+import type { Section } from "@/spec";
+import { Art, Head, Img, SectionShell, type Ctx } from "../ui";
+
+type S = Extract<Section, { type: "about" }>;
+
+export function About({ s }: { s: S; ctx: Ctx }) {
+  const text = (
+    <div className="about__text">
+      <Head eyebrow={s.eyebrow} heading={s.heading} />
+      <div className="about__prose">
+        {s.paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+      {s.stats.length > 0 && (
+        <dl className="about__stats">
+          {s.stats.map((st, i) => (
+            <div key={i}>
+              <dt>{st.label}</dt>
+              <dd>{st.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+  return (
+    <SectionShell s={s} className={`about about--${s.variant}`}>
+      {s.variant === "split" ? (
+        <div className="about__grid">
+          <div className="about__media">{s.image ? <Img image={s.image} /> : <Art />}</div>
+          {text}
+        </div>
+      ) : (
+        <div className="about__center">
+          {text}
+          {s.image ? (
+            <div className="about__media about__media--wide">
+              <Img image={s.image} />
+            </div>
+          ) : null}
+        </div>
+      )}
+    </SectionShell>
+  );
+}

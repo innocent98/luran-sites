@@ -30,6 +30,12 @@
  *   { type: "luran:selected", sectionId | null }
  *       Mark a section as the editor's current selection (persistent outline). null clears it.
  *
+ * Trust model (spike): messages are only accepted from `window.parent`; set
+ * NEXT_PUBLIC_PREVIEW_PARENT_ORIGIN to also pin the parent's origin. Specs are re-validated and
+ * rendered as text only, so a hostile parent can change what the preview shows but not run code
+ * in it. Before production: gate ?preview=1 behind a signed token and send
+ * `Content-Security-Policy: frame-ancestors <editor-origin>` (and 'none' on normal responses).
+ *
  * Preview-mode behaviour: sections get a hover outline with a `type · id` label; scroll-reveal
  * animations are off; the Luran chat widget is not injected; header/footer links still navigate
  * (keeping ?preview=1) but section content is inert.
@@ -74,6 +80,9 @@ export function PreviewBridge({ initialSpec, pageSlug }: { initialSpec: SiteSpec
   useEffect(() => {
     function onMessage(event: MessageEvent) {
       if (event.source !== window.parent || window.parent === window) return;
+      // Optional hard allowlist of the editor origin (set in any shared/hosted environment).
+      const allowed = process.env.NEXT_PUBLIC_PREVIEW_PARENT_ORIGIN;
+      if (allowed && event.origin !== allowed) return;
       const data = event.data as { type?: unknown; spec?: unknown; rev?: unknown; sectionId?: unknown } | null;
       if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 

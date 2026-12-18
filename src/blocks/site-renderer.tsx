@@ -1,17 +1,76 @@
-// TEMPORARY stub: replaced by the real block renderer in the next commit.
-import type { SiteSpec } from "@/spec";
+/**
+ * SiteRenderer: draws one page of a SiteSpec. Pure function of (spec, pageSlug, preview), so the
+ * same component serves normal requests (server) and the editor preview (client hot-swap).
+ *
+ * Theme tokens become CSS variables on the wrapper; the style family, motion, density and button
+ * style are `data-*` attributes that the stylesheets key off. Blocks never hard-code colours.
+ */
+import type { CSSProperties } from "react";
+import type { Section, SiteSpec } from "@/spec";
+import { LuranWidget } from "./client/luran-widget";
+import { SiteFooter, SiteHeader } from "./site-chrome";
+import { About } from "./sections/about";
+import { Contact } from "./sections/contact";
+import { CtaBanner } from "./sections/cta-banner";
+import { Faq } from "./sections/faq";
+import { FeatureList } from "./sections/feature-list";
+import { Gallery } from "./sections/gallery";
+import { Hero } from "./sections/hero";
+import { PriceList } from "./sections/price-list";
+import { ProductGrid } from "./sections/product-grid";
+import { Stats } from "./sections/stats";
+import { Testimonials } from "./sections/testimonials";
+import type { Ctx } from "./ui";
+import { fontVariableClasses } from "@/theme/fonts";
+import { themeStyle } from "@/theme/tokens";
 
-export function SiteRenderer({ spec, pageSlug, preview }: { spec: SiteSpec; pageSlug: string; preview?: boolean }) {
-  const page = spec.pages.find((p) => p.slug === pageSlug) ?? spec.pages[0];
+function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
+  switch (s.type) {
+    case "hero": return <Hero s={s} ctx={ctx} />;
+    case "product_grid": return <ProductGrid s={s} ctx={ctx} />;
+    case "feature_list": return <FeatureList s={s} ctx={ctx} />;
+    case "about": return <About s={s} ctx={ctx} />;
+    case "gallery": return <Gallery s={s} ctx={ctx} />;
+    case "testimonials": return <Testimonials s={s} ctx={ctx} />;
+    case "faq": return <Faq s={s} ctx={ctx} />;
+    case "cta_banner": return <CtaBanner s={s} ctx={ctx} />;
+    case "contact": return <Contact s={s} ctx={ctx} />;
+    case "price_list": return <PriceList s={s} ctx={ctx} />;
+    case "stats": return <Stats s={s} ctx={ctx} />;
+  }
+}
+
+export function SiteRenderer({ spec, pageSlug, preview = false }: { spec: SiteSpec; pageSlug: string; preview?: boolean }) {
+  const page = spec.pages.find((p) => p.slug === pageSlug) ?? spec.pages.find((p) => p.slug === "") ?? spec.pages[0];
+  const ctx: Ctx = { site: spec, page, preview };
+  const t = spec.theme;
+  const demo = {
+    tenantId: process.env.NEXT_PUBLIC_LURAN_DEMO_TENANT_ID,
+    publicKey: process.env.NEXT_PUBLIC_LURAN_DEMO_PUBLIC_KEY,
+  };
+  const tenantId = spec.chat.tenantId || demo.tenantId;
+  const publicKey = spec.chat.publicKey || demo.publicKey;
+
   return (
-    <div className="lsite" data-style={spec.theme.style} data-preview={preview ? "1" : undefined}>
-      <main>
+    <div
+      className={`lsite ${fontVariableClasses}`}
+      data-style={t.style}
+      data-motion={t.motion}
+      data-density={t.density}
+      data-buttons={t.buttons}
+      data-radius={t.radius}
+      data-preview={preview ? "1" : undefined}
+      style={themeStyle(t) as CSSProperties}
+    >
+      <a className="skip" href="#main">Skip to content</a>
+      <SiteHeader ctx={ctx} />
+      <main id="main">
         {page.sections.map((s) => (
-          <section key={s.id} data-section-id={s.id} data-section-type={s.type} style={{ padding: 48 }}>
-            <h2>{"heading" in s ? s.heading : s.type}</h2>
-          </section>
+          <Block key={s.id} s={s} ctx={ctx} />
         ))}
       </main>
+      <SiteFooter ctx={ctx} />
+      {!preview && spec.chat.enabled && tenantId && publicKey ? <LuranWidget tenantId={tenantId} publicKey={publicKey} /> : null}
     </div>
   );
 }
