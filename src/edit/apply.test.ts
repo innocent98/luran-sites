@@ -9,7 +9,7 @@ const img = (n: number) => ({ src: `https://example.com/${n}.jpg`, alt: `img ${n
 
 function makeSpec(): SiteSpec {
   return SiteSpec.parse({
-    version: 1,
+    schema_version: 1,
     slug: "test-shop",
     meta: { name: "Test Shop", tagline: "Things", locale: "en", currency: "NGN" },
     theme: {

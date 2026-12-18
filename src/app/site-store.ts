@@ -8,7 +8,7 @@
  */
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { SiteSpec } from "@/spec";
+import { parseSiteSpec, type SiteSpec } from "@/spec";
 
 export type LoadResult =
   | { status: "ok"; spec: SiteSpec }
@@ -57,13 +57,11 @@ export async function loadSite(slug: string): Promise<LoadResult> {
   let result: LoadResult;
   try {
     const raw = JSON.parse(await readFile(file, "utf8"));
-    const parsed = SiteSpec.safeParse(raw);
-    result = parsed.success
-      ? { status: "ok", spec: parsed.data }
-      : {
-          status: "invalid",
-          issues: parsed.error.issues.slice(0, 12).map((i) => ({ path: i.path.join(".") || "(root)", message: i.message })),
-        };
+    // parseSiteSpec upgrades older documents (schema_version) before validating.
+    const parsed = parseSiteSpec(raw);
+    result = parsed.ok
+      ? { status: "ok", spec: parsed.spec }
+      : { status: "invalid", issues: parsed.errors.slice(0, 12).map((e) => ({ path: e.path || "(root)", message: e.message })) };
   } catch {
     result = { status: "invalid", issues: [{ path: "(file)", message: "The site file is not valid JSON." }] };
   }

@@ -61,7 +61,8 @@
       "properties": {
         "logoUrl": {
           "type": "string",
-          "maxLength": 1000
+          "maxLength": 1000,
+          "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
         },
         "colors": {
           "default": [],
@@ -95,7 +96,8 @@
           },
           "imageUrl": {
             "type": "string",
-            "maxLength": 1000
+            "maxLength": 1000,
+            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
           },
           "category": {
             "type": "string",
@@ -222,7 +224,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "maxLength": 1000
+        "maxLength": 1000,
+        "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
       }
     },
     "chat": {

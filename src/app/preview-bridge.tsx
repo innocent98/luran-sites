@@ -41,7 +41,7 @@
  * (keeping ?preview=1) but section content is inert.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SiteSpec } from "@/spec";
+import { parseSiteSpec, type SiteSpec } from "@/spec";
 import { SiteRenderer } from "@/blocks/site-renderer";
 
 type Issue = { path: string; message: string };
@@ -87,15 +87,13 @@ export function PreviewBridge({ initialSpec, pageSlug }: { initialSpec: SiteSpec
       if (!data || typeof data !== "object" || typeof data.type !== "string") return;
 
       if (data.type === "luran:spec") {
-        const parsed = SiteSpec.safeParse(data.spec);
-        if (!parsed.success) {
-          const issues: Issue[] = parsed.error.issues
-            .slice(0, 20)
-            .map((i) => ({ path: i.path.join(".") || "(root)", message: i.message }));
+        const parsed = parseSiteSpec(data.spec);
+        if (!parsed.ok) {
+          const issues: Issue[] = parsed.errors.slice(0, 20).map((e) => ({ path: e.path || "(root)", message: e.message }));
           post({ type: "luran:spec-error", issues, rev: data.rev });
           return;
         }
-        setSpec(parsed.data);
+        setSpec(parsed.spec);
         post({ type: "luran:spec-applied", rev: data.rev });
       } else if (data.type === "luran:highlight" && typeof data.sectionId === "string") {
         const el = rootRef.current?.querySelector<HTMLElement>(`[data-section-id="${CSS.escape(data.sectionId)}"]`);

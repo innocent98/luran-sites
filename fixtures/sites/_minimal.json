@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "schema_version": 1,
   "slug": "minimal-demo",
   "meta": { "name": "Minimal Demo", "tagline": "A reference site that validates", "locale": "en", "currency": "NGN" },
   "theme": {

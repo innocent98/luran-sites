@@ -1,0 +1,216 @@
+# Public API: what the renderer consumes from the Luran backend
+
+Status: **contract draft v1 (2026-12-18), owned by stream RENDER; the backend (stream BE) implements exactly this.**
+Shapes below are the contract, not captures: the endpoints do not exist yet. When BE ships (gate G1) each
+example is replaced by a live capture and this banner changes to "verified". Machine-readable versions
+(zod + exported JSON Schema for every body below) are added to this repo in milestone M2 under
+`schema/public-api.*.json`; until then this document is authoritative. Anything not written here is not part of the contract.
+
+Related: the site contract itself (`SiteSpec`, EditOps, error codes) is frozen as **contract v1**:
+`schema/site-spec.schema.json`, `src/spec/**`, corpus in `fixtures/contract/` (see its README).
+
+## 0. Conventions
+
+| Item | Rule |
+|---|---|
+| Base | `https://api.luranai.com/api/v1` (staging: `https://staging-api.luranai.com/api/v1`) |
+| Callers | the renderer's **server** (never a browser), plus the end visitor's browser for nothing: forms go through the renderer (section 4) |
+| Auth (renderer to API) | header `X-Renderer-Key: <secret>`. Missing or wrong: `401` `unauthorized`. The key is per environment, rotated by overlap (API accepts two keys) |
+| Auth (API to renderer) | `Authorization: Bearer <REVALIDATE_SECRET>` on `POST /api/revalidate` (section 3) |
+| Format | JSON, UTF-8, `Content-Type: application/json`. Timestamps ISO-8601 UTC with `Z`. Money is a number in **major units** (`4500` = NGN 4,500; at most 2 decimals) next to an ISO-4217 `currency`, same as `SiteSpec` |
+| Error envelope | every non-2xx: `{ "error": { "code": "<stable_snake_case>", "message": "<human, English>", "details": { ... }? } }`. Clients switch on `code`, never on `message` |
+| `null` vs absent | in responses every documented key is ALWAYS present; "no value" is `null` or `[]`, never a missing key |
+| Unknown fields | clients ignore unknown response fields (additive evolution); the API ignores nothing in requests: unknown request fields are `422` |
+| Host | lowercase, no port, no trailing dot, IDN as punycode. The renderer normalises before calling; the API normalises again and rejects garbage |
+
+## 1. Resolve a host to a published site
+
+`GET /public/sites/by-host?host=<host>`
+
+Headers in: `X-Renderer-Key`, optional `If-None-Match: "<etag>"`.
+
+`200` (a site exists for the host; `state` says what to show):
+
+```json
+{
+  "state": "published",
+  "siteId": "3f1c6c0e-5b0e-4c7a-9a52-0d8b1e2a7c11",
+  "versionId": "a7d2b8c4-0d34-4f5e-8f6e-6c1c2f0b9e55",
+  "etag": "\"v-a7d2b8c4-b8f1\"",
+  "schemaVersion": 1,
+  "host": "demo-shop.example-sites.com",
+  "primaryHost": "demo-shop.example-sites.com",
+  "publishedAt": "2026-12-18T10:15:00Z",
+  "suspended": false,
+  "suspension": null,
+  "plan": { "poweredByRequired": true },
+  "spec": { "schema_version": 1, "slug": "demo-shop", "...": "a complete SiteSpec, already validated by the API" },
+  "bound": {
+    "offerings": [
+      { "id": "off_01", "name": "Party jollof with chicken", "description": "Serves 6", "price": { "amount": 4500, "currency": "NGN" },
+        "imageUrl": "https://res.cloudinary.com/demo/image/upload/v1/jollof.jpg", "category": "Mains", "available": true, "updatedAt": "2026-12-18T09:00:00Z" }
+    ],
+    "reviews": {
+      "summary": { "count": 24, "average": 4.8 },
+      "items": [ { "id": "rev_01", "author": "Adaeze U.", "text": "Booked at 9, seated at 9.", "rating": 5, "date": "2026-12-01T00:00:00Z", "source": "luran" } ]
+    },
+    "hours": {
+      "timezone": "Africa/Lagos",
+      "weekly": [ { "day": "mon", "opens": "09:00", "closes": "18:00" }, { "day": "sun", "opens": null, "closes": null } ],
+      "display": [ { "days": "Mon to Sat", "hours": "9am to 6pm" }, { "days": "Sunday", "hours": "Closed" } ]
+    },
+    "contact": {
+      "whatsapp": "2348100000001", "phone": "+234 810 000 0001", "email": "hello@demo.example",
+      "address": "1 Demo Street, Lagos", "geo": { "lat": 6.4281, "lng": 3.4219 },
+      "social": [ { "network": "instagram", "url": "https://instagram.com/demo" } ]
+    },
+    "collections": []
+  }
+}
+```
+
+Field rules:
+
+| Field | Meaning |
+|---|---|
+| `state` | `"published"` \| `"unpublished"` (site exists, never published, or unpublished by the owner) \| `"suspended"` (takedown or billing) |
+| `spec` | the SiteSpec of the **published** version, `schema_version` as stored (the renderer runs `parseSiteSpec`, so older versions are fine). **`null` unless `state` is `published`.** A suspended site's spec is never sent |
+| `bound` | live tenant data, `null` unless published. See 1.1. Every key present |
+| `primaryHost` | the canonical host (a custom domain once verified, else the sites subdomain). If it differs from `host`, the renderer answers `308` to the same path on `primaryHost` |
+| `suspension` | `null` unless suspended: `{ "reason": "abuse" \| "plan_lapsed" \| "owner_paused", "since": "<iso>" }`. Only these three reasons are ever sent |
+| `plan.poweredByRequired` | when `true` the renderer shows "Powered by Luran" even if `spec.footer.showPoweredBy` is false |
+| `etag` | strong tag of `(versionId, bound data hash)`; changes when ANY of spec or bound changes |
+| `suspended` | convenience: `state === "suspended"` |
+
+Other responses:
+
+| Status | When | Body |
+|---|---|---|
+| `304` | `If-None-Match` equals the current `etag` | empty, `ETag` header repeated |
+| `400` | `host` missing or not a valid hostname | `invalid_host` |
+| `401` | missing/wrong `X-Renderer-Key` | `unauthorized` |
+| `404` | **no site is mapped to this host** (never existed, or domain removed) | `site_not_found` |
+| `429` | renderer exceeded its quota (default 600 requests/min per key) | `rate_limited`, `Retry-After` header |
+| `5xx` | API failure | `internal_error`; the renderer keeps serving its cached copy (section 2) |
+
+Response headers: `ETag: <etag>`, `Cache-Control: no-cache` (the renderer is the cache; the API always revalidates), `Vary: X-Renderer-Key`.
+An unpublished host returns **200** with `state: "unpublished"` and `spec: null` on purpose, so "this address is reserved" and "nothing here" look different to a visitor.
+
+### 1.1 `bound`: what is live data
+
+The spec holds copy and structure; `bound` holds what changes without a republish. Binding rules (the renderer implements them):
+
+| Block | Binding |
+|---|---|
+| `product_grid` items with `offeringId` | name, description, price, image, availability and badge-less "sold out" state come from the matching `bound.offerings[id]`; the spec values are only the fallback when the id is not found. An offering that is `available: false` renders as unavailable, never silently removed. (A "show offerings of category X" binding is added in contract revision 2.) |
+| `testimonials`, reviews strip | `bound.reviews.items` (moderated and approved only), newest first, at most 50; `summary` feeds the aggregate rating |
+| `contact`, footer, header call/WhatsApp, JSON-LD | `bound.contact` field by field: a non-null bound value wins over `spec.contact`, `null` falls back to the spec |
+| hours (contact block, footer, "open now", JSON-LD) | `bound.hours.weekly` (24h `HH:MM` in `timezone`, both `null` = closed) for logic; `display` for text. `weekly` is empty when the tenant has no structured hours; then `spec.contact.hours` is used |
+
+Limits: `offerings` at most 200 (published, non-archived, ordered by tenant sort order), `reviews.items` at most 50.
+`collections` is `[]` until Phase 5 (section 4): each entry is a form definition
+`{ "key": "enquiry", "title": "Send an enquiry", "submitLabel": "Send", "successMessage": "Thanks, we will reply soon.",
+"fields": [ { "name": "name", "type": "text", "label": "Your name", "required": true, "maxLength": 80 }, ... ] }` with field types
+`text | textarea | email | phone | select | checkbox | number | date` (`select` has `choices: string[]`).
+
+## 2. What the renderer does with it
+
+| Situation | Renderer response |
+|---|---|
+| `published` | renders the site, `200`, `Cache-Control: public, s-maxage=60, stale-while-revalidate=86400`, `ETag` = API etag |
+| `unpublished` | branded "this site is not live yet" page, **404**, `noindex` |
+| `suspended`, reason `abuse` | neutral takedown page, **410**, `noindex`, no tenant content, no cached copy served |
+| `suspended`, other reasons | "this site is temporarily unavailable" page, **503** with `Retry-After: 3600`, `noindex` |
+| `404 site_not_found` | "there is no site at this address" page, **404**, `noindex` |
+| API unreachable or `5xx` | serves the last good copy (stale) for up to 24 h, then a generic "temporarily unavailable" page, **503**; never renders partial data |
+| spec fails `parseSiteSpec` | "this site needs attention" page, **503** (never cached), logged with `siteId` and the contract error codes; the API guarantees published specs validate, so this is an incident |
+| `host` is the bare sites domain or an unknown label of it | landing page (no API call for the bare domain) |
+
+Freshness: each `by-host` result is cached per host for at most **60 s** (safety net), and purged immediately by section 3. A price or review change reaches visitors in about a minute without a republish; a publish or suspension is immediate after the API calls the revalidate endpoint.
+
+## 3. Purging the renderer's cache
+
+`POST https://<renderer-origin>/api/revalidate` (the renderer's own origin; one per environment)
+
+Headers: `Authorization: Bearer <REVALIDATE_SECRET>` (constant-time compare), `Content-Type: application/json`.
+
+```json
+{ "tags": ["site:3f1c6c0e-5b0e-4c7a-9a52-0d8b1e2a7c11", "bound:3f1c6c0e-5b0e-4c7a-9a52-0d8b1e2a7c11", "host:old-name.example-sites.com"] }
+```
+
+| Tag | Send it when | Effect |
+|---|---|---|
+| `site:<siteId>` | publish, unpublish, rollback, suspend, unsuspend, slug or domain change, theme/spec change | purges every host of that site (spec, bound, sitemap, OG images, robots) |
+| `bound:<siteId>` | an offering, review, hours or contact value changed | same purge (one cached payload today); sent separately so the renderer can split the cache later without an API change |
+| `host:<host>` | a host stopped or started pointing at a site (domain added, removed, slug renamed): send the OLD and the NEW host | purges that host's resolution |
+
+`200` `{ "revalidated": ["site:3f1c...", "bound:3f1c..."], "at": "2026-12-18T10:15:03Z" }`.
+`400` `invalid_body` (not 1..50 strings of the allowed forms). `401` `unauthorized`. The call is idempotent; unknown tags are accepted and do nothing.
+The renderer resolves `site:`/`bound:` tags to hosts with `GET /public/sites/{siteId}/hosts` (below), so the API never needs to list hosts in its purge call.
+Delivery: the API retries with backoff for 5 minutes on non-2xx and logs a failure metric; a missed purge self-heals within 60 s because of the TTL.
+
+`GET /public/sites/{siteId}/hosts` (auth `X-Renderer-Key`) returns `200 { "siteId": "...", "hosts": ["demo-shop.example-sites.com", "www.demo.ng"], "primaryHost": "www.demo.ng" }`, `404 site_not_found`.
+
+## 4. Form submissions (collections)
+
+Specified now so Phase 5 (BE2) and the renderer build to one shape. **Implementation status: renderer form block follows contract revision 2; backend in Phase 5.**
+
+Browser to renderer (same origin, no CORS): `POST /_luran/forms/{key}` with the body below. The renderer adds `X-Renderer-Key`, `X-Luran-Client-Ip` (the visitor's IP; the API trusts this header ONLY with a valid renderer key, hashes it, never stores it raw) and `X-Luran-Host`, then calls:
+
+`POST /public/sites/{siteId}/collections/{key}/entries`
+
+```json
+{ "fields": { "name": "Ada", "email": "ada@example.com", "message": "Do you do weddings?" },
+  "hp": "",
+  "startedAt": "2026-12-18T10:14:12Z",
+  "page": "/contact" }
+```
+
+| Field | Rule |
+|---|---|
+| `fields` | exactly the names of the collection definition (`bound.collections[].fields`); unknown names are `422 unknown_field` |
+| `hp` | honeypot (rendered as a visually hidden, `tabindex=-1`, `autocomplete=off` input). Non-empty: the API answers the normal `202` and **drops the entry silently** (the bot learns nothing) |
+| `startedAt` | when the form was shown (set at render time by the renderer, signed or not, advisory). Submitted less than 2 s after: treated as spam like `hp` |
+| `page` | path the visitor was on (max 200 chars), for the inbox |
+| `turnstileToken` | optional; required only when the collection has Turnstile enabled |
+
+Responses (all with `Cache-Control: no-store`):
+
+| Status | Body | Notes |
+|---|---|---|
+| `202` | `{ "status": "received", "message": "Thanks, we got your message." }` | the ONLY success shape; identical for accepted, honeypot-dropped and silently rate-shadowed entries. `message` is the collection's `successMessage` |
+| `422` | `{ "error": { "code": "validation_failed", "message": "Please check the highlighted fields.", "details": { "fields": { "email": "invalid_email", "name": "required" } } } }` | field codes: `required`, `too_long`, `too_short`, `invalid_email`, `invalid_phone`, `invalid_choice`, `invalid_number`, `invalid_date`, `unknown_field`, `captcha_failed` |
+| `404` | `collection_not_found` or `site_not_found` | also for suspended/unpublished sites (no information leak) |
+| `413` | `payload_too_large` | body limit 16 KiB |
+| `415` | `unsupported_media_type` | |
+| `429` | `{ "error": { "code": "rate_limited", "message": "Too many submissions. Try again in a few minutes.", "details": { "retryAfterSeconds": 300 } } }` + `Retry-After` | limits: 5/min and 30/day per hashed IP per site, 200/day per collection (defaults, per-plan configurable) |
+| `401` | `unauthorized` | bad renderer key |
+
+The renderer shows `message` on `202`, maps `details.fields` onto inputs on `422`, and shows the rate-limit text on `429`. Its own `/_luran/forms/{key}` replies with the same status and body.
+Notifications, inbox and retention are the backend's concern and are not visible here.
+
+## 5. Chat widget
+
+No endpoint. The publish step writes the widget credentials into the published spec: `spec.chat = { "enabled": true, "tenantId": "<tenant uuid>", "publicKey": "pk_live_...", "greeting": "..." }`
+(never from tenant-editable input; `publicKey` is public by design). The renderer loads the Luran widget script and calls `Luran.init({ tenantId, apiKey: publicKey })`
+**only when `chat.enabled` and both values are present**; there is no demo-credential fallback in production builds.
+
+## 6. Preview of unpublished versions (editor iframe)
+
+The dashboard shows a draft by embedding `https://<slug>.<sites-domain>/<path>?preview=1&pt=<token>` in an iframe.
+
+1. BE mints the token on `POST /sites/{siteId}/preview-token` (tenant JWT, owner only) and returns `{ "url": "...", "expiresAt": "..." }`.
+2. Token: JWT, alg **EdDSA (Ed25519)**, header `typ: "luran-preview"`; claims `iss: "luran-api"`, `aud: "luran-renderer-preview"`, `sub: <siteId>`, `ver: <versionId>`, `iat`, `exp` (at most 30 minutes after `iat`), `jti`. The renderer holds only the PUBLIC key (`PREVIEW_PUBLIC_KEY`, rotated with a `kid` header).
+3. The renderer verifies signature, `aud`, `exp`, that `sub` matches the host's site, and fetches the version with `GET /public/sites/{siteId}/versions/{versionId}` (auth `X-Renderer-Key`; same body as section 1 with `state: "draft"`; `404 version_not_found`). It then sets an httpOnly, `Secure`, `SameSite=None; Partitioned` cookie scoped to that host and redirects to the same URL without `pt`, so tokens never linger in history or `Referer`.
+4. Preview responses carry `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, and `Content-Security-Policy: frame-ancestors <dashboard origins>`. Non-preview responses carry `frame-ancestors 'none'`.
+5. Without a valid token `?preview=1` is ignored (the normal published page renders, not framable).
+
+## 7. Not in this contract
+
+Analytics ingestion, domain management, payments, and the editor/chat API (they belong to the tenant-authenticated API, documented in the dashboard guides).
+
+## 8. Verification
+
+| Section | Status |
+|---|---|
+| 0 to 6 | **draft, not yet verified against a live backend.** The renderer is built against a local mock that serves exactly these bodies (M2); BE gate G1 replaces examples with live captures and flips this table |

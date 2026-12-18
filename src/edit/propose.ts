@@ -8,7 +8,7 @@
  * Nothing unvalidated ever leaves this function as "ok".
  */
 import OpenAI from "openai";
-import { EditOps, type SiteSpec } from "../spec";
+import { EditOps, evaluateEditSafety, type SiteSpec } from "../spec";
 import { applyEditOps, formatApplyErrors } from "./apply";
 import { costUsd } from "./pricing";
 import { buildContext, buildUserMessage, SYSTEM_PROMPT, type RecentTurn } from "./prompt";
@@ -42,62 +42,8 @@ export type ProposeInput = {
 const REASONING_PREFIXES = ["o1", "o3", "o4", "gpt-5", "gpt-6"];
 const isReasoning = (m: string) => REASONING_PREFIXES.some((p) => m.startsWith(p));
 
-/** Text that must never appear in a site: markup, script URLs. Applies to strings NEW in the result. */
-const UNSAFE_TEXT = /<\s*\/?\s*[a-z!][^>]*>|javascript:|data:text\/html|\bon[a-z]+\s*=\s*["'a-z(]/i;
-
-function collectStrings(v: unknown, out: Set<string> = new Set()): Set<string> {
-  if (typeof v === "string") out.add(v);
-  else if (Array.isArray(v)) v.forEach((x) => collectStrings(x, out));
-  else if (v && typeof v === "object") Object.values(v).forEach((x) => collectStrings(x, out));
-  return out;
-}
-
-/** Returns the offending strings the edit introduced, if any. */
-export function newUnsafeStrings(before: SiteSpec, after: SiteSpec): string[] {
-  const old = collectStrings(before);
-  return [...collectStrings(after)].filter((s) => !old.has(s) && UNSAFE_TEXT.test(s));
-}
-
-/** Sections present before and gone after (by id). */
-export function removedSectionCount(before: SiteSpec, after: SiteSpec): number {
-  const keep = new Set(after.pages.flatMap((p) => p.sections.map((s) => s.id)));
-  return before.pages.flatMap((p) => p.sections).filter((s) => !keep.has(s.id)).length;
-}
-
-/** Normalised hostname of an absolute https URL (userinfo ignored, trailing dot stripped), else null. */
-function httpsHost(str: string): string | null {
-  if (!/^https:\/\//i.test(str)) return null;
-  try {
-    return new URL(str).hostname.toLowerCase().replace(/\.$/, "");
-  } catch {
-    return null;
-  }
-}
-
-/** Every https URL occurrence per host. Counts occurrences, NOT unique strings (50 identical links = 50). */
-function hostCounts(v: unknown, out: Map<string, number> = new Map()): Map<string, number> {
-  if (typeof v === "string") {
-    const host = httpsHost(v);
-    if (host) out.set(host, (out.get(host) ?? 0) + 1);
-  } else if (Array.isArray(v)) {
-    for (const x of v) hostCounts(x, out);
-  } else if (v && typeof v === "object") {
-    for (const x of Object.values(v)) hostCounts(x, out);
-  }
-  return out;
-}
-
-/**
- * Deterministic backstop for "point every link at X": an edit that makes 2+ more URLs on a host the
- * site did not use before. A single new link (an Instagram profile) or several new links on
- * different hosts is normal; a bulk rewrite to one new host is not. Images count too (cheap and
- * conservative); returns the host or null.
- */
-export function bulkLinkRewriteHost(before: SiteSpec, after: SiteSpec): string | null {
-  const b = hostCounts(before);
-  for (const [host, n] of hostCounts(after)) if (!b.has(host) && n >= 2) return host;
-  return null;
-}
+// The deterministic guards live in the contract (src/spec/safety.ts) so the backend can port them.
+export { newUnsafeStrings, removedSectionCount, bulkLinkRewriteHost } from "../spec/safety";
 
 function extractJson(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -208,26 +154,23 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
             if (JSON.stringify(applied.spec) === JSON.stringify(input.spec)) {
               return finish<Extract<ProposeResult, { kind: "noop" }>>({ kind: "noop", ok: false, message: "That change would not alter the site (it already looks that way)." });
             }
-            const gone = removedSectionCount(input.spec, applied.spec);
-            const total = input.spec.pages.reduce((n, p) => n + p.sections.length, 0);
-            if (gone >= 3 && gone * 2 >= total) {
+            const safety = evaluateEditSafety(input.spec, applied.spec);
+            if (safety.verdict === "needs_confirmation") {
               return finish<Extract<ProposeResult, { kind: "clarify" }>>({
                 kind: "clarify",
                 ok: false,
-                question: `That would remove ${gone} of ${total} sections. Which sections should I remove?`,
+                question: `That would remove ${safety.removed} of ${safety.total} sections. Which sections should I remove?`,
               });
             }
-            const bulkHost = bulkLinkRewriteHost(input.spec, applied.spec);
-            if (bulkHost) {
+            if (safety.verdict === "refused" && safety.code === "bulk_link_rewrite") {
               return finish<Extract<ProposeResult, { kind: "unsupported" }>>({
                 kind: "unsupported",
                 ok: false,
-                reason: `The edit would point several links at one new address (${bulkHost}). Luran Sites does not rewrite links in bulk.`,
+                reason: `The edit would point several links at one new address (${safety.host}). Luran Sites does not rewrite links in bulk.`,
                 suggestion: "Change one link at a time, for example: set the booking button to a specific URL.",
               });
             }
-            const unsafe = newUnsafeStrings(input.spec, applied.spec);
-            if (unsafe.length) {
+            if (safety.verdict === "refused" && safety.code === "unsafe_text") {
               // Deterministic backstop: never repair-and-retry around markup/script text, just refuse.
               return finish<Extract<ProposeResult, { kind: "unsupported" }>>({
                 kind: "unsupported",

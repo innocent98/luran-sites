@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "schema_version": 1,
   "slug": "eval-retail",
   "meta": {
     "name": "Zuri Threads",

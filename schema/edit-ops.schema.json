@@ -124,13 +124,15 @@
                                   },
                                   "href": {
                                     "type": "string",
-                                    "maxLength": 1000
+                                    "maxLength": 1000,
+                                    "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "href"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -146,7 +148,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -162,7 +165,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -179,7 +183,8 @@
                                 "required": [
                                   "kind",
                                   "sectionId"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -191,7 +196,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -199,7 +205,8 @@
                         "required": [
                           "label",
                           "action"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "secondaryCta": {
                         "type": "object",
@@ -220,13 +227,15 @@
                                   },
                                   "href": {
                                     "type": "string",
-                                    "maxLength": 1000
+                                    "maxLength": 1000,
+                                    "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "href"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -242,7 +251,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -258,7 +268,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -275,7 +286,8 @@
                                 "required": [
                                   "kind",
                                   "sectionId"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -287,7 +299,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -295,14 +308,16 @@
                         "required": [
                           "label",
                           "action"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "image": {
                         "type": "object",
                         "properties": {
                           "src": {
                             "type": "string",
-                            "maxLength": 1000
+                            "maxLength": 1000,
+                            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                           },
                           "alt": {
                             "type": "string",
@@ -313,7 +328,8 @@
                         "required": [
                           "src",
                           "alt"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "badges": {
                         "default": [],
@@ -330,7 +346,8 @@
                       "type",
                       "variant",
                       "heading"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -426,14 +443,16 @@
                               "required": [
                                 "amount",
                                 "currency"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "image": {
                               "type": "object",
                               "properties": {
                                 "src": {
                                   "type": "string",
-                                  "maxLength": 1000
+                                  "maxLength": 1000,
+                                  "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                                 },
                                 "alt": {
                                   "type": "string",
@@ -444,7 +463,8 @@
                               "required": [
                                 "src",
                                 "alt"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "badge": {
                               "type": "string",
@@ -458,7 +478,8 @@
                           "required": [
                             "id",
                             "name"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "itemAction": {
@@ -483,7 +504,8 @@
                       "columns",
                       "items",
                       "itemAction"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -573,7 +595,8 @@
                             "icon",
                             "title",
                             "body"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     },
@@ -583,7 +606,8 @@
                       "variant",
                       "heading",
                       "items"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -637,7 +661,8 @@
                         "properties": {
                           "src": {
                             "type": "string",
-                            "maxLength": 1000
+                            "maxLength": 1000,
+                            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                           },
                           "alt": {
                             "type": "string",
@@ -648,7 +673,8 @@
                         "required": [
                           "src",
                           "alt"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "stats": {
                         "default": [],
@@ -669,7 +695,8 @@
                           "required": [
                             "value",
                             "label"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     },
@@ -679,7 +706,8 @@
                       "variant",
                       "heading",
                       "paragraphs"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -727,7 +755,8 @@
                           "properties": {
                             "src": {
                               "type": "string",
-                              "maxLength": 1000
+                              "maxLength": 1000,
+                              "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                             },
                             "alt": {
                               "type": "string",
@@ -742,7 +771,8 @@
                           "required": [
                             "src",
                             "alt"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     },
@@ -751,7 +781,8 @@
                       "type",
                       "variant",
                       "images"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -821,7 +852,8 @@
                           "required": [
                             "quote",
                             "author"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     },
@@ -831,7 +863,8 @@
                       "variant",
                       "heading",
                       "items"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -891,7 +924,8 @@
                           "required": [
                             "q",
                             "a"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     },
@@ -901,7 +935,8 @@
                       "variant",
                       "heading",
                       "items"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -963,13 +998,15 @@
                                   },
                                   "href": {
                                     "type": "string",
-                                    "maxLength": 1000
+                                    "maxLength": 1000,
+                                    "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "href"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -985,7 +1022,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1001,7 +1039,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1018,7 +1057,8 @@
                                 "required": [
                                   "kind",
                                   "sectionId"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1030,7 +1070,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -1038,7 +1079,8 @@
                         "required": [
                           "label",
                           "action"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "secondaryCta": {
                         "type": "object",
@@ -1059,13 +1101,15 @@
                                   },
                                   "href": {
                                     "type": "string",
-                                    "maxLength": 1000
+                                    "maxLength": 1000,
+                                    "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "href"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1081,7 +1125,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1097,7 +1142,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1114,7 +1160,8 @@
                                 "required": [
                                   "kind",
                                   "sectionId"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1126,7 +1173,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -1134,7 +1182,8 @@
                         "required": [
                           "label",
                           "action"
-                        ]
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -1143,7 +1192,8 @@
                       "variant",
                       "heading",
                       "cta"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -1208,7 +1258,8 @@
                       "type",
                       "variant",
                       "heading"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -1292,7 +1343,8 @@
                                     "required": [
                                       "amount",
                                       "currency"
-                                    ]
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "detail": {
                                     "type": "string",
@@ -1301,14 +1353,16 @@
                                 },
                                 "required": [
                                   "name"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
                           "required": [
                             "title",
                             "items"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "cta": {
@@ -1330,13 +1384,15 @@
                                   },
                                   "href": {
                                     "type": "string",
-                                    "maxLength": 1000
+                                    "maxLength": 1000,
+                                    "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                   }
                                 },
                                 "required": [
                                   "kind",
                                   "href"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1352,7 +1408,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1368,7 +1425,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1385,7 +1443,8 @@
                                 "required": [
                                   "kind",
                                   "sectionId"
-                                ]
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "object",
@@ -1397,7 +1456,8 @@
                                 },
                                 "required": [
                                   "kind"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -1405,7 +1465,8 @@
                         "required": [
                           "label",
                           "action"
-                        ]
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -1414,7 +1475,8 @@
                       "variant",
                       "heading",
                       "groups"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "object",
@@ -1473,7 +1535,8 @@
                           "required": [
                             "value",
                             "label"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     },
@@ -1482,7 +1545,8 @@
                       "type",
                       "variant",
                       "items"
-                    ]
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               }
@@ -1605,7 +1669,8 @@
                       "surface",
                       "text",
                       "muted"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "radius": {
                     "type": "string",
@@ -1641,7 +1706,8 @@
                       "lively"
                     ]
                   }
-                }
+                },
+                "additionalProperties": false
               }
             },
             "required": [
@@ -1683,7 +1749,8 @@
                     "type": "string",
                     "pattern": "^#[0-9a-fA-F]{6}$"
                   }
-                }
+                },
+                "additionalProperties": false
               }
             },
             "required": [
@@ -1739,13 +1806,15 @@
                               },
                               "href": {
                                 "type": "string",
-                                "maxLength": 1000
+                                "maxLength": 1000,
+                                "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                               }
                             },
                             "required": [
                               "kind",
                               "href"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           {
                             "type": "object",
@@ -1761,7 +1830,8 @@
                             },
                             "required": [
                               "kind"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           {
                             "type": "object",
@@ -1777,7 +1847,8 @@
                             },
                             "required": [
                               "kind"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           {
                             "type": "object",
@@ -1794,7 +1865,8 @@
                             "required": [
                               "kind",
                               "sectionId"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           {
                             "type": "object",
@@ -1806,7 +1878,8 @@
                             },
                             "required": [
                               "kind"
-                            ]
+                            ],
+                            "additionalProperties": false
                           }
                         ]
                       }
@@ -1814,7 +1887,8 @@
                     "required": [
                       "label",
                       "action"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "null"
@@ -1973,13 +2047,15 @@
                                         },
                                         "href": {
                                           "type": "string",
-                                          "maxLength": 1000
+                                          "maxLength": 1000,
+                                          "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                         }
                                       },
                                       "required": [
                                         "kind",
                                         "href"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -1995,7 +2071,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2011,7 +2088,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2028,7 +2106,8 @@
                                       "required": [
                                         "kind",
                                         "sectionId"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2040,7 +2119,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   ]
                                 }
@@ -2048,7 +2128,8 @@
                               "required": [
                                 "label",
                                 "action"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "secondaryCta": {
                               "type": "object",
@@ -2069,13 +2150,15 @@
                                         },
                                         "href": {
                                           "type": "string",
-                                          "maxLength": 1000
+                                          "maxLength": 1000,
+                                          "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                         }
                                       },
                                       "required": [
                                         "kind",
                                         "href"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2091,7 +2174,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2107,7 +2191,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2124,7 +2209,8 @@
                                       "required": [
                                         "kind",
                                         "sectionId"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2136,7 +2222,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   ]
                                 }
@@ -2144,14 +2231,16 @@
                               "required": [
                                 "label",
                                 "action"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "image": {
                               "type": "object",
                               "properties": {
                                 "src": {
                                   "type": "string",
-                                  "maxLength": 1000
+                                  "maxLength": 1000,
+                                  "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                                 },
                                 "alt": {
                                   "type": "string",
@@ -2162,7 +2251,8 @@
                               "required": [
                                 "src",
                                 "alt"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "badges": {
                               "default": [],
@@ -2179,7 +2269,8 @@
                             "type",
                             "variant",
                             "heading"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2275,14 +2366,16 @@
                                     "required": [
                                       "amount",
                                       "currency"
-                                    ]
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "image": {
                                     "type": "object",
                                     "properties": {
                                       "src": {
                                         "type": "string",
-                                        "maxLength": 1000
+                                        "maxLength": 1000,
+                                        "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                                       },
                                       "alt": {
                                         "type": "string",
@@ -2293,7 +2386,8 @@
                                     "required": [
                                       "src",
                                       "alt"
-                                    ]
+                                    ],
+                                    "additionalProperties": false
                                   },
                                   "badge": {
                                     "type": "string",
@@ -2307,7 +2401,8 @@
                                 "required": [
                                   "id",
                                   "name"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "itemAction": {
@@ -2332,7 +2427,8 @@
                             "columns",
                             "items",
                             "itemAction"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2422,7 +2518,8 @@
                                   "icon",
                                   "title",
                                   "body"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
@@ -2432,7 +2529,8 @@
                             "variant",
                             "heading",
                             "items"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2486,7 +2584,8 @@
                               "properties": {
                                 "src": {
                                   "type": "string",
-                                  "maxLength": 1000
+                                  "maxLength": 1000,
+                                  "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                                 },
                                 "alt": {
                                   "type": "string",
@@ -2497,7 +2596,8 @@
                               "required": [
                                 "src",
                                 "alt"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "stats": {
                               "default": [],
@@ -2518,7 +2618,8 @@
                                 "required": [
                                   "value",
                                   "label"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
@@ -2528,7 +2629,8 @@
                             "variant",
                             "heading",
                             "paragraphs"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2576,7 +2678,8 @@
                                 "properties": {
                                   "src": {
                                     "type": "string",
-                                    "maxLength": 1000
+                                    "maxLength": 1000,
+                                    "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*)(?![\\s\\S])"
                                   },
                                   "alt": {
                                     "type": "string",
@@ -2591,7 +2694,8 @@
                                 "required": [
                                   "src",
                                   "alt"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
@@ -2600,7 +2704,8 @@
                             "type",
                             "variant",
                             "images"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2670,7 +2775,8 @@
                                 "required": [
                                   "quote",
                                   "author"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
@@ -2680,7 +2786,8 @@
                             "variant",
                             "heading",
                             "items"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2740,7 +2847,8 @@
                                 "required": [
                                   "q",
                                   "a"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
@@ -2750,7 +2858,8 @@
                             "variant",
                             "heading",
                             "items"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -2812,13 +2921,15 @@
                                         },
                                         "href": {
                                           "type": "string",
-                                          "maxLength": 1000
+                                          "maxLength": 1000,
+                                          "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                         }
                                       },
                                       "required": [
                                         "kind",
                                         "href"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2834,7 +2945,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2850,7 +2962,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2867,7 +2980,8 @@
                                       "required": [
                                         "kind",
                                         "sectionId"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2879,7 +2993,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   ]
                                 }
@@ -2887,7 +3002,8 @@
                               "required": [
                                 "label",
                                 "action"
-                              ]
+                              ],
+                              "additionalProperties": false
                             },
                             "secondaryCta": {
                               "type": "object",
@@ -2908,13 +3024,15 @@
                                         },
                                         "href": {
                                           "type": "string",
-                                          "maxLength": 1000
+                                          "maxLength": 1000,
+                                          "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                         }
                                       },
                                       "required": [
                                         "kind",
                                         "href"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2930,7 +3048,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2946,7 +3065,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2963,7 +3083,8 @@
                                       "required": [
                                         "kind",
                                         "sectionId"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -2975,7 +3096,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   ]
                                 }
@@ -2983,7 +3105,8 @@
                               "required": [
                                 "label",
                                 "action"
-                              ]
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -2992,7 +3115,8 @@
                             "variant",
                             "heading",
                             "cta"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -3057,7 +3181,8 @@
                             "type",
                             "variant",
                             "heading"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -3141,7 +3266,8 @@
                                           "required": [
                                             "amount",
                                             "currency"
-                                          ]
+                                          ],
+                                          "additionalProperties": false
                                         },
                                         "detail": {
                                           "type": "string",
@@ -3150,14 +3276,16 @@
                                       },
                                       "required": [
                                         "name"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   }
                                 },
                                 "required": [
                                   "title",
                                   "items"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "cta": {
@@ -3179,13 +3307,15 @@
                                         },
                                         "href": {
                                           "type": "string",
-                                          "maxLength": 1000
+                                          "maxLength": 1000,
+                                          "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]:\\/\\/[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|\\/(?!\\/)[^\\x00-\\x20\\x5c\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]*|#[A-Za-z0-9_-]+|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\\x00-\\x20\\x7f-\\x9f\\u00a0\\u1680\\u2000-\\u200b\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+|tel:\\+?[0-9 ()-]{5,24})(?![\\s\\S])"
                                         }
                                       },
                                       "required": [
                                         "kind",
                                         "href"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -3201,7 +3331,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -3217,7 +3348,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -3234,7 +3366,8 @@
                                       "required": [
                                         "kind",
                                         "sectionId"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     {
                                       "type": "object",
@@ -3246,7 +3379,8 @@
                                       },
                                       "required": [
                                         "kind"
-                                      ]
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   ]
                                 }
@@ -3254,7 +3388,8 @@
                               "required": [
                                 "label",
                                 "action"
-                              ]
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -3263,7 +3398,8 @@
                             "variant",
                             "heading",
                             "groups"
-                          ]
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "object",
@@ -3322,7 +3458,8 @@
                                 "required": [
                                   "value",
                                   "label"
-                                ]
+                                ],
+                                "additionalProperties": false
                               }
                             }
                           },
@@ -3331,7 +3468,8 @@
                             "type",
                             "variant",
                             "items"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     }
@@ -3342,7 +3480,8 @@
                   "slug",
                   "title",
                   "sections"
-                ]
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
