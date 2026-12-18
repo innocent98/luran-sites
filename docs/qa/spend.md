@@ -15,7 +15,7 @@ Reconstructed from the result files on 2026-12-18 (token counts are real, from A
 | | gpt-4.1 | 53 | 582,117 | 3,374 | 1.19 | assumed |
 | | gpt-5.5 (judge) | 53 | 416,845 | 8,701 | about 0.61 | **guessed** |
 
-**Cumulative: about $4.4 estimated** (edit-loop $0.63, Q3 $3.7). Of that, only about $0.15 is at a real price (all `gpt-6-luna`); the rest rests on the assumed prices above.
+**Cumulative: about $4.3 estimated** (edit-loop $0.63, Q3 $3.7). Of that, only about $0.15 is at a real price (all `gpt-6-luna`); the rest rests on the assumed prices above.
 
 ## Against the new cap
 The Q3 comparison already cost about **$3.7 by estimate, against the $2 cap**. The two `gpt-4.1` critic runs ($2.29 together) and the `gpt-5.5` judge ($1.27 together) are the cost; `gpt-6-luna` was $0.12 for both runs. These runs finished before the cap was set (the cap message arrived after v2 completed). **No further paid runs are planned.** Anything more (Claude when `ANTHROPIC_API_KEY` exists, a re-run on the 20 benchmark briefs) should use `gpt-6-luna` or a small subset, and any single run estimated above $0.50 needs the lead's OK first.
