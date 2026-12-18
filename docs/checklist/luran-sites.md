@@ -2,6 +2,29 @@
 
 Snapshot 2026-12-18 (spike day). Legend: `[x]` done and verified, `[ ]` not done. Stream C (edit loop) is filled in below; other streams add their own sections (keep one file).
 
+## Module: Contract v1 and renderer production (stream RENDER)
+SOP: `docs/sop/site-contract-v1.md`. API: `docs/public-api.md`. Plan: Phases 0 and 2 of the site-builder plan (gates G0, G2).
+
+M1 contract freeze (branch `feature/site-contract-v1`, 2026-12-18):
+- [x] `schema_version` + migrators + `parseSiteSpec` (v0 fixtures tested)
+- [x] URL rules as portable regex patterns; closed objects; cross rules; stable error codes; safety verdict module
+- [x] Shared corpus: valid / invalid / ops / migrate, generated and checked by the TS engine
+- [x] ajv JSON Schema parity + Python `re` parity for URL rules
+- [x] CI workflow (lint, typecheck, tests, generator drift, parity, build)
+- [x] `docs/public-api.md` (draft contract for BE)
+- [ ] Tag `contract-v1` (lead, on merge); CI green on a runner (Actions may be billing-blocked)
+
+M2 renderer production (branch `feature/site-renderer-production`):
+- [ ] Host routing against the public API mock; ISR + tag revalidation; 404 / suspended / unpublished pages
+- [ ] Data-bound blocks (offerings, reviews, hours, contact)
+- [ ] 20 font pairings via next/font; 3+ variants per section; new blocks (menu, price list, team, process, logo strip, location)
+- [ ] Pulse showcase; Bloom stat baseline; Slate illustration contrast
+- [ ] SEO (metadata, OG, sitemap, robots, JSON-LD); images; performance budget
+- [ ] Accessibility pass (axe, keyboard, focus, reduced motion)
+- [ ] CSP + signed preview token + frame-ancestors
+- [ ] G2 evidence: Playwright screenshots (4 families x 3 widths), Lighthouse mobile, no `dangerouslySetInnerHTML`
+
+
 ## Module: Edit loop (stream C): spike DONE, productisation open
 Report: `docs/spike/c-report.md`. SOP: `docs/sop/edit-loop.md`. FE guide: `docs/fe-integration-guide-edit-api.md`.
 
