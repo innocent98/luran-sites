@@ -1832,6 +1832,57 @@
             "properties": {
               "op": {
                 "type": "string",
+                "const": "update_site"
+              },
+              "contact": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              "nav": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "pageSlug": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "pageSlug"
+                  ]
+                }
+              },
+              "footer": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              "chat": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
                 "const": "add_page"
               },
               "page": {
