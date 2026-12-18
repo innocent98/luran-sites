@@ -136,7 +136,8 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     links.push({ selector: selOf(el), sectionId: sectionOf(el), rawHref, href, text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 50), internal, hash, hashTargetExists });
   }
 
-  return { url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
+  const bb = document.body.getBoundingClientRect();
+  return { body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
 })()`;
 
 /** Hides every glyph so a screenshot shows only what is *behind* the text (images, gradients, scrims). */

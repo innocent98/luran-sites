@@ -24,6 +24,13 @@ test("overflow: page wider than viewport is an error naming the culprit; fits ar
   assert.equal((f[0].detail as { overshootPx: number }).overshootPx, 160);
 });
 
+test("edge gutter: a body narrower than the viewport is flagged, a full-width body is not", () => {
+  assert.equal(overflowFindings(page({ body: { left: 0, right: 360 } }), ctx).length, 0);
+  const f = overflowFindings(page({ body: { left: 8, right: 352 } }), ctx);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].code, "QA_EDGE_GUTTER");
+});
+
 test("offscreen text is an error, but not inside an intended horizontal scroller", () => {
   const long = text({ text: "Supercalifragilistic", rect: { x: 20, y: 5, w: 500, h: 20 } });
   assert.equal(overflowFindings(page({ texts: [long] }), ctx).some((f) => f.code === "QA_TEXT_OFFSCREEN"), true);

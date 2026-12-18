@@ -55,10 +55,12 @@ async function main() {
           if (!applied) { appendFileSync(RESULTS, JSON.stringify({ ...base, status: "not-applicable", hits: [], detected: false, blocked: false, localised: null, collateral: [], durationMs: 0 }) + "\n"); continue; }
           const t = tempSite(applied.spec);
           try {
-            const r = await runQa({ baseUrl: t.baseUrl, browser, imageCacheDir: cacheDir, pages: ["/"], prepare: mockFixtureHost, mutateDom: d.mutateDom, outDir: path.resolve("qa-out/bench/seeded", site, d.id) });
+            let manifest = true;
+            const mutate = async (page: import("playwright-core").Page) => { await d.mutateDom?.(page); if (d.oracle) manifest = !!(await page.evaluate(d.oracle)); };
+            const r = await runQa({ baseUrl: t.baseUrl, browser, imageCacheDir: cacheDir, pages: ["/"], prepare: mockFixtureHost, mutateDom: mutate, outDir: path.resolve("qa-out/bench/seeded", site, d.id) });
             const failed = r.findings.some((f) => f.code === "QA_PAGE_LOAD_FAILED");
             const j = judge({ expect: d.expect, shouldBlock: d.shouldBlock, targetSection: applied.sectionId, baseline, injected: r.findings });
-            const row: SeedResult = { ...base, status: failed ? "render-failed" : "ran", ...j, durationMs: r.durationMs, note: failed ? r.findings.find((f) => f.code === "QA_PAGE_LOAD_FAILED")!.message : undefined };
+            const row: SeedResult = { ...base, status: failed ? "render-failed" : manifest ? "ran" : "not-manifest", ...j, durationMs: r.durationMs, note: failed ? r.findings.find((f) => f.code === "QA_PAGE_LOAD_FAILED")!.message : manifest ? undefined : "the renderer neutralised this defect (oracle false): not counted against the checker" };
             appendFileSync(RESULTS, JSON.stringify(row) + "\n");
             console.log(`${site} / ${d.id}: ${row.status} detected=${row.detected} blocked=${row.blocked} collateral=${row.collateral.length}`);
           } finally { t.cleanup(); }

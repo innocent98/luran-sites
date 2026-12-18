@@ -147,8 +147,9 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           page.on("response", (r) => records.push({ req: r.request(), res: r, status: r.status(), type: r.request().resourceType() }));
           page.on("requestfailed", (r) => records.push({ req: r, status: 0, type: r.resourceType(), failed: r.failure()?.errorText ?? "failed" }));
           await page.addInitScript(INIT_SCRIPT);
-          if (opts.prepare) await opts.prepare(page);
+          // Playwright runs the LAST registered matching route first, so mocks (prepare) go after the image cache
           if (opts.imageCacheDir) await installImageCache(page, base.origin, opts.imageCacheDir, policy);
+          if (opts.prepare) await opts.prepare(page);
 
           const t0 = Date.now();
           let navStatus = 0;
@@ -202,7 +203,11 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             samples = new Map();
             raw.texts.forEach((t, i) => {
               if (t.fixed && t.rect.y + t.rect.h > vp.height) return; // fixed bottom UI: page coordinates are not valid
-              const px = samplePixels(bmp, t.rect);
+              // the edge gutter (if any) is reported by QA_EDGE_GUTTER; do not also blame the text that touches it
+              const l = Math.max(t.rect.x, raw.body?.left ?? 0);
+              const r = Math.min(t.rect.x + t.rect.w, raw.body?.right ?? vp.width);
+              if (r - l < 2) return;
+              const px = samplePixels(bmp, { ...t.rect, x: l, w: r - l });
               if (px.length) samples!.set(i, px);
             });
           }

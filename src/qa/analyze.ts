@@ -59,6 +59,10 @@ export function overflowFindings(raw: RawPage, ctx: Ctx): Finding[] {
       }),
     );
   }
+  const b = raw.body;
+  if (b && (b.left > 1 || b.right < vw - 1)) {
+    out.push(mk("QA_EDGE_GUTTER", ctx, `The page does not fill the screen: the content starts ${Math.round(b.left)}px from the left and ends ${Math.round(vw - b.right)}px from the right edge.`, { detail: { left: b.left, rightGap: Math.round((vw - b.right) * 10) / 10, viewport: vw } }));
+  }
   // Text that extends past the screen edge even when an ancestor hides the overflow (the page itself does not scroll).
   const off = raw.texts.filter((t) => !t.fixed && !t.scroller && (t.rect.x + t.rect.w > vw + 2 || t.rect.x < -2));
   out.push(

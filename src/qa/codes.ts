@@ -10,6 +10,7 @@ export type CodeInfo = { severity: Severity; title: string; ownerHint: string };
 export const CODES = {
   QA_PAGE_LOAD_FAILED: { severity: "error", title: "Page did not load", ownerHint: "A page of your site returned an error or timed out." },
   QA_OVERFLOW_X: { severity: "error", title: "Sideways scrolling on mobile", ownerHint: "Something is wider than the screen, so visitors can scroll sideways." },
+  QA_EDGE_GUTTER: { severity: "warning", title: "Site does not reach the screen edges", ownerHint: "A strip of blank space shows down the side of the page." },
   QA_TEXT_OFFSCREEN: { severity: "error", title: "Text runs off the screen", ownerHint: "A word or line is too long for the screen and gets cut off." },
   QA_TEXT_CLIPPED: { severity: "warning", title: "Text is cut off", ownerHint: "Part of some text is hidden by its container." },
   QA_TEXT_OVERLAP: { severity: "warning", title: "Text overlaps other text", ownerHint: "Two pieces of text sit on top of each other." },

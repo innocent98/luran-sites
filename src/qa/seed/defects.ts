@@ -27,6 +27,8 @@ export type Defect = {
   /** Section the defect lives in, when the injector knows it (used to check localisation). */
   apply?: (spec: Spec) => { spec: Spec; sectionId?: string } | null;
   mutateDom?: (page: Page) => Promise<void>;
+  /** Browser-side predicate proving the defect actually reached the DOM (the renderer may neutralise a bad spec). */
+  oracle?: string;
 };
 
 const home = (s: Spec) => s.pages.find((p: any) => p.slug === "") ?? s.pages[0];
@@ -111,6 +113,7 @@ export const DEFECTS: Defect[] = [
   {
     id: "link-dangling-anchor", type: "links", kind: "spec", description: "A banner button scrolls to a section id that is not on the page", expect: ["QA_LINK_ANCHOR_MISSING", "QA_LINK_EMPTY"], shouldBlock: true,
     apply: (s) => { const x = clone(s); const b = home(x).sections.find((q: any) => q.type === "cta_banner"); if (!b) return null; b.cta.action = { kind: "anchor", sectionId: "ghost-section" }; return { spec: x, sectionId: b.id }; },
+    oracle: "!!document.querySelector('a[href=\"#ghost-section\"]')",
   },
   {
     id: "link-malformed-whatsapp", type: "links", kind: "dom", description: "SYNTHETIC: a wa.me link gets a '+' in the number", expect: ["QA_LINK_MALFORMED"], shouldBlock: true,

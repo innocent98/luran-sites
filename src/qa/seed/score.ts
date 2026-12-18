@@ -7,7 +7,7 @@ export type SeedResult = {
   defect: string;
   type: DefectType;
   kind: "spec" | "dom";
-  status: "ran" | "not-applicable" | "render-failed";
+  status: "ran" | "not-applicable" | "not-manifest" | "render-failed";
   expect: string[];
   shouldBlock: boolean;
   /** Findings with an expected code at warning/error level. */
@@ -64,6 +64,7 @@ export function summarise(results: SeedResult[]) {
     injected: results.length,
     ran: ran.length,
     notApplicable: results.filter((r) => r.status === "not-applicable").length,
+    notManifest: results.filter((r) => r.status === "not-manifest").length,
     renderFailed: results.filter((r) => r.status === "render-failed").length,
     detected: rate(ran.filter((r) => r.detected).length, ran.length),
     blockedWhereRequired: rate(mustBlock.filter((r) => r.blocked).length, mustBlock.length),

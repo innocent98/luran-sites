@@ -34,6 +34,7 @@ export function findChromium(): string | undefined {
 }
 
 export async function launchBrowser(): Promise<Browser> {
-  const args = process.env.QA_NO_SANDBOX === "1" ? ["--no-sandbox"] : [];
+  // --hide-scrollbars: without it the headless screenshot reserves a white 8px scrollbar gutter that is not part of the page
+  const args = ["--hide-scrollbars", ...(process.env.QA_NO_SANDBOX === "1" ? ["--no-sandbox"] : [])];
   return chromium.launch({ headless: true, executablePath: findChromium(), args });
 }

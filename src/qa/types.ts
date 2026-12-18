@@ -81,6 +81,8 @@ export type RawPage = {
   url: string;
   pageSlug: string;
   viewport: { width: number; height: number };
+  /** Horizontal extent of <body>: a default 8px margin leaves a white frame around the site. */
+  body?: { left: number; right: number };
   docScrollWidth: number;
   docScrollHeight: number;
   overflowX: (RawBox & { overshoot: number })[];
