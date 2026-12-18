@@ -48,8 +48,9 @@ export function SiteRenderer({ spec, pageSlug, preview = false }: { spec: SiteSp
     tenantId: process.env.NEXT_PUBLIC_LURAN_DEMO_TENANT_ID,
     publicKey: process.env.NEXT_PUBLIC_LURAN_DEMO_PUBLIC_KEY,
   };
-  const tenantId = spec.chat.tenantId || demo.tenantId;
-  const publicKey = spec.chat.publicKey || demo.publicKey;
+  const allowDemo = process.env.NODE_ENV !== "production" || process.env.LURAN_ALLOW_DEMO_WIDGET === "1";
+  const tenantId = spec.chat.tenantId || (allowDemo ? demo.tenantId : undefined);
+  const publicKey = spec.chat.publicKey || (allowDemo ? demo.publicKey : undefined);
 
   return (
     <div

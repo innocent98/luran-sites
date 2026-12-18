@@ -126,6 +126,8 @@ Limits: `offerings` at most 200 (published, non-archived, ordered by tenant sort
 | spec fails `parseSiteSpec` | "this site needs attention" page, **503** (never cached), logged with `siteId` and the contract error codes; the API guarantees published specs validate, so this is an incident |
 | `host` is the bare sites domain or an unknown label of it | landing page (no API call for the bare domain) |
 
+How it is built (renderer side): a proxy (`src/proxy.ts`) asks `by-host` for the host's state (in-memory, 15 s TTL, last good copy kept for 24 h when the API fails) and answers 404/410/503 itself with the real status, because an ISR page cannot set them; published hosts are rewritten to an ISR route that fetches `by-host` through the Next data cache, tagged `host:<host>`, 60 s TTL. A purge (section 3) clears both layers at once.
+
 Freshness: each `by-host` result is cached per host for at most **60 s** (safety net), and purged immediately by section 3. A price or review change reaches visitors in about a minute without a republish; a publish or suspension is immediate after the API calls the revalidate endpoint.
 
 ## 3. Purging the renderer's cache
@@ -213,4 +215,5 @@ Analytics ingestion, domain management, payments, and the editor/chat API (they 
 
 | Section | Status |
 |---|---|
-| 0 to 6 | **draft, not yet verified against a live backend.** The renderer is built against a local mock that serves exactly these bodies (M2); BE gate G1 replaces examples with live captures and flips this table |
+| 0 (conventions), 1 (by-host), 2 (renderer behaviour), 3 (revalidate) | renderer side **verified live against the local mock** (`docs/evidence/g2/routing-verification.txt`, 21 checks: ISR hit, 404/410/503 pages, 308 to primary host, purge by `site:`/`bound:`/`host:` tags, stale-copy-on-outage). Backend side not yet built: BE gate G1 replaces the example bodies with live captures |
+| 1.1 (bound blocks), 4 (forms), 5 (widget), 6 (preview tokens) | draft; the renderer slices for these are tracked in `docs/checklist/luran-sites.md` |

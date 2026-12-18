@@ -1,0 +1,91 @@
+/**
+ * Wire shapes of the Luran public API the renderer consumes (docs/public-api.md).
+ * zod is the source: `scripts/gen-schemas.ts` exports these as schema/public-api.*.schema.json for BE.
+ * Unknown response fields are ignored (additive evolution); every documented key must be present.
+ */
+import { z } from "zod";
+
+const Money = z.strictObject({ amount: z.number().nonnegative(), currency: z.string().length(3) });
+const Iso = z.string().min(10).max(40);
+
+export const BoundOffering = z.strictObject({
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(160),
+  description: z.string().max(1000).nullable(),
+  price: Money.nullable(),
+  imageUrl: z.string().max(1000).nullable(),
+  category: z.string().max(80).nullable(),
+  available: z.boolean(),
+  updatedAt: Iso,
+});
+
+export const BoundReview = z.strictObject({
+  id: z.string().min(1).max(80),
+  author: z.string().min(1).max(80),
+  text: z.string().min(1).max(1200),
+  rating: z.number().int().min(1).max(5),
+  date: Iso,
+  source: z.string().max(40),
+});
+
+const Day = z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+const Hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export const BoundHours = z.strictObject({
+  timezone: z.string().min(1).max(60),
+  weekly: z.array(z.strictObject({ day: Day, opens: Hhmm.nullable(), closes: Hhmm.nullable() })).max(14),
+  display: z.array(z.strictObject({ days: z.string().max(60), hours: z.string().max(60) })).max(14),
+});
+
+export const BoundContact = z.strictObject({
+  whatsapp: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  address: z.string().nullable(),
+  geo: z.strictObject({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).nullable(),
+  social: z.array(z.strictObject({ network: z.string().max(30), url: z.string().max(1000) })).max(12),
+});
+
+export const Bound = z.strictObject({
+  offerings: z.array(BoundOffering).max(200),
+  reviews: z.strictObject({
+    summary: z.strictObject({ count: z.number().int().nonnegative(), average: z.number().min(0).max(5) }).nullable(),
+    items: z.array(BoundReview).max(50),
+  }),
+  hours: BoundHours.nullable(),
+  contact: BoundContact,
+  collections: z.array(z.unknown()).max(20),
+});
+export type Bound = z.infer<typeof Bound>;
+export type BoundOffering = z.infer<typeof BoundOffering>;
+
+export const SuspensionReason = z.enum(["abuse", "plan_lapsed", "owner_paused"]);
+
+export const ByHostResponse = z.object({
+  state: z.enum(["published", "unpublished", "suspended"]),
+  siteId: z.string().min(1),
+  versionId: z.string().min(1),
+  etag: z.string().min(1),
+  schemaVersion: z.number().int(),
+  host: z.string(),
+  primaryHost: z.string(),
+  publishedAt: Iso.nullable(),
+  suspended: z.boolean(),
+  suspension: z.strictObject({ reason: SuspensionReason, since: Iso }).nullable(),
+  plan: z.strictObject({ poweredByRequired: z.boolean() }),
+  spec: z.unknown().nullable(), // validated with parseSiteSpec (contract v1), not here
+  bound: Bound.nullable(),
+});
+export type ByHostResponse = z.infer<typeof ByHostResponse>;
+
+export const ErrorEnvelope = z.object({ error: z.object({ code: z.string(), message: z.string(), details: z.unknown().optional() }) });
+
+export const HostsResponse = z.object({ siteId: z.string(), hosts: z.array(z.string()).max(50), primaryHost: z.string() });
+
+/** Body of POST /api/revalidate on the renderer. */
+export const RevalidateBody = z.strictObject({
+  tags: z
+    .array(z.string().regex(/^(site|bound):[A-Za-z0-9_-]{1,64}$|^host:[a-z0-9.-]{1,253}$/))
+    .min(1)
+    .max(50),
+});

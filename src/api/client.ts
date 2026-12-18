@@ -1,0 +1,145 @@
+/**
+ * Client for the Luran public API (docs/public-api.md). Server-only.
+ *   fetchByHost : the ISR path (Next data cache, tagged host:<host>, 60 s safety TTL)
+ *   peekHost    : the proxy's cheap gate (own in-memory TTL; last good copy served for 24 h when the API is down)
+ */
+import { parseSiteSpec, type SiteSpec } from "@/spec";
+import { apiBase, BY_HOST_TTL_S, rendererKey, sourceMode } from "./config";
+import { Bound, ByHostResponse, ErrorEnvelope, HostsResponse } from "./schema";
+import { loadSite } from "@/app/site-store";
+import { slugFromHost } from "@/app/site-store";
+
+export type Plan = { poweredByRequired: boolean };
+export type Resolved =
+  | { kind: "published"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; spec: SiteSpec; bound: Bound; plan: Plan }
+  | { kind: "unpublished" }
+  | { kind: "suspended"; reason: "abuse" | "plan_lapsed" | "owner_paused" }
+  | { kind: "not_found" }
+  | { kind: "invalid_spec"; siteId: string; codes: string[] };
+
+/** Thrown when the API cannot be reached or misbehaves: the caller keeps serving what it has. */
+export class UpstreamError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
+
+export const EMPTY_BOUND: Bound = {
+  offerings: [],
+  reviews: { summary: null, items: [] },
+  hours: null,
+  contact: { whatsapp: null, phone: null, email: null, address: null, geo: null, social: [] },
+  collections: [],
+};
+
+const headers = () => ({ accept: "application/json", "x-renderer-key": rendererKey() });
+const TIMEOUT_MS = 4000;
+
+/** Pure: turns a by-host response body into a Resolved (shared by both paths and by tests). */
+export function interpretByHost(body: unknown): Resolved {
+  const parsed = ByHostResponse.safeParse(body);
+  if (!parsed.success) throw new UpstreamError(`by-host response failed validation: ${parsed.error.issues[0]?.path.join(".")}`);
+  const r = parsed.data;
+  if (r.state === "unpublished") return { kind: "unpublished" };
+  if (r.state === "suspended") return { kind: "suspended", reason: r.suspension?.reason ?? "owner_paused" };
+  if (!r.spec || !r.bound) throw new UpstreamError("published response without spec or bound");
+  const spec = parseSiteSpec(r.spec);
+  if (!spec.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(spec.errors.slice(0, 20).map((e) => e.code))] };
+  return { kind: "published", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, spec: spec.spec, bound: r.bound, plan: r.plan };
+}
+
+async function callByHost(host: string, init: RequestInit & { next?: unknown }): Promise<Resolved> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}/public/sites/by-host?host=${encodeURIComponent(host)}`, { ...init, headers: headers(), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (e) {
+    throw new UpstreamError(`by-host unreachable: ${(e as Error).message}`);
+  }
+  if (res.status === 404) {
+    const body = ErrorEnvelope.safeParse(await res.json().catch(() => null));
+    if (body.success && body.data.error.code === "site_not_found") return { kind: "not_found" };
+    throw new UpstreamError("404 without site_not_found", 404);
+  }
+  if (!res.ok) throw new UpstreamError(`by-host ${res.status}`, res.status);
+  return interpretByHost(await res.json().catch(() => null));
+}
+
+/** Disk mode: the spike's `sites/<slug>.json` store, so the editor harness and the QA CLI keep working. */
+async function fromDisk(host: string): Promise<Resolved> {
+  const slug = slugFromHost(host);
+  if (!slug) return { kind: "not_found" };
+  const res = await loadSite(slug);
+  if (res.status === "not_found") return { kind: "not_found" };
+  if (res.status === "invalid") return { kind: "invalid_spec", siteId: slug, codes: ["invalid"] };
+  return { kind: "published", siteId: slug, versionId: "disk", etag: "disk", host, primaryHost: host, spec: res.spec, bound: EMPTY_BOUND, plan: { poweredByRequired: false } };
+}
+
+/** ISR path. Tagged `host:<host>` so POST /api/revalidate can purge it. */
+export async function fetchByHost(host: string): Promise<Resolved> {
+  if (sourceMode() === "disk") return fromDisk(host);
+  return callByHost(host, { next: { revalidate: BY_HOST_TTL_S, tags: [`host:${host}`] } } as RequestInit);
+}
+
+/** Preview/dynamic path: never cached. */
+export async function fetchByHostFresh(host: string): Promise<Resolved> {
+  if (sourceMode() === "disk") return fromDisk(host);
+  return callByHost(host, { cache: "no-store" });
+}
+
+export async function fetchSiteHosts(siteId: string): Promise<string[]> {
+  const res = await fetch(`${apiBase()}/public/sites/${encodeURIComponent(siteId)}/hosts`, { headers: headers(), signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+  if (res.status === 404) return [];
+  if (!res.ok) throw new UpstreamError(`hosts ${res.status}`, res.status);
+  const body = HostsResponse.safeParse(await res.json().catch(() => null));
+  if (!body.success) throw new UpstreamError("hosts response failed validation");
+  return body.data.hosts;
+}
+
+// ---------------------------------------------------------------- the proxy's gate
+
+export type Gate =
+  | { kind: "published"; primaryHost: string }
+  | { kind: "unpublished" }
+  | { kind: "suspended"; reason: "abuse" | "plan_lapsed" | "owner_paused" }
+  | { kind: "not_found" }
+  | { kind: "invalid_spec" };
+
+type GateEntry = { at: number; gate: Gate };
+const GATE_TTL_MS = 15_000;
+const STALE_MS = 24 * 3600 * 1000;
+// Shared through globalThis: the proxy and the route handlers are separate bundles in one Node process.
+const g = globalThis as unknown as { __lsGate?: Map<string, GateEntry> };
+const gates = () => (g.__lsGate ??= new Map());
+
+export function clearGate(host?: string) {
+  if (host) gates().delete(host);
+  else gates().clear();
+}
+
+function toGate(r: Resolved): Gate {
+  switch (r.kind) {
+    case "published":
+      return { kind: "published", primaryHost: r.primaryHost };
+    case "invalid_spec":
+      return { kind: "invalid_spec" };
+    default:
+      return r;
+  }
+}
+
+/** The proxy asks this for every tenant request. Throws UpstreamError only when there is no copy to fall back on. */
+export async function peekHost(host: string): Promise<Gate> {
+  const m = gates();
+  const hit = m.get(host);
+  const now = Date.now();
+  if (hit && now - hit.at < GATE_TTL_MS) return hit.gate;
+  try {
+    const gate = toGate(sourceMode() === "disk" ? await fromDisk(host) : await callByHost(host, { cache: "no-store" }));
+    m.set(host, { at: now, gate });
+    if (m.size > 5000) m.delete(m.keys().next().value!);
+    return gate;
+  } catch (e) {
+    if (hit && now - hit.at < STALE_MS) return hit.gate; // stale beats down
+    throw e;
+  }
+}

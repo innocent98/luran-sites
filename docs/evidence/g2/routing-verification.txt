@@ -1,0 +1,23 @@
+PASS  published site renders (200, ISR miss or hit)  x-nextjs-cache=MISS
+PASS  second request is an ISR HIT with s-maxage=60  s-maxage=60, stale-while-revalidate=31535940
+PASS  unknown page on a real site is a real 404
+PASS  unknown host: 404 status page, noindex, no-store
+PASS  unpublished: 404
+PASS  suspended (abuse): 410, shows no tenant content
+PASS  suspended (paused): 503 + Retry-After 3600
+PASS  API down and no cached copy: 503 + Retry-After 60
+PASS  non-primary host: 308 to primary, path and query kept  http://www.moved-demo.example/about?x=1
+PASS  renderer host serves the landing page
+PASS  internal prefixes /t and /p are not reachable
+PASS  malformed Host header: 400
+PASS  tenant host cannot reach /api/revalidate
+PASS  revalidate without credentials: 401
+PASS  revalidate with a wrong secret: 401
+PASS  revalidate with a bad body: 400 invalid_body
+PASS  before purge the cached page still serves
+PASS  revalidate site:+bound: 200 with the documented body
+PASS  next request after purge: 410
+PASS  republish + purge: 200 again
+PASS  API outage after warm-up: last good copy keeps serving
+
+all checks passed
