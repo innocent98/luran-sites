@@ -3,6 +3,7 @@
  * no dangerouslySetInnerHTML anywhere in the renderer, every URL re-checked by the guard.
  */
 import type { ReactNode } from "react";
+import type { Bound } from "@/api/schema";
 import type { Cta, ImageRef, Page, Section, SiteSpec } from "@/spec";
 import { resolveAction, type ActionContext } from "./lib/actions";
 import { cx } from "./lib/format";
@@ -15,6 +16,8 @@ export interface Ctx {
   site: SiteSpec;
   page: Page;
   preview: boolean;
+  /** Live tenant data (offerings, reviews, hours); EMPTY_BOUND when there is none. */
+  bound: Bound;
 }
 
 export function actionCtx(ctx: Ctx): ActionContext {

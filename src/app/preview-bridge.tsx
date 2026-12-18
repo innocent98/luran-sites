@@ -41,6 +41,7 @@
  * (keeping ?preview=1) but section content is inert.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Bound } from "@/api/schema";
 import { parseSiteSpec, type SiteSpec } from "@/spec";
 import { SiteRenderer } from "@/blocks/site-renderer";
 
@@ -59,7 +60,7 @@ function post(message: Record<string, unknown>) {
   window.parent.postMessage(message, target);
 }
 
-export function PreviewBridge({ initialSpec, pageSlug }: { initialSpec: SiteSpec; pageSlug: string }) {
+export function PreviewBridge({ initialSpec, pageSlug, bound }: { initialSpec: SiteSpec; pageSlug: string; bound?: Bound }) {
   const [spec, setSpec] = useState<SiteSpec>(initialSpec);
   const [selected, setSelected] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -136,7 +137,7 @@ export function PreviewBridge({ initialSpec, pageSlug }: { initialSpec: SiteSpec
 
   return (
     <div ref={rootRef} onClickCapture={onClickCapture} style={{ display: "contents" }}>
-      <SiteRenderer spec={spec} pageSlug={currentPage.slug} preview />
+      <SiteRenderer spec={spec} pageSlug={currentPage.slug} preview bound={bound} />
     </div>
   );
 }

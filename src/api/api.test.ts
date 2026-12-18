@@ -55,7 +55,7 @@ test("mock API: by-host responses satisfy the wire schema and the documented sta
     assert.equal(interpretByHost(unpub).kind, "unpublished");
     assert.equal(unpub.spec, null);
     const susp = await (await get("suspended-abuse-demo.localhost")).json();
-    assert.deepEqual(interpretByHost(susp), { kind: "suspended", reason: "abuse" });
+    assert.deepEqual(interpretByHost(susp), { kind: "suspended", siteId: "site_suspended-abuse-demo", reason: "abuse" });
     assert.equal(susp.spec, null, "a suspended site's spec is never sent");
   });
 });

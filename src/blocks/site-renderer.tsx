@@ -6,7 +6,9 @@
  * style are `data-*` attributes that the stylesheets key off. Blocks never hard-code colours.
  */
 import type { CSSProperties } from "react";
+import type { Bound } from "@/api/schema";
 import type { Section, SiteSpec } from "@/spec";
+import { EMPTY_BOUND, withBoundContact } from "./lib/bound";
 import { LuranWidget } from "./client/luran-widget";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import { About } from "./sections/about";
@@ -40,9 +42,10 @@ function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
   }
 }
 
-export function SiteRenderer({ spec, pageSlug, preview = false }: { spec: SiteSpec; pageSlug: string; preview?: boolean }) {
+export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound = EMPTY_BOUND }: { spec: SiteSpec; pageSlug: string; preview?: boolean; bound?: Bound }) {
+  const spec = withBoundContact(rawSpec, bound);
   const page = spec.pages.find((p) => p.slug === pageSlug) ?? spec.pages.find((p) => p.slug === "") ?? spec.pages[0];
-  const ctx: Ctx = { site: spec, page, preview };
+  const ctx: Ctx = { site: spec, page, preview, bound };
   const t = spec.theme;
   const demo = {
     tenantId: process.env.NEXT_PUBLIC_LURAN_DEMO_TENANT_ID,

@@ -1,0 +1,128 @@
+{
+ "offerings": [
+  {
+   "id": "off_agbada",
+   "name": "Oba agbada in indigo adire",
+   "description": "Hand-dyed adire, three-piece, made to measure.",
+   "price": {
+    "amount": 185000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Agbada",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_senator",
+   "name": "Senator two-piece in charcoal",
+   "description": "Wool-blend senator, tailored in five days.",
+   "price": {
+    "amount": 98000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Senator",
+   "available": false,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_gown",
+   "name": "Iyabo wrap gown in ankara",
+   "description": "Ankara wrap gown with detachable sash.",
+   "price": {
+    "amount": 120000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Gowns",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_shirt",
+   "name": "Lekki linen shirt in sand",
+   "description": "Washed linen, relaxed fit.",
+   "price": {
+    "amount": 38500,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Shirts",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_gele",
+   "name": "Gele and fila set in aso oke",
+   "description": "Hand-woven aso oke, set of two.",
+   "price": {
+    "amount": 65000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Accessories",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  }
+ ],
+ "reviews": {
+  "summary": null,
+  "items": []
+ },
+ "hours": {
+  "timezone": "Africa/Lagos",
+  "weekly": [
+   {
+    "day": "mon",
+    "opens": "10:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "tue",
+    "opens": "10:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "wed",
+    "opens": "10:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "thu",
+    "opens": "10:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "fri",
+    "opens": "10:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "sun",
+    "opens": null,
+    "closes": null
+   },
+   {
+    "day": "sat",
+    "opens": "10:00",
+    "closes": "17:00"
+   },
+   {
+    "day": "sun",
+    "opens": null,
+    "closes": null
+   }
+  ],
+  "display": []
+ },
+ "contact": {
+  "whatsapp": null,
+  "phone": null,
+  "email": null,
+  "address": null,
+  "geo": null,
+  "social": []
+ },
+ "collections": []
+}

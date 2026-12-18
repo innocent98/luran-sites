@@ -1216,6 +1216,9 @@
                       "minLength": 1,
                       "maxLength": 90
                     },
+                    "liveReviews": {
+                      "type": "boolean"
+                    },
                     "items": {
                       "minItems": 1,
                       "maxItems": 8,

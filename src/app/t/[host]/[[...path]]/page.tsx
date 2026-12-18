@@ -20,5 +20,5 @@ export default async function TenantPage({ params }: { params: Promise<TenantPar
   const { site, pageSlug } = await loadTenant(params);
   const page = site.spec.pages.find((p) => p.slug === pageSlug);
   if (!page) notFound();
-  return <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} />;
+  return <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />;
 }

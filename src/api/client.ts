@@ -6,14 +6,15 @@
 import { parseSiteSpec, type SiteSpec } from "@/spec";
 import { apiBase, BY_HOST_TTL_S, rendererKey, sourceMode } from "./config";
 import { Bound, ByHostResponse, ErrorEnvelope, HostsResponse } from "./schema";
+import { EMPTY_BOUND } from "@/blocks/lib/bound";
 import { loadSite } from "@/app/site-store";
 import { slugFromHost } from "@/app/site-store";
 
 export type Plan = { poweredByRequired: boolean };
 export type Resolved =
   | { kind: "published"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; spec: SiteSpec; bound: Bound; plan: Plan }
-  | { kind: "unpublished" }
-  | { kind: "suspended"; reason: "abuse" | "plan_lapsed" | "owner_paused" }
+  | { kind: "unpublished"; siteId: string }
+  | { kind: "suspended"; siteId: string; reason: "abuse" | "plan_lapsed" | "owner_paused" }
   | { kind: "not_found" }
   | { kind: "invalid_spec"; siteId: string; codes: string[] };
 
@@ -24,24 +25,17 @@ export class UpstreamError extends Error {
   }
 }
 
-export const EMPTY_BOUND: Bound = {
-  offerings: [],
-  reviews: { summary: null, items: [] },
-  hours: null,
-  contact: { whatsapp: null, phone: null, email: null, address: null, geo: null, social: [] },
-  collections: [],
-};
-
 const headers = () => ({ accept: "application/json", "x-renderer-key": rendererKey() });
 const TIMEOUT_MS = 4000;
 
 /** Pure: turns a by-host response body into a Resolved (shared by both paths and by tests). */
-export function interpretByHost(body: unknown): Resolved {
+export function interpretByHost(body: unknown, allowDraft = false): Resolved {
   const parsed = ByHostResponse.safeParse(body);
   if (!parsed.success) throw new UpstreamError(`by-host response failed validation: ${parsed.error.issues[0]?.path.join(".")}`);
   const r = parsed.data;
-  if (r.state === "unpublished") return { kind: "unpublished" };
-  if (r.state === "suspended") return { kind: "suspended", reason: r.suspension?.reason ?? "owner_paused" };
+  if (r.state === "draft" && !allowDraft) throw new UpstreamError("draft state on a by-host response");
+  if (r.state === "unpublished") return { kind: "unpublished", siteId: r.siteId };
+  if (r.state === "suspended") return { kind: "suspended", siteId: r.siteId, reason: r.suspension?.reason ?? "owner_paused" };
   if (!r.spec || !r.bound) throw new UpstreamError("published response without spec or bound");
   const spec = parseSiteSpec(r.spec);
   if (!spec.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(spec.errors.slice(0, 20).map((e) => e.code))] };
@@ -86,6 +80,19 @@ export async function fetchByHostFresh(host: string): Promise<Resolved> {
   return callByHost(host, { cache: "no-store" });
 }
 
+/** Preview: one specific (possibly unpublished) version. Never cached. */
+export async function fetchVersion(siteId: string, versionId: string): Promise<Resolved> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}/public/sites/${encodeURIComponent(siteId)}/versions/${encodeURIComponent(versionId)}`, { headers: headers(), signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+  } catch (e) {
+    throw new UpstreamError(`version unreachable: ${(e as Error).message}`);
+  }
+  if (res.status === 404) return { kind: "not_found" };
+  if (!res.ok) throw new UpstreamError(`version ${res.status}`, res.status);
+  return interpretByHost(await res.json().catch(() => null), true);
+}
+
 export async function fetchSiteHosts(siteId: string): Promise<string[]> {
   const res = await fetch(`${apiBase()}/public/sites/${encodeURIComponent(siteId)}/hosts`, { headers: headers(), signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
   if (res.status === 404) return [];
@@ -98,11 +105,11 @@ export async function fetchSiteHosts(siteId: string): Promise<string[]> {
 // ---------------------------------------------------------------- the proxy's gate
 
 export type Gate =
-  | { kind: "published"; primaryHost: string }
-  | { kind: "unpublished" }
-  | { kind: "suspended"; reason: "abuse" | "plan_lapsed" | "owner_paused" }
+  | { kind: "published"; siteId: string; primaryHost: string }
+  | { kind: "unpublished"; siteId: string }
+  | { kind: "suspended"; siteId: string; reason: "abuse" | "plan_lapsed" | "owner_paused" }
   | { kind: "not_found" }
-  | { kind: "invalid_spec" };
+  | { kind: "invalid_spec"; siteId: string };
 
 type GateEntry = { at: number; gate: Gate };
 const GATE_TTL_MS = 15_000;
@@ -119,9 +126,9 @@ export function clearGate(host?: string) {
 function toGate(r: Resolved): Gate {
   switch (r.kind) {
     case "published":
-      return { kind: "published", primaryHost: r.primaryHost };
+      return { kind: "published", siteId: r.siteId, primaryHost: r.primaryHost };
     case "invalid_spec":
-      return { kind: "invalid_spec" };
+      return { kind: "invalid_spec", siteId: r.siteId };
     default:
       return r;
   }

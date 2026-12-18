@@ -1,4 +1,5 @@
 import type { Section } from "@/spec";
+import { liveItem } from "../lib/bound";
 import { formatPrice, truncate } from "../lib/format";
 import { ActionBtn, Art, Head, Img, SectionShell, type Ctx } from "../ui";
 
@@ -10,14 +11,15 @@ export function ProductGrid({ s, ctx }: { s: S; ctx: Ctx }) {
     <SectionShell s={s} className={`pg pg--${s.variant}`}>
       <Head eyebrow={s.eyebrow} heading={s.heading} sub={s.subheading} />
       <ul className="pg__grid" data-cols={s.columns}>
-        {s.items.map((it) => {
+        {s.items.map((spec) => {
+          const it = { ...spec, ...liveItem(spec, ctx.bound) };
           const price = it.price ? formatPrice(it.price.amount, it.price.currency, site.meta.locale === "en" ? "en-NG" : site.meta.locale) : null;
           const ask = `Hi ${site.meta.name}, I'd like to order: ${it.name}${price ? ` (${price})` : ""}.`;
           return (
-            <li key={it.id} className="pcard">
+            <li key={spec.id} className="pcard" data-unavailable={it.available ? undefined : "1"}>
               <div className="pcard__media">
                 {it.image ? <Img image={it.image} sizes="(max-width: 760px) 50vw, 33vw" /> : <Art />}
-                {it.badge ? <span className="pcard__badge">{it.badge}</span> : null}
+                {!it.available ? <span className="pcard__badge pcard__badge--sold">Sold out</span> : spec.badge ? <span className="pcard__badge">{spec.badge}</span> : null}
               </div>
               <div className="pcard__body">
                 <div className="pcard__row">
@@ -25,7 +27,7 @@ export function ProductGrid({ s, ctx }: { s: S; ctx: Ctx }) {
                   {price ? <p className="pcard__price">{price}</p> : null}
                 </div>
                 {it.description ? <p className="pcard__desc">{it.description}</p> : null}
-                {s.itemAction !== "none" ? (
+                {s.itemAction !== "none" && it.available ? (
                   <ActionBtn
                     label={s.itemActionLabel}
                     kind="secondary"

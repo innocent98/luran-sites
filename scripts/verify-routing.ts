@@ -6,6 +6,7 @@
  * Prints one line per check; exit code 1 on any failure.
  */
 import http from "node:http";
+import { createPrivateKey, sign } from "node:crypto";
 const R = process.env.RENDERER ?? "http://127.0.0.1:3120";
 const MOCK = process.env.MOCK ?? "http://127.0.0.1:4010";
 const SECRET = process.env.REVALIDATE_SECRET ?? "s3cret-test";
@@ -18,7 +19,7 @@ function hit(host: string, path = "/", init: { method?: string; headers?: Record
     const req = http.request({ host: u.hostname, port: u.port, path, method: init.method ?? "GET", headers: { host, ...(init.headers ?? {}) } }, (r) => {
       const chunks: Buffer[] = [];
       r.on("data", (c) => chunks.push(c));
-      r.on("end", () => resolve({ res: { status: r.statusCode ?? 0, headers: { get: (n) => (r.headers[n.toLowerCase()] as string | undefined) ?? null } }, text: Buffer.concat(chunks).toString() }));
+      r.on("end", () => resolve({ res: { status: r.statusCode ?? 0, headers: { get: (n) => { const v = r.headers[n.toLowerCase()]; return (Array.isArray(v) ? v[0] : v) ?? null; } } }, text: Buffer.concat(chunks).toString() }));
     });
     req.on("error", reject);
     if (init.body) req.write(init.body);
@@ -33,7 +34,44 @@ const revalidate = (tags: string[], auth = `Bearer ${SECRET}`) =>
   fetch(`${R}/api/revalidate`, { method: "POST", headers: { "content-type": "application/json", ...(auth ? { authorization: auth } : {}) }, body: JSON.stringify({ tags }) });
 const setState = (slug: string, state: string) => fetch(`${MOCK}/__mock/state`, { method: "POST", body: JSON.stringify({ slug, state }) });
 
+const PRIV = process.env.PREVIEW_PRIVATE_KEY?.replace(/\\n/g, "\n");
+function mint(over: Record<string, unknown> = {}) {
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const h = enc({ alg: "EdDSA", typ: "luran-preview" });
+  const c = enc({ iss: "luran-api", aud: "luran-renderer-preview", sub: "site_glow-salon", ver: "ver_glow-salon_1", iat: now - 5, exp: now + 600, jti: "j", ...over });
+  return `${h}.${c}.${sign(null, Buffer.from(`${h}.${c}`), createPrivateKey(PRIV!)).toString("base64url")}`;
+}
+
+async function previewChecks() {
+  if (!PRIV) return console.log("SKIP  preview checks (set PREVIEW_PRIVATE_KEY and start the renderer with the matching PREVIEW_PUBLIC_KEY)");
+  const framed = (r: { headers: { get(n: string): string | null } }) => r.headers.get("content-security-policy") ?? "";
+  const plain = await hit("glow-salon.localhost", "/?preview=1");
+  check("tenant pages forbid framing (frame-ancestors 'none')", framed(plain.res).includes("frame-ancestors 'none'"), framed(plain.res));
+  check("?preview=1 without a token is ignored (cached page, not preview)", plain.res.status === 200 && /s-maxage/.test(plain.res.headers.get("cache-control") ?? ""));
+  const forged = await hit("glow-salon.localhost", "/", { headers: { "x-luran-preview-ver": "ver_x" } });
+  check("a forged x-luran-preview-ver header changes nothing", forged.res.status === 200 && /s-maxage/.test(forged.res.headers.get("cache-control") ?? ""));
+  for (const [name, tok] of [["expired", mint({ exp: Math.floor(Date.now() / 1000) - 5 })], ["other site", mint({ sub: "site_mama-nkechi-kitchen" })], ["garbage", "a.b.c"]] as const) {
+    const r = await hit("glow-salon.localhost", `/?preview=1&pt=${tok}`);
+    check(`${name} token is ignored (normal page, no cookie)`, r.res.status === 200 && !r.res.headers.get("set-cookie") && framed(r.res).includes("'none'"));
+  }
+  const ok = await hit("glow-salon.localhost", `/about?preview=1&pt=${mint()}`);
+  const cookie = ok.res.headers.get("set-cookie") ?? "";
+  check("valid token: 303 to the same URL without pt, httpOnly Secure SameSite=None Partitioned cookie", ok.res.status === 303 && !(ok.res.headers.get("location") ?? "").includes("pt=") && /HttpOnly/i.test(cookie) && /Secure/i.test(cookie) && /SameSite=none/i.test(cookie) && /Partitioned/i.test(cookie), ok.res.headers.get("location") ?? "");
+  const pv = await hit("glow-salon.localhost", "/?preview=1", { headers: { cookie: cookie.split(";")[0] } });
+  check("preview with the cookie: 200, private no-store, noindex, framable only by the dashboard origins", pv.res.status === 200 && /no-store/.test(pv.res.headers.get("cache-control") ?? "") && /noindex/.test(pv.res.headers.get("x-robots-tag") ?? "") && !framed(pv.res).includes("'none'") && pv.text.includes("Glow Beauty Studio"), framed(pv.res));
+  const un = await hit("unpublished-demo.localhost", "/?preview=1");
+  check("an unpublished site without a token: 404", un.res.status === 404);
+  const tokUn = mint({ sub: "site_unpublished-demo", ver: "ver_unpublished-demo_1" });
+  const r1 = await hit("unpublished-demo.localhost", `/?preview=1&pt=${tokUn}`);
+  const pv2 = await hit("unpublished-demo.localhost", "/?preview=1", { headers: { cookie: (r1.res.headers.get("set-cookie") ?? "").split(";")[0] } });
+  check("an unpublished draft previews with a valid token", r1.res.status === 303 && pv2.res.status === 200 && pv2.text.includes("Demo unpublished-demo"), `status ${pv2.res.status}`);
+  const susp = await hit("suspended-abuse-demo.localhost", `/?preview=1&pt=${mint({ sub: "site_suspended-abuse-demo" })}`);
+  check("a suspended site never previews, even with a valid token", susp.res.status === 410);
+}
+
 async function main() {
+  await previewChecks();
   const a = await hit("glow-salon.localhost");
   check("published site renders (200, ISR miss or hit)", a.res.status === 200 && a.text.includes("Glow Beauty Studio"), `x-nextjs-cache=${a.res.headers.get("x-nextjs-cache")}`);
   const b = await hit("glow-salon.localhost");

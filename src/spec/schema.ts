@@ -149,7 +149,7 @@ export const ProductItem = z.strictObject({
   price: Price.optional(),
   image: ImageRef.optional(),
   badge: z.string().max(24).optional(),
-  /** Later: binds to a Luran offering by id so the catalogue stays live. */
+  /** Binds the card to a Luran offering (`bound.offerings[].id`): name, price, image and availability stay live. */
   offeringId: z.string().max(64).optional(),
 });
 
@@ -201,6 +201,8 @@ export const Testimonials = z.strictObject({
   type: z.literal("testimonials"),
   variant: z.enum(["cards", "quote", "wall"]),
   heading: z.string().min(1).max(90),
+  /** When true and the tenant has approved reviews, show those (newest first) instead of `items`. */
+  liveReviews: z.boolean().optional(),
   items: z
     .array(
       z.strictObject({

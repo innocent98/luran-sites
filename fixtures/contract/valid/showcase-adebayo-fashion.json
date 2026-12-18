@@ -150,7 +150,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/agbada.svg",
          "alt": "Indigo adire agbada"
-        }
+        },
+        "offeringId": "off_agbada"
        },
        {
         "id": "senator-charcoal",
@@ -163,7 +164,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/senator.svg",
          "alt": "Charcoal senator suit"
-        }
+        },
+        "offeringId": "off_senator"
        },
        {
         "id": "iyabo-gown",
@@ -176,7 +178,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/gown.svg",
          "alt": "Ankara wrap gown"
-        }
+        },
+        "offeringId": "off_gown"
        }
       ]
      },
@@ -371,7 +374,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/agbada.svg",
          "alt": "Indigo adire agbada"
-        }
+        },
+        "offeringId": "off_agbada"
        },
        {
         "id": "senator-charcoal-2",
@@ -383,7 +387,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/senator.svg",
          "alt": "Charcoal senator suit"
-        }
+        },
+        "offeringId": "off_senator"
        },
        {
         "id": "iyabo-gown-2",
@@ -395,7 +400,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/gown.svg",
          "alt": "Ankara wrap gown"
-        }
+        },
+        "offeringId": "off_gown"
        },
        {
         "id": "lekki-shirt",
@@ -407,7 +413,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/shirt.svg",
          "alt": "Sand linen shirt"
-        }
+        },
+        "offeringId": "off_shirt"
        },
        {
         "id": "gele-fila",
@@ -420,7 +427,8 @@
         "image": {
          "src": "/assets/adebayo-fashion/gele.svg",
          "alt": "Aso oke gele and fila"
-        }
+        },
+        "offeringId": "off_gele"
        },
        {
         "id": "ada-kaftan",

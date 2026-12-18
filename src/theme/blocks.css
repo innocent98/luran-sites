@@ -1007,3 +1007,40 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
+
+/* ---------------------------------------------------------------- live data */
+.lsite .pcard[data-unavailable="1"] .pcard__media {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+.lsite .pcard__badge--sold {
+  background: var(--fg);
+  color: var(--bg);
+}
+.lsite .tm__summary {
+  margin: 0 0 clamp(18px, 3vw, 32px);
+  color: var(--muted);
+}
+.lsite .tm__summary strong {
+  color: var(--fg);
+  font-size: 1.2em;
+}
+.lsite .opennow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+.lsite .opennow__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.lsite .opennow[data-open="1"] .opennow__dot {
+  background: #1f9d55;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #1f9d55 25%, transparent);
+}

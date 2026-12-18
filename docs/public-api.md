@@ -2,9 +2,7 @@
 
 Status: **contract draft v1 (2026-12-18), owned by stream RENDER; the backend (stream BE) implements exactly this.**
 Shapes below are the contract, not captures: the endpoints do not exist yet. When BE ships (gate G1) each
-example is replaced by a live capture and this banner changes to "verified". Machine-readable versions
-(zod + exported JSON Schema for every body below) are added to this repo in milestone M2 under
-`schema/public-api.*.json`; until then this document is authoritative. Anything not written here is not part of the contract.
+example is replaced by a live capture and this banner changes to "verified". Machine-readable versions of the by-host body, `bound` and the revalidate body are in `schema/public-api-*.schema.json` (generated from `src/api/schema.ts`); this document is authoritative where they differ. Anything not written here is not part of the contract.
 
 Related: the site contract itself (`SiteSpec`, EditOps, error codes) is frozen as **contract v1**:
 `schema/site-spec.schema.json`, `src/spec/**`, corpus in `fixtures/contract/` (see its README).
@@ -102,8 +100,8 @@ The spec holds copy and structure; `bound` holds what changes without a republis
 
 | Block | Binding |
 |---|---|
-| `product_grid` items with `offeringId` | name, description, price, image, availability and badge-less "sold out" state come from the matching `bound.offerings[id]`; the spec values are only the fallback when the id is not found. An offering that is `available: false` renders as unavailable, never silently removed. (A "show offerings of category X" binding is added in contract revision 2.) |
-| `testimonials`, reviews strip | `bound.reviews.items` (moderated and approved only), newest first, at most 50; `summary` feeds the aggregate rating |
+| `product_grid` items with `offeringId` (spec field `items[].offeringId`) | name, description, price, image, availability and badge-less "sold out" state come from the matching `bound.offerings[id]`; the spec values are only the fallback when the id is not found. An offering that is `available: false` renders as unavailable, never silently removed. (A "show offerings of category X" binding is added in contract revision 2.) |
+| `testimonials` sections with `liveReviews: true` (spec field, optional boolean; absent or false keeps the curated `items`) | `bound.reviews.items` (moderated and approved only), newest first, at most 50; `summary` feeds the aggregate rating |
 | `contact`, footer, header call/WhatsApp, JSON-LD | `bound.contact` field by field: a non-null bound value wins over `spec.contact`, `null` falls back to the spec |
 | hours (contact block, footer, "open now", JSON-LD) | `bound.hours.weekly` (24h `HH:MM` in `timezone`, both `null` = closed) for logic; `display` for text. `weekly` is empty when the tenant has no structured hours; then `spec.contact.hours` is used |
 

@@ -1,4 +1,15 @@
-PASS  published site renders (200, ISR miss or hit)  x-nextjs-cache=MISS
+PASS  tenant pages forbid framing (frame-ancestors 'none')  frame-ancestors 'none'
+PASS  ?preview=1 without a token is ignored (cached page, not preview)
+PASS  a forged x-luran-preview-ver header changes nothing
+PASS  expired token is ignored (normal page, no cookie)
+PASS  other site token is ignored (normal page, no cookie)
+PASS  garbage token is ignored (normal page, no cookie)
+PASS  valid token: 303 to the same URL without pt, httpOnly Secure SameSite=None Partitioned cookie  http://glow-salon.localhost/about?preview=1
+PASS  preview with the cookie: 200, private no-store, noindex, framable only by the dashboard origins  frame-ancestors http://dashboard.test:3000
+PASS  an unpublished site without a token: 404
+PASS  an unpublished draft previews with a valid token  status 200
+PASS  a suspended site never previews, even with a valid token
+PASS  published site renders (200, ISR miss or hit)  x-nextjs-cache=HIT
 PASS  second request is an ISR HIT with s-maxage=60  s-maxage=60, stale-while-revalidate=31535940
 PASS  unknown page on a real site is a real 404
 PASS  unknown host: 404 status page, noindex, no-store

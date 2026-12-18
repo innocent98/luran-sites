@@ -25,28 +25,63 @@
     "motion": "subtle"
   },
   "nav": [
-    { "label": "Studio", "pageSlug": "" },
-    { "label": "Services and prices", "pageSlug": "services" }
+    {
+      "label": "Studio",
+      "pageSlug": ""
+    },
+    {
+      "label": "Services and prices",
+      "pageSlug": "services"
+    }
   ],
-  "headerCta": { "label": "Book on WhatsApp", "action": { "kind": "whatsapp", "message": "Hi Glow, I would like to book an appointment." } },
+  "headerCta": {
+    "label": "Book on WhatsApp",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hi Glow, I would like to book an appointment."
+    }
+  },
   "contact": {
     "whatsapp": "2348100000003",
     "phone": "+234 810 000 0003",
     "email": "book@glowstudio.example",
     "address": "7 Fola Osibo Street, Lekki Phase 1, Lagos",
     "hours": [
-      { "days": "Tuesday to Saturday", "hours": "9am to 7pm" },
-      { "days": "Sunday", "hours": "12pm to 5pm" },
-      { "days": "Monday", "hours": "Closed" }
+      {
+        "days": "Tuesday to Saturday",
+        "hours": "9am to 7pm"
+      },
+      {
+        "days": "Sunday",
+        "hours": "12pm to 5pm"
+      },
+      {
+        "days": "Monday",
+        "hours": "Closed"
+      }
     ],
     "social": [
-      { "network": "instagram", "url": "https://instagram.com/glowbeautystudio" },
-      { "network": "tiktok", "url": "https://tiktok.com/@glowbeautystudio" }
+      {
+        "network": "instagram",
+        "url": "https://instagram.com/glowbeautystudio"
+      },
+      {
+        "network": "tiktok",
+        "url": "https://tiktok.com/@glowbeautystudio"
+      }
     ]
   },
-  "chat": { "enabled": true, "greeting": "Hi, I am Glow's assistant. Ask about prices, timings or free slots." },
-  "commerce": { "checkout": false },
-  "footer": { "note": "Appointment only. 24 hours notice to reschedule.", "showPoweredBy": true },
+  "chat": {
+    "enabled": true,
+    "greeting": "Hi, I am Glow's assistant. Ask about prices, timings or free slots."
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Appointment only. 24 hours notice to reschedule.",
+    "showPoweredBy": true
+  },
   "pages": [
     {
       "id": "home",
@@ -62,10 +97,29 @@
           "eyebrow": "Lekki Phase 1, by appointment",
           "heading": "Beauty, booked to the minute",
           "subheading": "Knotless braids, silk press, gel nails and lash extensions. You pick a time, we hold it, and you are never rushed or kept waiting.",
-          "primaryCta": { "label": "Book on WhatsApp", "action": { "kind": "whatsapp", "message": "Hi Glow, I would like to book " } },
-          "secondaryCta": { "label": "See prices", "action": { "kind": "link", "href": "/services" } },
-          "image": { "src": "/assets/glow-salon/hero.svg", "alt": "A rose-gold sphere over flowing copper lines" },
-          "badges": ["Appointments run on time", "Single-use tools, always", "Deposit holds your slot"]
+          "primaryCta": {
+            "label": "Book on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Glow, I would like to book "
+            }
+          },
+          "secondaryCta": {
+            "label": "See prices",
+            "action": {
+              "kind": "link",
+              "href": "/services"
+            }
+          },
+          "image": {
+            "src": "/assets/glow-salon/hero.svg",
+            "alt": "A rose-gold sphere over flowing copper lines"
+          },
+          "badges": [
+            "Appointments run on time",
+            "Single-use tools, always",
+            "Deposit holds your slot"
+          ]
         },
         {
           "id": "numbers",
@@ -73,10 +127,22 @@
           "variant": "row",
           "tone": "default",
           "items": [
-            { "value": "4,200+", "label": "appointments since 2019" },
-            { "value": "4.9", "label": "average rating on Google" },
-            { "value": "10 min", "label": "longest wait, on a bad day" },
-            { "value": "6", "label": "stylists and technicians" }
+            {
+              "value": "4,200+",
+              "label": "appointments since 2019"
+            },
+            {
+              "value": "4.9",
+              "label": "average rating on Google"
+            },
+            {
+              "value": "10 min",
+              "label": "longest wait, on a bad day"
+            },
+            {
+              "value": "6",
+              "label": "stylists and technicians"
+            }
           ]
         },
         {
@@ -90,14 +156,52 @@
             {
               "title": "Popular this month",
               "items": [
-                { "name": "Knotless braids, medium", "description": "Hair included. Mid-back length, a wash and blow-dry first.", "price": { "amount": 65000, "currency": "NGN" }, "detail": "5 hrs" },
-                { "name": "Silk press and trim", "description": "Deep cleanse, heat-protected press, a light trim.", "price": { "amount": 25000, "currency": "NGN" }, "detail": "2.5 hrs" },
-                { "name": "Gel manicure with art", "description": "Builder gel, shape, cuticle care, two accent nails.", "price": { "amount": 18000, "currency": "NGN" }, "detail": "1.5 hrs" },
-                { "name": "Classic lash set", "description": "One lash per natural lash. Patch test included.", "price": { "amount": 20000, "currency": "NGN" }, "detail": "2 hrs" }
+                {
+                  "name": "Knotless braids, medium",
+                  "description": "Hair included. Mid-back length, a wash and blow-dry first.",
+                  "price": {
+                    "amount": 65000,
+                    "currency": "NGN"
+                  },
+                  "detail": "5 hrs"
+                },
+                {
+                  "name": "Silk press and trim",
+                  "description": "Deep cleanse, heat-protected press, a light trim.",
+                  "price": {
+                    "amount": 25000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2.5 hrs"
+                },
+                {
+                  "name": "Gel manicure with art",
+                  "description": "Builder gel, shape, cuticle care, two accent nails.",
+                  "price": {
+                    "amount": 18000,
+                    "currency": "NGN"
+                  },
+                  "detail": "1.5 hrs"
+                },
+                {
+                  "name": "Classic lash set",
+                  "description": "One lash per natural lash. Patch test included.",
+                  "price": {
+                    "amount": 20000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2 hrs"
+                }
               ]
             }
           ],
-          "cta": { "label": "Check this week's free slots", "action": { "kind": "chat", "prompt": "What slots are free this week?" } }
+          "cta": {
+            "label": "Check this week's free slots",
+            "action": {
+              "kind": "chat",
+              "prompt": "What slots are free this week?"
+            }
+          }
         },
         {
           "id": "approach",
@@ -107,10 +211,26 @@
           "eyebrow": "How the studio runs",
           "heading": "Small details that change how you leave",
           "items": [
-            { "icon": "clock", "title": "Your slot is yours", "body": "Only one client per stylist at a time, so we start when you arrive." },
-            { "icon": "shield", "title": "Clean by default", "body": "Single-use files and lash tools, hospital-grade sterilised metal, fresh towels every client." },
-            { "icon": "sparkles", "title": "Patch tests, always", "body": "We test lash glue and gel before the full set. Allergies are not a surprise." },
-            { "icon": "message-circle", "title": "Everything on WhatsApp", "body": "Booking, reminders and aftercare notes, in one thread you already use." }
+            {
+              "icon": "clock",
+              "title": "Your slot is yours",
+              "body": "Only one client per stylist at a time, so we start when you arrive."
+            },
+            {
+              "icon": "shield",
+              "title": "Clean by default",
+              "body": "Single-use files and lash tools, hospital-grade sterilised metal, fresh towels every client."
+            },
+            {
+              "icon": "sparkles",
+              "title": "Patch tests, always",
+              "body": "We test lash glue and gel before the full set. Allergies are not a surprise."
+            },
+            {
+              "icon": "message-circle",
+              "title": "Everything on WhatsApp",
+              "body": "Booking, reminders and aftercare notes, in one thread you already use."
+            }
           ]
         },
         {
@@ -120,11 +240,31 @@
           "tone": "default",
           "heading": "Recent work",
           "images": [
-            { "src": "/assets/glow-salon/braids.svg", "alt": "Knotless braids in copper tones", "caption": "Knotless braids" },
-            { "src": "/assets/glow-salon/nails.svg", "alt": "Five gel nails in rose, mint and chrome", "caption": "Gel set, mixed colour" },
-            { "src": "/assets/glow-salon/lashes.svg", "alt": "A fan of classic lashes", "caption": "Classic lashes" },
-            { "src": "/assets/glow-salon/flow.svg", "alt": "Flowing lines suggesting a silk press", "caption": "Silk press" },
-            { "src": "/assets/glow-salon/facial.svg", "alt": "Skincare spheres in rose and mint", "caption": "Express facial" }
+            {
+              "src": "/assets/glow-salon/braids.svg",
+              "alt": "Knotless braids in copper tones",
+              "caption": "Knotless braids"
+            },
+            {
+              "src": "/assets/glow-salon/nails.svg",
+              "alt": "Five gel nails in rose, mint and chrome",
+              "caption": "Gel set, mixed colour"
+            },
+            {
+              "src": "/assets/glow-salon/lashes.svg",
+              "alt": "A fan of classic lashes",
+              "caption": "Classic lashes"
+            },
+            {
+              "src": "/assets/glow-salon/flow.svg",
+              "alt": "Flowing lines suggesting a silk press",
+              "caption": "Silk press"
+            },
+            {
+              "src": "/assets/glow-salon/facial.svg",
+              "alt": "Skincare spheres in rose and mint",
+              "caption": "Express facial"
+            }
           ]
         },
         {
@@ -134,10 +274,26 @@
           "tone": "surface",
           "heading": "What clients write after",
           "items": [
-            { "quote": "Booked at 9, seated at 9. The braids lasted seven weeks without frizz.", "author": "Adaeze U.", "role": "Knotless braids", "rating": 5 },
-            { "quote": "Finally a salon that sends a reminder and then actually respects the time.", "author": "Bisola T.", "role": "Silk press", "rating": 5 },
-            { "quote": "I have sensitive eyes. They did a patch test and chose a gentler glue. No irritation at all.", "author": "Hauwa M.", "role": "Lash set", "rating": 5 }
-          ]
+            {
+              "quote": "Booked at 9, seated at 9. The braids lasted seven weeks without frizz.",
+              "author": "Adaeze U.",
+              "role": "Knotless braids",
+              "rating": 5
+            },
+            {
+              "quote": "Finally a salon that sends a reminder and then actually respects the time.",
+              "author": "Bisola T.",
+              "role": "Silk press",
+              "rating": 5
+            },
+            {
+              "quote": "I have sensitive eyes. They did a patch test and chose a gentler glue. No irritation at all.",
+              "author": "Hauwa M.",
+              "role": "Lash set",
+              "rating": 5
+            }
+          ],
+          "liveReviews": true
         },
         {
           "id": "faq",
@@ -146,10 +302,22 @@
           "tone": "default",
           "heading": "Booking, deposits, cancellations",
           "items": [
-            { "q": "How do I book?", "a": "Message us on WhatsApp with the service and your preferred day. We reply with free slots, then you pay a ₦10,000 deposit to hold the time." },
-            { "q": "Is the deposit refundable?", "a": "Yes, if you reschedule at least 24 hours before. Within 24 hours the deposit moves to your next appointment once." },
-            { "q": "Do you bring hair for braids?", "a": "Our braids prices include standard hair. Bringing your own is fine and takes ₦10,000 off." },
-            { "q": "Can I bring a friend?", "a": "Yes, there is a waiting lounge with a drink on us. For two people booked together, we seat you side by side." }
+            {
+              "q": "How do I book?",
+              "a": "Message us on WhatsApp with the service and your preferred day. We reply with free slots, then you pay a ₦10,000 deposit to hold the time."
+            },
+            {
+              "q": "Is the deposit refundable?",
+              "a": "Yes, if you reschedule at least 24 hours before. Within 24 hours the deposit moves to your next appointment once."
+            },
+            {
+              "q": "Do you bring hair for braids?",
+              "a": "Our braids prices include standard hair. Bringing your own is fine and takes ₦10,000 off."
+            },
+            {
+              "q": "Can I bring a friend?",
+              "a": "Yes, there is a waiting lounge with a drink on us. For two people booked together, we seat you side by side."
+            }
           ]
         },
         {
@@ -159,8 +327,19 @@
           "tone": "default",
           "heading": "Pick a day. We will hold the time.",
           "body": "Message us the service and a date. You will have a confirmed slot within the hour.",
-          "cta": { "label": "Book on WhatsApp", "action": { "kind": "whatsapp", "message": "Hi Glow, I would like to book " } },
-          "secondaryCta": { "label": "Ask a question", "action": { "kind": "chat" } }
+          "cta": {
+            "label": "Book on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Glow, I would like to book "
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat"
+            }
+          }
         },
         {
           "id": "visit",
@@ -191,8 +370,17 @@
           "eyebrow": "Price list, December",
           "heading": "Every service, every price",
           "subheading": "No surprises at the till. Prices include a drink and a wash where stated. Deposits are ₦10,000 per service.",
-          "image": { "src": "/assets/glow-salon/wide.svg", "alt": "Fine copper and teal lines sweeping across a dark field" },
-          "primaryCta": { "label": "Book on WhatsApp", "action": { "kind": "whatsapp", "message": "Hi Glow, I would like to book " } }
+          "image": {
+            "src": "/assets/glow-salon/wide.svg",
+            "alt": "Fine copper and teal lines sweeping across a dark field"
+          },
+          "primaryCta": {
+            "label": "Book on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Glow, I would like to book "
+            }
+          }
         },
         {
           "id": "all-prices",
@@ -204,33 +392,130 @@
             {
               "title": "Hair",
               "items": [
-                { "name": "Knotless braids, small", "price": { "amount": 85000, "currency": "NGN" }, "detail": "7 hrs" },
-                { "name": "Knotless braids, medium", "price": { "amount": 65000, "currency": "NGN" }, "detail": "5 hrs" },
-                { "name": "Cornrows, straight back", "price": { "amount": 20000, "currency": "NGN" }, "detail": "2 hrs" },
-                { "name": "Silk press and trim", "price": { "amount": 25000, "currency": "NGN" }, "detail": "2.5 hrs" },
-                { "name": "Wash, treatment, blow-dry", "price": { "amount": 12000, "currency": "NGN" }, "detail": "1.5 hrs" }
+                {
+                  "name": "Knotless braids, small",
+                  "price": {
+                    "amount": 85000,
+                    "currency": "NGN"
+                  },
+                  "detail": "7 hrs"
+                },
+                {
+                  "name": "Knotless braids, medium",
+                  "price": {
+                    "amount": 65000,
+                    "currency": "NGN"
+                  },
+                  "detail": "5 hrs"
+                },
+                {
+                  "name": "Cornrows, straight back",
+                  "price": {
+                    "amount": 20000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2 hrs"
+                },
+                {
+                  "name": "Silk press and trim",
+                  "price": {
+                    "amount": 25000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2.5 hrs"
+                },
+                {
+                  "name": "Wash, treatment, blow-dry",
+                  "price": {
+                    "amount": 12000,
+                    "currency": "NGN"
+                  },
+                  "detail": "1.5 hrs"
+                }
               ]
             },
             {
               "title": "Nails",
               "items": [
-                { "name": "Classic manicure", "price": { "amount": 8000, "currency": "NGN" }, "detail": "45 min" },
-                { "name": "Gel manicure with art", "price": { "amount": 18000, "currency": "NGN" }, "detail": "1.5 hrs" },
-                { "name": "Acrylic full set", "price": { "amount": 25000, "currency": "NGN" }, "detail": "2 hrs" },
-                { "name": "Pedicure with scrub", "price": { "amount": 15000, "currency": "NGN" }, "detail": "1 hr" }
+                {
+                  "name": "Classic manicure",
+                  "price": {
+                    "amount": 8000,
+                    "currency": "NGN"
+                  },
+                  "detail": "45 min"
+                },
+                {
+                  "name": "Gel manicure with art",
+                  "price": {
+                    "amount": 18000,
+                    "currency": "NGN"
+                  },
+                  "detail": "1.5 hrs"
+                },
+                {
+                  "name": "Acrylic full set",
+                  "price": {
+                    "amount": 25000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2 hrs"
+                },
+                {
+                  "name": "Pedicure with scrub",
+                  "price": {
+                    "amount": 15000,
+                    "currency": "NGN"
+                  },
+                  "detail": "1 hr"
+                }
               ]
             },
             {
               "title": "Lashes and skin",
               "items": [
-                { "name": "Classic lash set", "price": { "amount": 20000, "currency": "NGN" }, "detail": "2 hrs" },
-                { "name": "Volume lash set", "price": { "amount": 30000, "currency": "NGN" }, "detail": "2.5 hrs" },
-                { "name": "Lash fill, within 3 weeks", "price": { "amount": 12000, "currency": "NGN" }, "detail": "1 hr" },
-                { "name": "Express facial", "price": { "amount": 15000, "currency": "NGN" }, "detail": "45 min" }
+                {
+                  "name": "Classic lash set",
+                  "price": {
+                    "amount": 20000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2 hrs"
+                },
+                {
+                  "name": "Volume lash set",
+                  "price": {
+                    "amount": 30000,
+                    "currency": "NGN"
+                  },
+                  "detail": "2.5 hrs"
+                },
+                {
+                  "name": "Lash fill, within 3 weeks",
+                  "price": {
+                    "amount": 12000,
+                    "currency": "NGN"
+                  },
+                  "detail": "1 hr"
+                },
+                {
+                  "name": "Express facial",
+                  "price": {
+                    "amount": 15000,
+                    "currency": "NGN"
+                  },
+                  "detail": "45 min"
+                }
               ]
             }
           ],
-          "cta": { "label": "Book a service", "action": { "kind": "whatsapp", "message": "Hi Glow, I would like to book " } }
+          "cta": {
+            "label": "Book a service",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Glow, I would like to book "
+            }
+          }
         },
         {
           "id": "policy",

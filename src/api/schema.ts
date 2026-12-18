@@ -62,7 +62,7 @@ export type BoundOffering = z.infer<typeof BoundOffering>;
 export const SuspensionReason = z.enum(["abuse", "plan_lapsed", "owner_paused"]);
 
 export const ByHostResponse = z.object({
-  state: z.enum(["published", "unpublished", "suspended"]),
+  state: z.enum(["published", "unpublished", "suspended", "draft"]),
   siteId: z.string().min(1),
   versionId: z.string().min(1),
   etag: z.string().min(1),

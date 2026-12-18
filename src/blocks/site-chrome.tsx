@@ -3,6 +3,7 @@ import type { SiteSpec } from "@/spec";
 import { pageHref, whatsappHref } from "./lib/actions";
 import { SocialIcon } from "./lib/social-icons";
 import { safeHref, telHref } from "./lib/url-guard";
+import { OpenNow } from "./client/open-now";
 import { Btn, Img, type Ctx } from "./ui";
 
 const SOCIAL_LABEL: Record<SiteSpec["contact"]["social"][number]["network"], string> = {
@@ -104,6 +105,7 @@ export function SiteFooter({ ctx }: { ctx: Ctx }) {
           {c.hours.length > 0 && (
             <div className="ftr__col">
               <p className="ftr__h">Opening hours</p>
+              {ctx.bound.hours && ctx.bound.hours.weekly.length ? <OpenNow hours={ctx.bound.hours} /> : null}
               <dl className="hours">
                 {c.hours.map((h, i) => (
                   <div key={i}>
