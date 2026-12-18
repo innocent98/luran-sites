@@ -140,7 +140,6 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
       text = await call();
     } catch (e) {
       const status = (e as { status?: number }).status;
-      if (process.env.QA_DEBUG_PROPOSE) console.error("DEBUG propose error:", (e as Error).message.slice(0, 300), String((e as { cause?: { cause?: { code?: string; message?: string } } }).cause?.cause?.code ?? ""), String((e as { cause?: { cause?: { message?: string } } }).cause?.cause?.message ?? "").slice(0, 150));
       // Never echo request content or keys: status + class name only.
       return finish<Extract<ProposeResult, { kind: "error" }>>({ kind: "error", ok: false, message: `model call failed${status ? ` (HTTP ${status})` : ""}: ${(e as Error).name}` });
     }

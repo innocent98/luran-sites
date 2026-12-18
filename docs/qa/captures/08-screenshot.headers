@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+content-type: image/png
+Date: Fri, 18 Dec 2026 20:18:23 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+

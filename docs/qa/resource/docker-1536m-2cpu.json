@@ -1,0 +1,346 @@
+{
+ "env": {
+  "label": "docker-1536m-2cpu",
+  "loadAvgAtEnd": [
+   3.04,
+   2.8,
+   1.9
+  ],
+  "platform": "linux arm64",
+  "cpus": 2,
+  "totalMemGb": 3.1,
+  "cgroup": true,
+  "node": "v26.15.1",
+  "at": "2026-12-18T20:28:58.443Z"
+ },
+ "rows": [
+  {
+   "scenario": "generate",
+   "concurrency": 1,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "cgroupPeakMbMedian": 1077,
+    "wallMsMedian": 21431,
+    "peakRssMbMedian": 1611,
+    "peakRssMbMax": 1611,
+    "cpuSecPerRunMedian": 17.86
+   },
+   "warm": {
+    "cgroupPeakMbMedian": 1114,
+    "wallMsMedian": 19766,
+    "peakRssMbMedian": 1648,
+    "peakRssMbMax": 1648,
+    "cpuSecPer3RunsMedian": 49.93
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        21431
+       ]
+      ],
+      "peakRssMb": 1488,
+      "cgroupPeakMb": 1049,
+      "cpuSec": 17.86,
+      "totalWallS": 22.3
+     },
+     {
+      "wallsMs": [
+       [
+        19936
+       ]
+      ],
+      "peakRssMb": 1611,
+      "cgroupPeakMb": 1077,
+      "cpuSec": 16.34,
+      "totalWallS": 20.5
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        19555,
+        19442,
+        19565
+       ]
+      ],
+      "peakRssMb": 1648,
+      "cgroupPeakMb": 1114,
+      "cpuSec": 46.18,
+      "totalWallS": 59.1
+     },
+     {
+      "wallsMs": [
+       [
+        21427,
+        19899,
+        19766
+       ]
+      ],
+      "peakRssMb": 1620,
+      "cgroupPeakMb": 1081,
+      "cpuSec": 49.93,
+      "totalWallS": 61.7
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "generate",
+   "concurrency": 2,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "cgroupPeakMbMedian": 1536,
+    "wallMsMedian": 24850,
+    "peakRssMbMedian": 3008,
+    "peakRssMbMax": 3008,
+    "cpuSecPerRunMedian": 17.665
+   },
+   "warm": {
+    "cgroupPeakMbMedian": 1536,
+    "wallMsMedian": 22584,
+    "peakRssMbMedian": 3023,
+    "peakRssMbMax": 3023,
+    "cpuSecPer3RunsMedian": 49.055
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        24814
+       ],
+       [
+        23946
+       ]
+      ],
+      "peakRssMb": 2928,
+      "cgroupPeakMb": 1450,
+      "cpuSec": 34.69,
+      "totalWallS": 25.5
+     },
+     {
+      "wallsMs": [
+       [
+        24850
+       ],
+       [
+        25321
+       ]
+      ],
+      "peakRssMb": 3008,
+      "cgroupPeakMb": 1536,
+      "cpuSec": 35.33,
+      "totalWallS": 26
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        22356,
+        22113,
+        24510
+       ],
+       [
+        23078,
+        22529,
+        24429
+       ]
+      ],
+      "peakRssMb": 3023,
+      "cgroupPeakMb": 1497,
+      "cpuSec": 98.11,
+      "totalWallS": 71.3
+     },
+     {
+      "wallsMs": [
+       [
+        24305,
+        21948,
+        22584
+       ],
+       [
+        24793,
+        22568,
+        22780
+       ]
+      ],
+      "peakRssMb": 3000,
+      "cgroupPeakMb": 1536,
+      "cpuSec": 96.57,
+      "totalWallS": 71.2
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "publish",
+   "concurrency": 1,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "cgroupPeakMbMedian": 760,
+    "wallMsMedian": 5241,
+    "peakRssMbMedian": 1252,
+    "peakRssMbMax": 1252,
+    "cpuSecPerRunMedian": 4.08
+   },
+   "warm": {
+    "cgroupPeakMbMedian": 767,
+    "wallMsMedian": 4722,
+    "peakRssMbMedian": 1263,
+    "peakRssMbMax": 1263,
+    "cpuSecPer3RunsMedian": 9.42
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        5241
+       ]
+      ],
+      "peakRssMb": 1246,
+      "cgroupPeakMb": 757,
+      "cpuSec": 4.08,
+      "totalWallS": 5.9
+     },
+     {
+      "wallsMs": [
+       [
+        5162
+       ]
+      ],
+      "peakRssMb": 1252,
+      "cgroupPeakMb": 760,
+      "cpuSec": 4.03,
+      "totalWallS": 5.8
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        4956,
+        4708,
+        4657
+       ]
+      ],
+      "peakRssMb": 1262,
+      "cgroupPeakMb": 766,
+      "cpuSec": 8.83,
+      "totalWallS": 15.1
+     },
+     {
+      "wallsMs": [
+       [
+        4839,
+        5042,
+        4722
+       ]
+      ],
+      "peakRssMb": 1263,
+      "cgroupPeakMb": 767,
+      "cpuSec": 9.42,
+      "totalWallS": 15.2
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "publish",
+   "concurrency": 2,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "cgroupPeakMbMedian": 1127,
+    "wallMsMedian": 6181,
+    "peakRssMbMedian": 2483,
+    "peakRssMbMax": 2483,
+    "cpuSecPerRunMedian": 3.92
+   },
+   "warm": {
+    "cgroupPeakMbMedian": 1156,
+    "wallMsMedian": 5779,
+    "peakRssMbMedian": 2522,
+    "peakRssMbMax": 2522,
+    "cpuSecPer3RunsMedian": 9.18
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        6233
+       ],
+       [
+        6181
+       ]
+      ],
+      "peakRssMb": 2472,
+      "cgroupPeakMb": 1116,
+      "cpuSec": 7.66,
+      "totalWallS": 7
+     },
+     {
+      "wallsMs": [
+       [
+        6103
+       ],
+       [
+        6112
+       ]
+      ],
+      "peakRssMb": 2483,
+      "cgroupPeakMb": 1127,
+      "cpuSec": 7.84,
+      "totalWallS": 7.1
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        5654,
+        5779,
+        5895
+       ],
+       [
+        5708,
+        5836,
+        6003
+       ]
+      ],
+      "peakRssMb": 2522,
+      "cgroupPeakMb": 1156,
+      "cpuSec": 18.36,
+      "totalWallS": 18.4
+     },
+     {
+      "wallsMs": [
+       [
+        5544,
+        5343,
+        5190
+       ],
+       [
+        5451,
+        5256,
+        5314
+       ]
+      ],
+      "peakRssMb": 2520,
+      "cgroupPeakMb": 1155,
+      "cpuSec": 16.25,
+      "totalWallS": 17.2
+     }
+    ]
+   }
+  }
+ ]
+}
