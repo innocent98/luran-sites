@@ -13,7 +13,8 @@ import { applyEditOps, formatApplyErrors } from "./apply";
 import { costUsd } from "./pricing";
 import { buildContext, buildUserMessage, SYSTEM_PROMPT, type RecentTurn } from "./prompt";
 
-export const DEFAULT_MODEL = "gpt-4.1-mini";
+// Chosen from the eval (docs/spike/c-report.md): best accuracy per dollar at acceptable latency.
+export const DEFAULT_MODEL = "gpt-6-luna";
 
 export type Usage = { inputTokens: number; outputTokens: number; ms: number; calls: number; usd: number | null; model: string; repaired: boolean };
 
