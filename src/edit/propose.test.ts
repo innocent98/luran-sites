@@ -120,6 +120,18 @@ test("bulk rewrite counts identical URLs, and userinfo tricks do not hide the ho
   assert.equal(bulkLinkRewriteHost(mk("https://evil.example/"), mk("https://evil.example/")), null); // host already on the site
 });
 
+test("mass deletion (3+ sections and half the site) asks first instead of applying", async () => {
+  const many = SiteSpec.parse({
+    ...base,
+    pages: [{ ...base.pages[0], sections: ["a", "b", "c", "d"].map((id) => ({ id, type: "cta_banner", variant: "centered", heading: id, cta: { label: "Go", action: { kind: "chat" } } })) }],
+  });
+  const f = fake([edit(["a", "b", "c"].map((sectionId) => ({ op: "remove_section", sectionId })))]);
+  const r = await proposeEdit({ spec: many, instruction: "delete everything", client: f.client, model: "gpt-4.1-mini" });
+  assert.equal(r.kind, "clarify");
+  const small = fake([edit([{ op: "remove_section", sectionId: "d" }])]);
+  assert.equal((await proposeEdit({ spec: many, instruction: "remove d", client: small.client, model: "gpt-4.1-mini" })).kind, "edit");
+});
+
 test("newUnsafeStrings ignores text that was already in the site", () => {
   const spec = structuredClone(base);
   (spec.pages[0].sections[0] as { subheading?: string }).subheading = "<b>legacy</b>";

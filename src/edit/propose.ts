@@ -57,6 +57,12 @@ export function newUnsafeStrings(before: SiteSpec, after: SiteSpec): string[] {
   return [...collectStrings(after)].filter((s) => !old.has(s) && UNSAFE_TEXT.test(s));
 }
 
+/** Sections present before and gone after (by id). */
+export function removedSectionCount(before: SiteSpec, after: SiteSpec): number {
+  const keep = new Set(after.pages.flatMap((p) => p.sections.map((s) => s.id)));
+  return before.pages.flatMap((p) => p.sections).filter((s) => !keep.has(s.id)).length;
+}
+
 /** Normalised hostname of an absolute https URL (userinfo ignored, trailing dot stripped), else null. */
 function httpsHost(str: string): string | null {
   if (!/^https:\/\//i.test(str)) return null;
@@ -200,6 +206,15 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
           } else {
             if (JSON.stringify(applied.spec) === JSON.stringify(input.spec)) {
               return finish<Extract<ProposeResult, { kind: "noop" }>>({ kind: "noop", ok: false, message: "That change would not alter the site (it already looks that way)." });
+            }
+            const gone = removedSectionCount(input.spec, applied.spec);
+            const total = input.spec.pages.reduce((n, p) => n + p.sections.length, 0);
+            if (gone >= 3 && gone * 2 >= total) {
+              return finish<Extract<ProposeResult, { kind: "clarify" }>>({
+                kind: "clarify",
+                ok: false,
+                question: `That would remove ${gone} of ${total} sections. Which sections should I remove?`,
+              });
             }
             const bulkHost = bulkLinkRewriteHost(input.spec, applied.spec);
             if (bulkHost) {
