@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { fetchByHostFresh, fetchVersion } from "@/api/client";
+import { ALL_PAIRINGS, FontAssets } from "@/blocks/font-assets";
 import { sourceMode } from "@/api/config";
 import { normalizeHost } from "@/api/host";
 import { PreviewBridge } from "../../../preview-bridge";
@@ -20,10 +21,12 @@ async function load(params: Promise<TenantParams>): Promise<{ site: Published; p
   if (sourceMode() === "disk") r = await fetchByHostFresh(host);
   else {
     const ver = (await headers()).get("x-luran-preview-ver");
-    const live = await fetchByHostFresh(host); // only to learn the siteId for this host
-    const siteId = live.kind === "not_found" ? null : live.siteId;
-    if (!ver || !siteId) notFound();
-    r = await fetchVersion(siteId, ver);
+    const live = await fetchByHostFresh(host); // only to learn which site this host belongs to
+    // Defence in depth (the proxy already checked): never preview a suspended or unknown site.
+    if (!ver || live.kind === "not_found" || live.kind === "suspended") notFound();
+    r = await fetchVersion(live.siteId, ver);
+    // The version must belong to the site this host resolves to.
+    if (r.kind === "published" && r.siteId !== live.siteId) notFound();
   }
   if (r.kind !== "published") notFound();
   return { site: r, pageSlug };
@@ -38,5 +41,10 @@ export default async function PreviewPage({ params }: { params: Promise<TenantPa
   const { site, pageSlug } = await load(params);
   const page = site.spec.pages.find((p) => p.slug === pageSlug);
   if (!page) notFound();
-  return <PreviewBridge initialSpec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />;
+  return (
+    <>
+      <FontAssets fonts={ALL_PAIRINGS} />
+      <PreviewBridge initialSpec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />
+    </>
+  );
 }

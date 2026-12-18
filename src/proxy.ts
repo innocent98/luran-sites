@@ -18,7 +18,7 @@ import { previewHeaders, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|assets/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|assets/|fonts/).*)"],
 };
 
 const PV_COOKIE = "luran_pv";

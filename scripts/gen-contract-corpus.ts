@@ -164,7 +164,15 @@ for (const [i, style] of (["pulse", "bloom", "slate"] as const).entries()) {
   s.meta.name = "Ìyá Oníṣẹ́ọ̀nà ✂️ 裁缝";
   s.pages[0].sections[0].heading = "Aṣọ àtàtà fún ọ — made to measure";
   s.contact.address = "Plot 5, Ọ̀kọ́ Street, Ìkeja";
-  addValid("unicode-text", "Non-ASCII text (Yoruba diacritics, emoji, CJK) is plain text and valid.", s);
+  {
+  const FONTS = ["editorial-serif", "modern-sans", "friendly-rounded", "bold-grotesk", "classic-serif", "tech-mono", "luxe-display", "warm-humanist", "geometric-clean", "soft-serif", "condensed-impact", "magazine-serif", "swiss-neutral", "space-tech", "market-poppins", "market-montserrat", "didone-fashion", "zine-mono", "sturdy-slab", "humanist-trust"];
+  FONTS.forEach((f) => {
+    const s = clone(BASE);
+    s.theme.fonts = f;
+    addValid(`fonts-${f}`, `Font pairing ${f} is a valid theme.fonts value.`, s);
+  });
+}
+addValid("unicode-text", "Non-ASCII text (Yoruba diacritics, emoji, CJK) is plain text and valid.", s);
 }
 {
   const s = clone(BASE);

@@ -1634,7 +1634,21 @@
                       "friendly-rounded",
                       "bold-grotesk",
                       "classic-serif",
-                      "tech-mono"
+                      "tech-mono",
+                      "luxe-display",
+                      "warm-humanist",
+                      "geometric-clean",
+                      "soft-serif",
+                      "condensed-impact",
+                      "magazine-serif",
+                      "swiss-neutral",
+                      "space-tech",
+                      "market-poppins",
+                      "market-montserrat",
+                      "didone-fashion",
+                      "zine-mono",
+                      "sturdy-slab",
+                      "humanist-trust"
                     ]
                   },
                   "palette": {

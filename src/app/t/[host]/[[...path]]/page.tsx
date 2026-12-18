@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { FontAssets } from "@/blocks/font-assets";
 import { SiteRenderer } from "@/blocks/site-renderer";
 import { loadTenant, pageMetadata, withPlan, type TenantParams } from "../../../tenant";
 
@@ -20,5 +21,10 @@ export default async function TenantPage({ params }: { params: Promise<TenantPar
   const { site, pageSlug } = await loadTenant(params);
   const page = site.spec.pages.find((p) => p.slug === pageSlug);
   if (!page) notFound();
-  return <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />;
+  return (
+    <>
+      <FontAssets fonts={[site.spec.theme.fonts]} />
+      <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />
+    </>
+  );
 }

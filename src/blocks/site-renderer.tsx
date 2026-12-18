@@ -23,7 +23,6 @@ import { ProductGrid } from "./sections/product-grid";
 import { Stats } from "./sections/stats";
 import { Testimonials } from "./sections/testimonials";
 import type { Ctx } from "./ui";
-import { fontVariableClasses } from "@/theme/fonts";
 import { themeStyle } from "@/theme/tokens";
 
 function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
@@ -57,7 +56,7 @@ export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound =
 
   return (
     <div
-      className={`lsite ${fontVariableClasses}`}
+      className="lsite"
       data-style={t.style}
       data-motion={t.motion}
       data-density={t.density}

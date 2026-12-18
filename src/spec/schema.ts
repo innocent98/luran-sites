@@ -80,6 +80,21 @@ export const FontPairing = z.enum([
   "bold-grotesk", // heavy grotesk headings + sans body
   "classic-serif", // serif headings + serif body
   "tech-mono", // mono accents + sans body
+  // added in contract v1.1 (additive; see src/theme/pairings.ts for the actual fonts)
+  "luxe-display", // light garamond display + geometric sans: fashion, beauty
+  "warm-humanist", // soft serif + friendly sans: food, craft
+  "geometric-clean", // geometric display + neutral sans
+  "soft-serif", // calligraphic serif + rounded sans: wellness, education
+  "condensed-impact", // condensed display: fitness, events
+  "magazine-serif", // heavy display serif
+  "swiss-neutral", // tight neutral grotesk: agencies, professional
+  "space-tech", // quirky grotesk: tech, creative
+  "market-poppins", // Poppins throughout: the familiar small-business look
+  "market-montserrat", // Montserrat + Open Sans: familiar, legible
+  "didone-fashion", // high-contrast didone: boutiques, tailors
+  "zine-mono", // typewriter display
+  "sturdy-slab", // slab serif: trades, logistics
+  "humanist-trust", // readable serif + humanist sans: legal, finance, clinics
 ]);
 
 /**
