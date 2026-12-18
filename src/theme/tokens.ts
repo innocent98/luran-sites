@@ -20,7 +20,7 @@ function toneVars(name: string, bg: string, fg: string, accent: string, primary:
   const text = contrast(fg, bg) >= 4.5 ? fg : readableOn(bg);
   const muted = ensureContrast(mix(text, bg, 0.34), bg, 4.5);
   const line = mix(text, bg, 0.82);
-  const acc = ensureContrast(accent, bg, 3.2);
+  const acc = ensureContrast(accent, bg, 4.5);
   // Primary button: the brand colour where it reads, otherwise flip to the text colour.
   const btnBg = contrast(primary, bg) >= 2.4 ? primary : text;
   return {

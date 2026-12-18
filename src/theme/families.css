@@ -2053,3 +2053,12 @@
     gap: 8px;
   }
 }
+
+/* Pulse headings are wide and uppercase: in a narrow side column a long word would run into the
+   neighbouring column, so size them to the column instead. */
+@media (min-width: 861px) {
+  .lsite[data-style="pulse"] .fl--list .head .title {
+    font-size: calc(var(--h2) * 0.5);
+    overflow-wrap: break-word;
+  }
+}
