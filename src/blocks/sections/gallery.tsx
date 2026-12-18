@@ -7,12 +7,16 @@ export function Gallery({ s }: { s: S; ctx: Ctx }) {
   return (
     <SectionShell s={s} className={`gal gal--${s.variant}`}>
       <Head eyebrow={s.eyebrow} heading={s.heading} />
-      <ul className="gal__items">
+      {/* The strip scrolls sideways: a scrollable region must be keyboard-focusable (axe scrollable-region-focusable). */}
+      <ul
+        className="gal__items"
+        {...(s.variant === "strip" ? { tabIndex: 0, "aria-label": `${s.heading ?? "Gallery"}, scroll sideways` } : {})}
+      >
         {s.images.map((im, i) => (
           <li key={i} className="gal__item">
             <figure>
               <div className="gal__frame">
-                <Img image={im} />
+                <Img image={im} sizes="(max-width: 760px) 50vw, 33vw" />
               </div>
               {im.caption ? <figcaption>{im.caption}</figcaption> : null}
             </figure>

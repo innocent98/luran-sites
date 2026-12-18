@@ -275,7 +275,7 @@
   font-size: 1rem;
 }
 .lsite .pg--compact .pcard__btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.5em 1em;
   font-size: 0.88rem;
 }
@@ -1000,4 +1000,10 @@
 
 .lsite .faq--two_column .faq__grid {
   gap: 0;
+}
+
+/* keyboard users can scroll the gallery strip (it is a focusable scroll region) */
+.lsite .gal--strip .gal__items:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
