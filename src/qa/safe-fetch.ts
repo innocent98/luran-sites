@@ -18,7 +18,10 @@ export type SafeFetchOptions = {
   policy: NetPolicy;
   /** Redirects followed before giving up (the first request is hop 0). */
   maxHops?: number;
+  /** Idle timeout per socket (no bytes for this long). */
   timeoutMs?: number;
+  /** Overall deadline for the WHOLE call: every hop and every body. A slow-drip server cannot hold a job past this. */
+  totalTimeoutMs?: number;
   maxBytes?: number;
   headers?: Record<string, string>;
   method?: "GET" | "HEAD";
@@ -39,7 +42,7 @@ const HOP_BY_HOP = new Set(["transfer-encoding", "connection", "keep-alive", "co
 
 export const DEFAULT_MAX_HOPS = 5;
 
-function once(url: URL, o: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxBytes" | "method">> & { headers: Record<string, string>; lookup: typeof publicOnlyLookup }) {
+function once(url: URL, o: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxBytes" | "method">> & { deadline: number; headers: Record<string, string>; lookup: typeof publicOnlyLookup }) {
   return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer } | "too_large" | "network">((resolve) => {
     const lib = url.protocol === "https:" ? https : http;
     const headers: Record<string, string> = {};
@@ -63,6 +66,13 @@ function once(url: URL, o: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxByt
         res.on("error", () => resolve("network"));
       },
     );
+    // the socket idle timeout alone does not bound a response that trickles bytes: also stop at the overall deadline
+    const left = Math.max(1, o.deadline - Date.now());
+    const deadlineTimer = setTimeout(() => {
+      req.destroy();
+      resolve("network");
+    }, left);
+    req.on("close", () => clearTimeout(deadlineTimer));
     req.on("timeout", () => {
       req.destroy();
       resolve("network");
@@ -74,7 +84,7 @@ function once(url: URL, o: Required<Pick<SafeFetchOptions, "timeoutMs" | "maxByt
 
 export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise<SafeFetchResult> {
   const maxHops = opts.maxHops ?? DEFAULT_MAX_HOPS;
-  const o = { timeoutMs: opts.timeoutMs ?? 15_000, maxBytes: opts.maxBytes ?? 15_000_000, method: opts.method ?? "GET", headers: opts.headers ?? {}, lookup: opts.lookup ?? publicOnlyLookup };
+  const o = { timeoutMs: opts.timeoutMs ?? 15_000, deadline: Date.now() + (opts.totalTimeoutMs ?? 30_000), maxBytes: opts.maxBytes ?? 15_000_000, method: opts.method ?? "GET", headers: opts.headers ?? {}, lookup: opts.lookup ?? publicOnlyLookup };
   let current = rawUrl;
   for (let hop = 0; hop <= maxHops; hop++) {
     let u: URL;
@@ -88,6 +98,7 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
     if (!(await opts.policy.allows(u.href)) || (u.protocol !== "http:" && u.protocol !== "https:")) {
       return { ok: false, reason: "blocked", url: u.href, hops: hop };
     }
+    if (Date.now() >= o.deadline) return { ok: false, reason: "network", url: u.href, hops: hop };
     const res = await once(u, o);
     if (res === "too_large" || res === "network") return { ok: false, reason: res, url: u.href, hops: hop };
     const location = res.headers.location;

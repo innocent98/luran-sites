@@ -37,6 +37,13 @@ before(async () => {
       res.writeHead(302, { location: `/loop/${Number(hop[1]) + 1}` });
       return res.end();
     }
+    if (req.url === "/drip") {
+      // a body that never ends and never pauses long enough to trip the idle timeout
+      res.writeHead(200, { "content-type": "image/png" });
+      const t = setInterval(() => res.write("x"), 50);
+      res.on("close", () => clearInterval(t));
+      return;
+    }
     if (req.url === "/rel") {
       res.writeHead(301, { location: "/final" });
       return res.end();
@@ -137,4 +144,12 @@ test("the first URL is checked too: private literals, odd schemes and credential
     const r = await safeFetch(url, { policy: new NetPolicy([]), timeoutMs: 500 });
     assert.equal(r.ok, false, url);
   }
+});
+
+test("a response that trickles bytes forever is cut at the overall deadline, not held until the idle timeout", async () => {
+  const t0 = Date.now();
+  const r = await safeFetch(`${aOrigin}/drip`, opts({ timeoutMs: 5000, totalTimeoutMs: 400, maxBytes: 1_000_000 }));
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.equal(r.reason, "network");
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
 });
