@@ -63,6 +63,7 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     // line-clamped / self-clipping text: only the part inside the element's own box is ever visible
     const own0 = el.getBoundingClientRect();
     const selfClips = (st.webkitLineClamp && st.webkitLineClamp !== 'none') || st.overflowY === 'hidden' || st.overflowY === 'clip';
+    const full = { l: u.l, t: u.t, r: u.r, b: u.b };
     if (selfClips) { u = { l: Math.max(u.l, own0.left), t: Math.max(u.t, own0.top), r: Math.min(u.r, own0.right), b: Math.min(u.b, own0.bottom) }; if (u.r <= u.l || u.b <= u.t) continue; }
     const tr = { left: u.l, top: u.t, width: u.r - u.l, height: u.b - u.t };
     if (tr.width <= 2 || tr.height <= 2) continue; // sr-only / 1px tricks
@@ -74,6 +75,11 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     // clipped by a hidden-overflow ancestor (not a scroller, not an intentional ellipsis/line-clamp)
     const lineClamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
     if (!lineClamp && st.textOverflow !== 'ellipsis' && !inScroller(el)) {
+      // the element itself hides its own overflow (fixed height, no ellipsis/clamp): measure against the UNclipped text
+      if ((st.overflowY === 'hidden' || st.overflowY === 'clip') && el.scrollHeight > el.clientHeight + 2) {
+        const oy = Math.max(0, own0.top - full.t) + Math.max(0, full.b - own0.bottom);
+        if (oy > 2) clips.push({ selector: selOf(el), sectionId: sectionOf(el), text: text.slice(0, 60), overX: 0, overY: round(oy), width: round(tr.width), height: round(tr.height), by: selOf(el) });
+      }
       for (const { e } of hiddenOverflowAncestors(el)) {
         const cr = e.getBoundingClientRect();
         const lc = cs(e).webkitLineClamp; if (lc && lc !== 'none') break;
@@ -137,7 +143,8 @@ export const COLLECT_SCRIPT = String.raw`(() => {
   }
 
   const bb = document.body.getBoundingClientRect();
-  return { body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
+  const sections = [...document.querySelectorAll('[data-section-id]')].map((e) => { const r = e.getBoundingClientRect(); return { id: e.getAttribute('data-section-id'), type: e.getAttribute('data-section-type'), y: Math.round(r.top + sy), h: Math.round(r.height) }; });
+  return { sections, body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
 })()`;
 
 /** Hides every glyph so a screenshot shows only what is *behind* the text (images, gradients, scrims). */

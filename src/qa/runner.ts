@@ -253,7 +253,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             await page.screenshot({ path: shot, fullPage: true });
           }
           tick("shot", t0);
-          vpReport.pages.push({ slug, screenshot: shot, metrics, findingCount: findings.length });
+          vpReport.pages.push({ slug, screenshot: shot, metrics, findingCount: findings.length, sections: raw.sections, pageHeight: raw.docScrollHeight });
 
           if (!discovered && pi === 0) {
             const found = [...new Set(raw.links.filter((l) => l.internal).map((l) => { try { return new URL(l.href).pathname; } catch { return ""; } }))].filter((p) => p && p !== "/" && !/\.[a-z0-9]{2,5}$/i.test(p) && !p.startsWith("/_next") && !p.startsWith("/api"));

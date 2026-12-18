@@ -31,6 +31,11 @@ export type Defect = {
   oracle?: string;
 };
 
+
+/** Browser-side: does any element matched by `sel` have effective contrast below `max` against its nearest opaque background? */
+const lowContrastOracle = (sel: string, max: number) =>
+  `(() => { const lum = (c) => { const m = c.match(/[\\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); }; const bgOf = (e) => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; const m = b.match(/[\\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.9)) return b; } return 'rgb(255,255,255)'; }; return [...document.querySelectorAll(${JSON.stringify(sel)})].some((e) => { if (!e.checkVisibility()) return false; const a = lum(getComputedStyle(e).color); const b = lum(bgOf(e)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < ${max}; }); })()`;
+
 const home = (s: Spec) => s.pages.find((p: any) => p.slug === "") ?? s.pages[0];
 const clone = (s: Spec): Spec => structuredClone(s);
 
@@ -76,6 +81,8 @@ export const DEFECTS: Defect[] = [
   },
   {
     id: "overflow-section-heading", type: "overflow", kind: "spec", description: "A mid-page section heading is a long URL-like token", expect: ["QA_OVERFLOW_X", "QA_TEXT_OFFSCREEN"], shouldBlock: true,
+    // the renderer sets overflow-wrap:break-word on h2, so this normally wraps and never overflows
+    oracle: "document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('main h2')].some((h) => h.scrollWidth > h.clientWidth + 1)",
     apply: (s) => { const x = clone(s); const sec = home(x).sections.filter((q: any) => q.type !== "hero" && "heading" in q && q.heading)[1]; if (!sec) return null; sec.heading = "https://example-store.com/collections/new-arrivals/autumn-winter-2026"; return { spec: x, sectionId: sec.id }; },
   },
   {
@@ -84,10 +91,14 @@ export const DEFECTS: Defect[] = [
   },
   {
     id: "contrast-body-text", type: "contrast", kind: "spec", description: "Body text colour pushed to ~2.2:1 against the page background", expect: ["QA_CONTRAST_LOW"], shouldBlock: true,
+    // src/theme/tokens.ts re-derives tone text with readableOn()/ensureContrast(), so this is normally corrected before it reaches the DOM
+    oracle: lowContrastOracle("main h1, main h2, main p", 3),
     apply: (s) => { const x = clone(s); x.theme.palette.text = colourAtContrast(x.theme.palette.background, x.theme.palette.text, 2.2); return { spec: x }; },
   },
   {
     id: "contrast-muted-text", type: "contrast", kind: "spec", description: "Muted text colour pushed to ~2.0:1 against the background", expect: ["QA_CONTRAST_LOW", "QA_CONTRAST_AA"], shouldBlock: false,
+    // tone muted text is derived from text/background and forced to 4.5:1 (tokens.ts); palette.muted is not used for it
+    oracle: lowContrastOracle("main p, main li, main small, main span", 3),
     apply: (s) => { const x = clone(s); x.theme.palette.muted = colourAtContrast(x.theme.palette.background, x.theme.palette.muted, 2.0); return { spec: x }; },
   },
   {
@@ -136,8 +147,12 @@ export const DEFECTS: Defect[] = [
     apply: (s) => { const x = clone(s); const imgs = images(x); if (imgs.length < 2) return null; for (const t of imgs.slice(1, 5)) t.img.src = `${FIXTURE_HOST}/large-flat.png`; return { spec: x, sectionId: imgs[1].sectionId }; },
   },
   {
-    id: "tap-targets-tiny", type: "tap-target", kind: "dom", description: "SYNTHETIC: footer and nav links shrink to ~9px text with no spacing", expect: ["QA_TAP_TARGET_TINY"], shouldBlock: true,
-    mutateDom: async (page) => { await page.evaluate("document.querySelectorAll('footer a, header nav a').forEach((a) => { a.style.cssText += ';font-size:9px;line-height:1;padding:0;margin:0 -3px;display:inline-block;min-height:0;min-width:0'; })"); },
+    id: "contrast-pale-text", type: "contrast", kind: "dom", description: "SYNTHETIC: all paragraph text becomes #b5b5b5 (about 2:1 on white)", expect: ["QA_CONTRAST_LOW"], shouldBlock: true,
+    mutateDom: async (page) => { await page.evaluate("document.querySelectorAll('main p').forEach((p) => { p.style.setProperty('color', '#b5b5b5', 'important'); })"); },
+  },
+  {
+    id: "tap-targets-tiny", type: "tap-target", kind: "dom", description: "SYNTHETIC: six footer/nav links become 16x8px targets packed 8px apart", expect: ["QA_TAP_TARGET_TINY"], shouldBlock: true,
+    mutateDom: async (page) => { await page.evaluate("(() => { const links = [...document.querySelectorAll('footer a, header nav a')].filter((a) => a.checkVisibility()).slice(0, 6); links.forEach((a, i) => { a.style.cssText += ';position:fixed;left:8px;top:' + (120 + i * 8) + 'px;width:16px;height:8px;overflow:hidden;padding:0;margin:0;font-size:8px;line-height:1;z-index:5'; }); })()"); },
   },
   {
     id: "text-overlap", type: "layout", kind: "dom", description: "SYNTHETIC: hero subheading is pulled up over the heading", expect: ["QA_TEXT_OVERLAP"], shouldBlock: false,

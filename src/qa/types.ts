@@ -83,6 +83,8 @@ export type RawPage = {
   viewport: { width: number; height: number };
   /** Horizontal extent of <body>: a default 8px margin leaves a white frame around the site. */
   body?: { left: number; right: number };
+  /** Section boxes (page coordinates) so a critique can map a screenshot region to a section id. */
+  sections?: { id: string; type: string; y: number; h: number }[];
   docScrollWidth: number;
   docScrollHeight: number;
   overflowX: (RawBox & { overshoot: number })[];
@@ -110,7 +112,7 @@ export type PageMetrics = {
 
 export type ViewportReport = {
   viewport: Viewport;
-  pages: { slug: string; screenshot?: string; metrics: PageMetrics; findingCount: number }[];
+  pages: { slug: string; screenshot?: string; metrics: PageMetrics; findingCount: number; sections?: { id: string; type: string; y: number; h: number }[]; pageHeight?: number }[];
 };
 
 export type QaReport = {

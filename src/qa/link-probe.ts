@@ -23,7 +23,7 @@ export function probe(url: string, opts: { timeoutMs?: number; method?: "GET" | 
     if (!local && net.isIP(literal) && isPrivateAddress(literal)) return resolve(0);
     const lib = u.protocol === "https:" ? https : http;
     const req = lib.request(
-      { hostname: local ? "127.0.0.1" : u.hostname, port: u.port || undefined, path: u.pathname + u.search, method: opts.method ?? "GET", headers: { host: u.host, "user-agent": "luran-qa/1.0" }, timeout: opts.timeoutMs ?? 6000, ...(local ? {} : { lookup: publicOnlyLookup }) },
+      { hostname: local ? (process.env.QA_LOOPBACK_HOST ?? "127.0.0.1") : u.hostname, port: u.port || undefined, path: u.pathname + u.search, method: opts.method ?? "GET", headers: { host: u.host, "user-agent": "luran-qa/1.0" }, timeout: opts.timeoutMs ?? 6000, ...(local ? {} : { lookup: publicOnlyLookup }) },
       (res) => {
         res.destroy();
         resolve(res.statusCode ?? 0);

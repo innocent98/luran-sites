@@ -55,8 +55,8 @@ async function main() {
           if (!applied) { appendFileSync(RESULTS, JSON.stringify({ ...base, status: "not-applicable", hits: [], detected: false, blocked: false, localised: null, collateral: [], durationMs: 0 }) + "\n"); continue; }
           const t = tempSite(applied.spec);
           try {
-            let manifest = true;
-            const mutate = async (page: import("playwright-core").Page) => { await d.mutateDom?.(page); if (d.oracle) manifest = !!(await page.evaluate(d.oracle)); };
+            let manifest = !d.oracle; // with an oracle, the defect counts as manifest only if it showed up at ANY viewport
+            const mutate = async (page: import("playwright-core").Page) => { await d.mutateDom?.(page); if (d.oracle) manifest = manifest || !!(await page.evaluate(d.oracle)); };
             const r = await runQa({ baseUrl: t.baseUrl, browser, imageCacheDir: cacheDir, pages: ["/"], prepare: mockFixtureHost, mutateDom: mutate, outDir: path.resolve("qa-out/bench/seeded", site, d.id) });
             const failed = r.findings.some((f) => f.code === "QA_PAGE_LOAD_FAILED");
             const j = judge({ expect: d.expect, shouldBlock: d.shouldBlock, targetSection: applied.sectionId, baseline, injected: r.findings });

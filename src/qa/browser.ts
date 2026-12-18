@@ -35,6 +35,7 @@ export function findChromium(): string | undefined {
 
 export async function launchBrowser(): Promise<Browser> {
   // --hide-scrollbars: without it the headless screenshot reserves a white 8px scrollbar gutter that is not part of the page
-  const args = ["--hide-scrollbars", ...(process.env.QA_NO_SANDBOX === "1" ? ["--no-sandbox"] : [])];
+  // QA_HOST_RULES: Chromium host-resolver rules, e.g. "MAP *.localhost host.docker.internal" when the renderer runs on the Docker host
+  const args = ["--hide-scrollbars", ...(process.env.QA_NO_SANDBOX === "1" ? ["--no-sandbox"] : []), ...(process.env.QA_HOST_RULES ? [`--host-resolver-rules=${process.env.QA_HOST_RULES}`] : [])];
   return chromium.launch({ headless: true, executablePath: findChromium(), args });
 }
