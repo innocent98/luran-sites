@@ -14,7 +14,7 @@ Regenerating a whole site for every tweak is slow, costly and destroys what the 
 | Model output | JSON mode + zod + one repair attempt with the errors and the full touched sections | strict `json_schema`: not expressible, `props` is an open record and sections are a discriminated union |
 | Context | static system prompt (rules + block catalogue, cacheable prefix) + compact site JSON: full JSON only for sections the request plausibly touches (selected, named by type/id/heading), digests for the rest; whole site when the request is global or vague | always send everything (works, costs more) |
 | Safety | instruction and site text are data (embedded as JSON strings); unsupported asks return a refusal object; deterministic backstop rejects any NEW string containing markup, `javascript:` or `data:text/html`; engine rejects dangling anchors and unknown fields | relying on the prompt alone |
-| Default model | see `docs/spike/c-report.md` | |
+| Default model | `gpt-6-luna` (reasoning effort low): same accuracy as gpt-4.1 at 1/18 the cost, p50 1.7 s; numbers in `docs/spike/c-report.md` | gpt-4.1-mini (least reliable), gpt-4.1 (fastest tail, 18× cost) |
 
 Contract change (additive, lead could not be reached, flagged in the report): new op `update_site` (contact / nav / footer / chat). Without it "add Instagram link", "change phone" and nav edits were inexpressible.
 
