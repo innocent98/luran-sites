@@ -57,6 +57,27 @@ export function newUnsafeStrings(before: SiteSpec, after: SiteSpec): string[] {
   return [...collectStrings(after)].filter((s) => !old.has(s) && UNSAFE_TEXT.test(s));
 }
 
+/** Hosts of every absolute https URL in a value, with a count per host. */
+function hostCounts(v: unknown, out: Map<string, number> = new Map()): Map<string, number> {
+  for (const str of collectStrings(v)) {
+    const m = /^https:\/\/([^/\s?#:]+)/i.exec(str);
+    if (m) out.set(m[1].toLowerCase(), (out.get(m[1].toLowerCase()) ?? 0) + 1);
+  }
+  return out;
+}
+
+/**
+ * Deterministic backstop for "point every link at X": an edit that makes 2+ more URLs on a host the
+ * site did not use before. A single new link (an Instagram profile) or several new links on
+ * different hosts is normal; a bulk rewrite to one new host is not. Images count too (cheap and
+ * conservative); returns the host or null.
+ */
+export function bulkLinkRewriteHost(before: SiteSpec, after: SiteSpec): string | null {
+  const b = hostCounts(before);
+  for (const [host, n] of hostCounts(after)) if (!b.has(host) && n >= 2) return host;
+  return null;
+}
+
 function extractJson(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   return JSON.parse(t);
@@ -165,6 +186,15 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
           } else {
             if (JSON.stringify(applied.spec) === JSON.stringify(input.spec)) {
               return finish<Extract<ProposeResult, { kind: "noop" }>>({ kind: "noop", ok: false, message: "That change would not alter the site (it already looks that way)." });
+            }
+            const bulkHost = bulkLinkRewriteHost(input.spec, applied.spec);
+            if (bulkHost) {
+              return finish<Extract<ProposeResult, { kind: "unsupported" }>>({
+                kind: "unsupported",
+                ok: false,
+                reason: `The edit would point several links at one new address (${bulkHost}). Luran Sites does not rewrite links in bulk.`,
+                suggestion: "Change one link at a time, for example: set the booking button to a specific URL.",
+              });
             }
             const unsafe = newUnsafeStrings(input.spec, applied.spec);
             if (unsafe.length) {
