@@ -1,7 +1,7 @@
 /**
  * Q3 evaluation: does the visual-critique loop fix defects without making things worse?
  *  seeded: spec-level seeded defects on the 3 showcase sites; real: 10 generator outputs (docs/spike/b-runs/luna-strict-v4).
- *   OPENAI_API_KEY=... npx tsx scripts/qa-critique-eval.ts --models gpt-6-luna,gpt-4.1 [--set seeded|real] [--only <substr>] [--report]
+ *   OPENAI_API_KEY=... npx tsx scripts/qa-critique-eval.ts --models gpt-6-luna [--judge <m>] [--approve-usd <n>] [--set seeded|real] [--only <substr>] [--report]
  * Resumable: a case with a result file is skipped. Needs the renderer on QA_RENDER_PORT (3110).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -18,6 +18,7 @@ function load(raw: unknown): SiteSpec {
 }
 import { launchBrowser } from "../src/qa/browser";
 import { judgePair } from "../src/qa/critique/judge";
+import { checkSpend, DEFAULT_JUDGE } from "../src/qa/critique/spend-guard";
 import { runCritiqueLoop, renderSnap } from "../src/qa/critique/loop";
 import { claudeProvider, openAiProvider } from "../src/qa/critique/provider";
 import { DEFECTS } from "../src/qa/seed/defects";
@@ -25,7 +26,6 @@ import { mockFixtureHost } from "../src/qa/seed/fixtures";
 
 const argv = (n: string) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : undefined; };
 const OUT = path.resolve(argv("--out") ?? "docs/qa/critique");
-const JUDGE = process.env.QA_JUDGE_MODEL ?? "gpt-5.5";
 const arg = (n: string) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : undefined; };
 const SEEDED = ["overflow-hero-heading", "overflow-product-name", "contrast-body-text", "contrast-surface-tone", "alt-filename", "link-404", "image-broken", "image-huge-original"];
 const SHOWCASE = ["adebayo-fashion", "mama-nkechi-kitchen", "glow-salon"];
@@ -59,7 +59,18 @@ function cases(): Case[] {
 async function main() {
   mkdirSync(OUT, { recursive: true });
   if (process.argv.includes("--report")) return report();
-  const models = (arg("--models") ?? "gpt-6-luna,gpt-4.1").split(",");
+  const models = (arg("--models") ?? "gpt-6-luna").split(",");
+  // Nothing paid starts without an estimate; a run above $0.50 needs --approve-usd, and a judge other than the cheap default needs --judge.
+  const pending = cases().filter((c) => models.some((m) => !existsSync(path.join(OUT, `${c.id}.${m}.json`)))).length;
+  const approve = arg("--approve-usd");
+  const guard = checkSpend({ models, loops: pending, judgeFlag: arg("--judge"), approveUsd: approve === undefined ? undefined : Number(approve) });
+  const est = guard.estimate?.totalUsd;
+  console.log(`estimate: ${est == null ? "unknown" : "$" + est.toFixed(3)} for ${pending} case(s) x ${models.join("+")}, judge ${arg("--judge") ?? DEFAULT_JUDGE}`);
+  if (!guard.ok) {
+    console.error(`REFUSED: ${guard.reason}`);
+    process.exit(2);
+  }
+  const JUDGE = guard.judge;
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 120_000, maxRetries: 4 });
   const browser = await launchBrowser();
   const cache = path.resolve(".qa-cache/images");
@@ -100,6 +111,15 @@ async function main() {
   report();
 }
 
+/** `--report` only summarises: keep the judge the existing results were scored with (gpt-5.5 for the committed runs). */
+function previousJudge(): string {
+  try {
+    return JSON.parse(readFileSync(path.join(OUT, "summary.json"), "utf8")).judgeModel ?? DEFAULT_JUDGE;
+  } catch {
+    return DEFAULT_JUDGE;
+  }
+}
+
 function report() {
   const rows = readdirSync(OUT).filter((f) => f.endsWith(".json") && f !== "summary.json").map((f) => JSON.parse(readFileSync(path.join(OUT, f), "utf8")));
   const models = [...new Set(rows.map((r) => r.model as string))];
@@ -125,7 +145,7 @@ function report() {
       errorsBeforeAfter: { before: mine.reduce((n, r) => n + r.before.filter((f: { severity: string }) => f.severity === "error").length, 0), after: mine.reduce((n, r) => n + r.after.filter((f: { severity: string }) => f.severity === "error").length, 0), warningsBefore: mine.reduce((n, r) => n + r.before.filter((f: { severity: string }) => f.severity === "warning").length, 0), warningsAfter: mine.reduce((n, r) => n + r.after.filter((f: { severity: string }) => f.severity === "warning").length, 0) },
     };
   }
-  writeFileSync(path.join(OUT, "summary.json"), JSON.stringify({ judgeModel: JUDGE, summary }, null, 1));
+  writeFileSync(path.join(OUT, "summary.json"), JSON.stringify({ judgeModel: arg("--judge") ?? previousJudge(), summary }, null, 1));
   console.log(JSON.stringify(summary, null, 1));
 }
 

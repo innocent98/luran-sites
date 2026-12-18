@@ -50,11 +50,11 @@ Run the loop **only when the deterministic QA reports at least one error-level f
 ## Reproduce
 ```bash
 export OPENAI_API_KEY=...   # from the backend .env, never printed
-QA_RENDER_PORT=3117 npx tsx scripts/qa-critique-eval.ts --models gpt-6-luna,gpt-4.1   # resumable; --report only summarises
+QA_RENDER_PORT=3117 npx tsx scripts/qa-critique-eval.ts --models gpt-6-luna   # resumable; --report only summarises. Judge defaults to gpt-6-luna; another judge needs --judge, and any run estimated above $0.50 needs --approve-usd <n> (see src/qa/critique/spend-guard.ts)
 ```
 
 ## Claude addendum (5 cases, one model)
-Run 2026-12-18 under a hard cap of $1 (spend guard `--max-usd`, estimated spend stayed at about $0.34). Model **`claude-sonnet-5-5`**: the id comes from `GET /v1/models` on our key (the list also had Opus 5.5, Haiku 5.5, Fable 5.2 and older ones), the price from the Anthropic pricing page on the same day: **$2 in / $10 out per 1M tokens (real, not an estimate)**. One model only, because a second would not fit the cap in a way that means anything on five cases. Same pipeline, same prompt (v2), same blind `gpt-5.5` judge, same 2-round limit and revert guard; images go in as base64. The five cases are the ones where both OpenAI models had a clear before/after: three seeded defects the loops fix (`overflow-hero-heading`, `image-broken`, `link-404`), the hard surface-tone contrast case, and one real generated site. `gpt-6-luna` was re-run on the same five for a like-for-like comparison. Raw: `docs/qa/critique/addendum/`.
+Run 2026-12-18 under a hard cap of $1 (spend guard `--max-usd`, estimated spend about $0.52 including the judge at the corrected gpt-5.5 rate, see `spend.md`). Model **`claude-sonnet-5-5`**: the id comes from `GET /v1/models` on our key (the list also had Opus 5.5, Haiku 5.5, Fable 5.2 and older ones), the price from the Anthropic pricing page on the same day: **$2 in / $10 out per 1M tokens (real, not an estimate)**. One model only, because a second would not fit the cap in a way that means anything on five cases. Same pipeline, same prompt (v2), same blind `gpt-5.5` judge, same 2-round limit and revert guard; images go in as base64. The five cases are the ones where both OpenAI models had a clear before/after: three seeded defects the loops fix (`overflow-hero-heading`, `image-broken`, `link-404`), the hard surface-tone contrast case, and one real generated site. `gpt-6-luna` was re-run on the same five for a like-for-like comparison. Raw: `docs/qa/critique/addendum/`.
 
 | | claude-sonnet-5-5 | gpt-6-luna (same 5 cases) |
 |---|---|---|
