@@ -140,11 +140,11 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const pagePath = pagePaths[pi];
           const slug = slugOf(pagePath);
           const page = await ctx.newPage();
-          const records: { req: import("playwright-core").Request; status: number; type: string; failed?: string }[] = [];
+          const records: { req: import("playwright-core").Request; res?: import("playwright-core").Response; status: number; type: string; failed?: string }[] = [];
           const consoleRecords: ConsoleRecord[] = [];
           page.on("console", (m) => m.type() === "error" && consoleRecords.push({ kind: "console", text: m.text() }));
           page.on("pageerror", (e) => consoleRecords.push({ kind: "pageerror", text: e.message }));
-          page.on("response", (r) => records.push({ req: r.request(), status: r.status(), type: r.request().resourceType() }));
+          page.on("response", (r) => records.push({ req: r.request(), res: r, status: r.status(), type: r.request().resourceType() }));
           page.on("requestfailed", (r) => records.push({ req: r, status: 0, type: r.resourceType(), failed: r.failure()?.errorText ?? "failed" }));
           await page.addInitScript(INIT_SCRIPT);
           if (opts.prepare) await opts.prepare(page);
@@ -187,6 +187,8 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             } catch {
               /* request never completed */
             }
+            // mocked/cached responses report no wire size; fall back to the body we actually received
+            if (body === 0 && r.res && r.status === 200 && r.type === "image") body = (await r.res.body().catch(() => Buffer.alloc(0))).length;
             net.push({ url: r.req.url(), status: r.status, type: r.type, bytes: xhrBytes({ transfer, body }), failed: r.failed });
           }
 

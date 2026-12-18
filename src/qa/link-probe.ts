@@ -1,6 +1,7 @@
 import http from "node:http";
 import https from "node:https";
-import { publicOnlyLookup } from "./net-policy";
+import net from "node:net";
+import { isPrivateAddress, publicOnlyLookup } from "./net-policy";
 
 /**
  * Status of a URL, or 0 when nothing answered (or the destination is not allowed).
@@ -17,6 +18,9 @@ export function probe(url: string, opts: { timeoutMs?: number; method?: "GET" | 
     }
     const local = opts.trustedOrigin === u.origin && (u.hostname === "localhost" || u.hostname.endsWith(".localhost"));
     if (!local && opts.trustedOrigin !== u.origin && (u.hostname === "localhost" || u.hostname.endsWith(".localhost"))) return resolve(0);
+    // `lookup` is skipped by Node when the host is already an IP literal, so refuse private literals here
+    const literal = u.hostname.replace(/^\[|\]$/g, "");
+    if (!local && net.isIP(literal) && isPrivateAddress(literal)) return resolve(0);
     const lib = u.protocol === "https:" ? https : http;
     const req = lib.request(
       { hostname: local ? "127.0.0.1" : u.hostname, port: u.port || undefined, path: u.pathname + u.search, method: opts.method ?? "GET", headers: { host: u.host, "user-agent": "luran-qa/1.0" }, timeout: opts.timeoutMs ?? 6000, ...(local ? {} : { lookup: publicOnlyLookup }) },
