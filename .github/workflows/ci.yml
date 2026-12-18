@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Docs-only changes skip the heavy jobs; `ci-ok` still reports so it can be a required check.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+            files="$(git diff --name-only "$base"...HEAD)"
+          else
+            files="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo src/forced)"
+          fi
+          echo "changed files:"; echo "$files"
+          if echo "$files" | grep -qvE '^(docs/|.*\.md$)'; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
+
+  checks:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type-check
+        run: npm run typecheck
+      - name: Unit tests and contract corpus
+        run: npm test
+      - name: Corpus and schemas are up to date with their generators
+        run: |
+          npx tsx scripts/gen-schemas.ts
+          npx tsx scripts/gen-contract-corpus.ts
+          git diff --exit-code -- schema fixtures/contract
+      - name: Python regex parity for URL rules
+        run: python3 scripts/py-url-parity.py
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: next build
+        run: npm run build
+
+  ci-ok:
+    if: always()
+    needs: [changes, checks, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All required jobs passed or were skipped (docs-only)
+        run: |
+          echo "changes=${{ needs.changes.result }} checks=${{ needs.checks.result }} build=${{ needs.build.result }}"
+          for r in "${{ needs.changes.result }}" "${{ needs.checks.result }}" "${{ needs.build.result }}"; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then exit 1; fi
+          done
