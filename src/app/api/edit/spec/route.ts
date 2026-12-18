@@ -5,7 +5,7 @@ import { SiteSpec } from "../../../../spec";
 import { editorDisabled, SLUG_RE } from "../../../../edit/guard";
 
 export async function GET(request: Request) {
-  const disabled = editorDisabled();
+  const disabled = editorDisabled(request);
   if (disabled) return disabled;
   const url = new URL(request.url);
   const slug = url.searchParams.get("slug") ?? "";

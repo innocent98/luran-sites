@@ -14,7 +14,7 @@ import { editorDisabled } from "../../../edit/guard";
 const MAX_BODY = 1_500_000;
 
 export async function POST(request: Request) {
-  const disabled = editorDisabled();
+  const disabled = editorDisabled(request);
   if (disabled) return disabled;
 
   const text = await request.text();

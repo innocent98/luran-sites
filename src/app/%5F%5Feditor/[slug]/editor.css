@@ -1,0 +1,46 @@
+/* Editor harness only. Scoped by the .ed root so it never leaks into rendered sites. */
+.ed { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 420px; background: #eceae6; color: #1b1b1b; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.ed * { box-sizing: border-box; }
+.ed-stage { display: flex; flex-direction: column; min-width: 0; }
+.ed-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #ddd9d2; }
+.ed-bar h1 { font-size: 13px; font-weight: 600; margin: 0 8px 0 0; }
+.ed-bar .sp { flex: 1; }
+.ed-frame-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 12px; overflow: auto; }
+.ed-frame { width: 100%; height: 100%; border: 0; background: #fff; border-radius: 8px; box-shadow: 0 2px 16px rgba(0,0,0,.12); transition: width .2s; }
+.ed-frame.mobile { width: 390px; }
+.ed-panel { display: flex; flex-direction: column; background: #fff; border-left: 1px solid #ddd9d2; min-height: 0; }
+.ed-tools { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #eee; }
+.ed-tools .sp { flex: 1; }
+.ed button { font: inherit; border: 1px solid #cfcac1; background: #fff; color: inherit; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.ed button:hover:not(:disabled) { background: #f4f2ee; }
+.ed button:disabled { opacity: .4; cursor: default; }
+.ed button.primary { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
+.ed button.primary:hover:not(:disabled) { background: #333; }
+.ed button.on { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
+.ed-log { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ed-msg { max-width: 92%; padding: 8px 11px; border-radius: 10px; white-space: pre-wrap; word-break: break-word; }
+.ed-msg.user { align-self: flex-end; background: #1b1b1b; color: #fff; border-bottom-right-radius: 3px; }
+.ed-msg.assistant { align-self: flex-start; background: #f2f0eb; border-bottom-left-radius: 3px; }
+.ed-msg.refusal { background: #fff4e5; border: 1px solid #f0c987; }
+.ed-msg.error { background: #fdecec; border: 1px solid #f0b4b4; }
+.ed-msg.note { align-self: center; background: none; color: #777; font-size: 12px; padding: 0; }
+.ed-msg .meta { display: block; margin-top: 4px; font-size: 11px; color: #777; }
+.ed-msg details { margin-top: 6px; font-size: 12px; }
+.ed-msg summary { cursor: pointer; color: #555; }
+.ed-msg pre { margin: 6px 0 0; padding: 8px; background: #1b1b1b; color: #e8e6e1; border-radius: 6px; overflow: auto; max-height: 240px; font-size: 11px; white-space: pre-wrap; }
+.ed-changed { padding: 6px 12px; font-size: 12px; background: #eef7ee; border-top: 1px solid #cfe5cf; color: #245a24; }
+.ed-hint { padding: 0 12px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-hint button { font-size: 12px; border-radius: 999px; padding: 3px 9px; color: #555; }
+.ed-compose { border-top: 1px solid #eee; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ed-chip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.ed-chip .tag { background: #e6efff; color: #17428a; border: 1px solid #b9cdf2; border-radius: 999px; padding: 2px 4px 2px 10px; display: inline-flex; align-items: center; gap: 4px; }
+.ed-chip .tag button { border: 0; background: none; padding: 0 6px; font-size: 14px; line-height: 1; }
+.ed-chip .tiny { font-size: 12px; padding: 2px 8px; }
+.ed-chip .none { color: #888; }
+.ed-row { display: flex; gap: 8px; align-items: flex-end; }
+.ed-row textarea { flex: 1; resize: none; font: inherit; border: 1px solid #cfcac1; border-radius: 8px; padding: 8px 10px; height: 64px; }
+.ed-row textarea:focus { outline: 2px solid #9db8ee; border-color: #9db8ee; }
+.ed-banner { padding: 6px 12px; font-size: 12px; background: #fdecec; color: #8a1c1c; border-bottom: 1px solid #f0b4b4; }
+.ed-spin { display: inline-block; width: 10px; height: 10px; border: 2px solid #bbb; border-top-color: #333; border-radius: 50%; animation: edspin .7s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes edspin { to { transform: rotate(360deg); } }
+@media (max-width: 900px) { .ed { grid-template-columns: 1fr; grid-template-rows: 55% 45%; } }

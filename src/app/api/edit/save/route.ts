@@ -5,7 +5,7 @@ import { SiteSpec } from "../../../../spec";
 import { editorDisabled, SLUG_RE } from "../../../../edit/guard";
 
 export async function POST(request: Request) {
-  const disabled = editorDisabled();
+  const disabled = editorDisabled(request);
   if (disabled) return disabled;
   let body: { slug?: unknown; spec?: unknown };
   try {
