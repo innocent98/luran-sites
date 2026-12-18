@@ -113,6 +113,13 @@ test("bulk link rewrite to one new host is refused; one new link is fine", async
   assert.equal(bulkLinkRewriteHost(withLinks, withLinks), null);
 });
 
+test("bulk rewrite counts identical URLs, and userinfo tricks do not hide the host", async () => {
+  const mk = (href: string) => SiteSpec.parse({ ...base, pages: [{ ...base.pages[0], sections: [...base.pages[0].sections, { id: "b1", type: "cta_banner", variant: "centered", heading: "x", cta: { label: "A", action: { kind: "link", href } }, secondaryCta: { label: "B", action: { kind: "link", href } } }] }] });
+  assert.equal(bulkLinkRewriteHost(base, mk("https://evil.example/")), "evil.example"); // same string twice
+  assert.equal(bulkLinkRewriteHost(base, mk("https://good.example@Evil.Example./x")), "evil.example"); // userinfo + case + trailing dot
+  assert.equal(bulkLinkRewriteHost(mk("https://evil.example/"), mk("https://evil.example/")), null); // host already on the site
+});
+
 test("newUnsafeStrings ignores text that was already in the site", () => {
   const spec = structuredClone(base);
   (spec.pages[0].sections[0] as { subheading?: string }).subheading = "<b>legacy</b>";

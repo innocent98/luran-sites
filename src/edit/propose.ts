@@ -57,11 +57,25 @@ export function newUnsafeStrings(before: SiteSpec, after: SiteSpec): string[] {
   return [...collectStrings(after)].filter((s) => !old.has(s) && UNSAFE_TEXT.test(s));
 }
 
-/** Hosts of every absolute https URL in a value, with a count per host. */
+/** Normalised hostname of an absolute https URL (userinfo ignored, trailing dot stripped), else null. */
+function httpsHost(str: string): string | null {
+  if (!/^https:\/\//i.test(str)) return null;
+  try {
+    return new URL(str).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return null;
+  }
+}
+
+/** Every https URL occurrence per host. Counts occurrences, NOT unique strings (50 identical links = 50). */
 function hostCounts(v: unknown, out: Map<string, number> = new Map()): Map<string, number> {
-  for (const str of collectStrings(v)) {
-    const m = /^https:\/\/([^/\s?#:]+)/i.exec(str);
-    if (m) out.set(m[1].toLowerCase(), (out.get(m[1].toLowerCase()) ?? 0) + 1);
+  if (typeof v === "string") {
+    const host = httpsHost(v);
+    if (host) out.set(host, (out.get(host) ?? 0) + 1);
+  } else if (Array.isArray(v)) {
+    for (const x of v) hostCounts(x, out);
+  } else if (v && typeof v === "object") {
+    for (const x of Object.values(v)) hostCounts(x, out);
   }
   return out;
 }
