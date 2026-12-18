@@ -161,7 +161,6 @@
   }
   .lsite .hero--split .hero__media {
     aspect-ratio: 4 / 3.4;
-    order: -1;
   }
   .lsite .hero--editorial .hero__media {
     grid-column: 1 / -1;

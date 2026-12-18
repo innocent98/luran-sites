@@ -460,6 +460,9 @@ html:has(.lsite) {
     padding: 0.5em 1em;
     font-size: 0.85rem;
   }
+}
+
+@media (max-width: 860px) {
   .lsite .hdr__toggle {
     display: block;
     position: absolute;
