@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# QA harness
+sites/qa-*.json
+qa-out/
+.qa-cache/
+scratch/

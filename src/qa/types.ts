@@ -1,0 +1,127 @@
+/** Shared shapes for the QA worker. Everything here is plain JSON so a report can cross a process boundary. */
+
+export type Severity = "error" | "warning" | "info";
+
+export type Viewport = { width: number; height: number; name: string };
+
+/** 360 = small phone, 768 = tablet, 1280 = laptop. Heights are the visible window, not the page. */
+export const DEFAULT_VIEWPORTS: Viewport[] = [
+  { width: 360, height: 740, name: "mobile" },
+  { width: 768, height: 1024, name: "tablet" },
+  { width: 1280, height: 800, name: "desktop" },
+];
+
+export type Finding = {
+  /** Stable machine code, see codes.ts. Never rename one; add a new code instead. */
+  code: string;
+  severity: Severity;
+  /** Plain-language message an owner could read. */
+  message: string;
+  /** Viewport widths where it was seen (merged across viewports in the aggregate report). */
+  viewports: number[];
+  /** Page the finding was seen on ("" = home). */
+  page?: string;
+  /** Closest section id (`data-section-id`) when known, so a critique/edit can address it. */
+  sectionId?: string;
+  /** Short CSS-ish path to the element, for debugging. */
+  selector?: string;
+  /** Code-specific numbers (ratio, size, url...). Small and JSON-safe. */
+  detail?: Record<string, unknown>;
+};
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+export type RawText = {
+  selector: string;
+  sectionId?: string;
+  text: string;
+  rect: Rect;
+  /** Computed text colour as `rgba(r, g, b, a)` (or any CSS colour the browser returned). */
+  color: string;
+  fontSizePx: number;
+  fontWeight: number;
+  /** Product of the opacity of the element and its ancestors. */
+  opacity: number;
+  /** Solid background resolved from the DOM (alpha-blended up the stack), or null when it cannot be. */
+  bg: string | null;
+  /** True when an image, gradient or video sits under the text, so the DOM colour is not the truth. */
+  complex: boolean;
+  /** Inside a fixed/sticky ancestor: page-coordinate pixel sampling is not valid. */
+  fixed?: boolean;
+  /** Inside a horizontally scrollable container (gallery strip): running past the edge is intended. */
+  scroller?: boolean;
+  /** `-webkit-text-fill-color` (gradient/clip text sets it transparent). */
+  textFill?: string;
+};
+
+export type RawBox = { selector: string; sectionId?: string; tag: string; text: string; rect: Rect };
+
+export type RawTap = RawBox & { inlineInText: boolean; href?: string };
+
+export type RawImage = {
+  selector: string;
+  sectionId?: string;
+  src: string;
+  /** null = the attribute is absent; "" = explicitly decorative. */
+  alt: string | null;
+  role: string | null;
+  naturalW: number;
+  naturalH: number;
+  renderedW: number;
+  renderedH: number;
+  complete: boolean;
+  visible: boolean;
+};
+
+export type RawLink = { selector: string; sectionId?: string; rawHref: string; href: string; text: string; internal: boolean; hash: string | null; hashTargetExists: boolean | null };
+
+export type RawClip = { selector: string; sectionId?: string; text: string; overX: number; overY: number; width: number; height: number; by: string };
+
+export type RawPage = {
+  url: string;
+  pageSlug: string;
+  viewport: { width: number; height: number };
+  docScrollWidth: number;
+  docScrollHeight: number;
+  overflowX: (RawBox & { overshoot: number })[];
+  texts: RawText[];
+  taps: RawTap[];
+  images: RawImage[];
+  links: RawLink[];
+  clips: RawClip[];
+  nodeCount: number;
+};
+
+export type NetworkRecord = { url: string; status: number; type: string; bytes: number; failed?: string };
+
+export type PageMetrics = {
+  cls: number;
+  lcpMs: number | null;
+  fcpMs: number | null;
+  requests: number;
+  transferBytes: number;
+  imageBytes: number;
+  jsBytes: number;
+  domNodes: number;
+  loadMs: number;
+};
+
+export type ViewportReport = {
+  viewport: Viewport;
+  pages: { slug: string; screenshot?: string; metrics: PageMetrics; findingCount: number }[];
+};
+
+export type QaReport = {
+  id: string;
+  target: string;
+  startedAt: string;
+  durationMs: number;
+  viewports: ViewportReport[];
+  findings: Finding[];
+  summary: { errors: number; warnings: number; info: number };
+  /** True when any error-level finding is present: this is the publish gate. */
+  blocked: boolean;
+  /** Things we could not check, stated plainly so a pass is never mistaken for full coverage. */
+  notVerified: string[];
+  tools: { playwright: string; axe: string; browser: string };
+};
