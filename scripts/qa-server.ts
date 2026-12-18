@@ -3,4 +3,4 @@ import { configFromEnv, startServer } from "../src/qa/server";
 
 const cfg = configFromEnv();
 startServer(cfg);
-console.log(`qa worker on 127.0.0.1:${cfg.port} (concurrency ${cfg.concurrency}, timeout ${cfg.jobTimeoutMs}ms, token ${cfg.token ? "required" : "NOT set"})`);
+console.log(`qa worker on ${cfg.host}:${cfg.port} (concurrency ${cfg.concurrency}, timeout ${cfg.jobTimeoutMs}ms, token ${cfg.token ? "required" : "NOT set"})`);

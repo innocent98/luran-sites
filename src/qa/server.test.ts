@@ -41,7 +41,7 @@ test("JobQueue runs at most `limit` jobs at once, in order", async () => {
 
 test("POST /qa answers 429 when the queue is full, before any browser is launched", async () => {
   const { startServer } = await import("./server");
-  const { server, close } = startServer({ port: 0, allowedLocalPorts: [3110], concurrency: 1, jobTimeoutMs: 1000, maxQueue: 0, recycleAfterJobs: 50, outDir: path.join(tmpdir(), "qa-test-out"), allowedHostSuffixes: [".localhost"], renderPort: 3110 });
+  const { server, close } = startServer({ port: 0, host: "127.0.0.1", allowSpec: true, allowedLocalPorts: [3110], concurrency: 1, jobTimeoutMs: 1000, maxQueue: 0, recycleAfterJobs: 50, outDir: path.join(tmpdir(), "qa-test-out"), allowedHostSuffixes: [".localhost"], renderPort: 3110 });
   await new Promise((r) => server.once("listening", r));
   const port = (server.address() as { port: number }).port;
   const res = await fetch(`http://127.0.0.1:${port}/qa`, { method: "POST", body: JSON.stringify({ renderUrl: "http://a.localhost:3110/" }) });
@@ -49,5 +49,18 @@ test("POST /qa answers 429 when the queue is full, before any browser is launche
   assert.match(((await res.json()) as { error: string }).error, /queue full/);
   const health = await fetch(`http://127.0.0.1:${port}/healthz`);
   assert.equal(health.status, 200);
+  await close();
+});
+
+test("a worker on a non-loopback address refuses to start without a token, and spec mode can be switched off", async () => {
+  const { startServer } = await import("./server");
+  const base = { port: 0, allowSpec: false, allowedLocalPorts: [3110], concurrency: 1, jobTimeoutMs: 1000, maxQueue: 10, recycleAfterJobs: 50, outDir: path.join(tmpdir(), "qa-test-out2"), allowedHostSuffixes: [".localhost"], renderPort: 3110 };
+  assert.throws(() => startServer({ ...base, host: "0.0.0.0" }), /QA_TOKEN is required/);
+  const { server, close } = startServer({ ...base, host: "127.0.0.1" });
+  await new Promise((r) => server.once("listening", r));
+  const port = (server.address() as { port: number }).port;
+  const res = await fetch(`http://127.0.0.1:${port}/qa`, { method: "POST", body: JSON.stringify({ spec: { a: 1 } }) });
+  assert.equal(res.status, 400);
+  assert.match(((await res.json()) as { error: string }).error, /spec mode is disabled/);
   await close();
 });

@@ -69,7 +69,7 @@ A clean run (`06-ok-renderurl.body`, glow-salon, one viewport) has `"summary":{"
 | 400 | `{"error":"renderUrl host is not allowed"}` | host not allow-listed, private IP literal, or a loopback URL on a port other than the renderer's |
 | 404 | `{"error":"not found"}` | unknown route or screenshot |
 | 429 | `{"error":"queue full, retry later","queued":0}` | more than `QA_MAX_QUEUE` jobs waiting (captured with `QA_MAX_QUEUE=0`) |
-| 504 | `{"error":"qa job timed out"}` | **not captured live** (shape taken from `src/qa/server.ts`) |
+| 504 | `{"error":"qa job timed out"}` | captured live in the container (`docs/qa/captures/service-07-timeout.body`, `QA_JOB_TIMEOUT_MS=300`) |
 | 500 | `{"error":"<first 200 chars of the message>"}` | unexpected failure; **not captured live** |
 
 If the page itself cannot be loaded the response is still `200` with an **error finding** `QA_PAGE_LOAD_FAILED` (so `blocked: true`); do not treat HTTP 200 as "site is fine".

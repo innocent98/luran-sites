@@ -27,11 +27,13 @@ const Body = z
   })
   .refine((b) => !!b.renderUrl !== !!b.spec, "give exactly one of renderUrl or spec");
 
-export type ServerConfig = { port: number; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
+export type ServerConfig = { port: number; /** listen address; 127.0.0.1 unless the service runs in a container (then 0.0.0.0, and a token is mandatory) */ host: string; /** accept `spec` bodies (needs a renderer on the same machine sharing `sites/`); off in the container image */ allowSpec: boolean; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
 
 export function configFromEnv(): ServerConfig {
   return {
     port: Number(process.env.QA_PORT ?? 3120),
+    host: process.env.QA_HOST ?? "127.0.0.1",
+    allowSpec: process.env.QA_ALLOW_SPEC !== "0",
     allowedLocalPorts: (process.env.QA_ALLOWED_LOCAL_PORTS ?? process.env.QA_RENDER_PORT ?? "3110").split(",").map(Number),
     token: process.env.QA_TOKEN,
     concurrency: Number(process.env.QA_CONCURRENCY ?? 1),
@@ -103,6 +105,7 @@ async function readJson(req: IncomingMessage, limit = 2_000_000): Promise<unknow
 }
 
 export function startServer(cfg: ServerConfig = configFromEnv()) {
+  if (cfg.host !== "127.0.0.1" && cfg.host !== "::1" && !cfg.token) throw new Error("QA_TOKEN is required when the worker listens on a non-loopback address");
   mkdirSync(cfg.outDir, { recursive: true });
   const queue = new JobQueue(cfg.concurrency);
   let browser: Browser | undefined;
@@ -130,6 +133,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       const parsed = Body.safeParse(await readJson(req));
       if (!parsed.success) return send(res, 400, { error: "invalid request", issues: parsed.error.issues.slice(0, 5).map((i) => i.message) });
       const body = parsed.data;
+      if (body.spec && !cfg.allowSpec) return send(res, 400, { error: "spec mode is disabled on this worker; send renderUrl" });
       if (body.renderUrl && !hostAllowed(body.renderUrl, cfg.allowedHostSuffixes, cfg.allowedLocalPorts)) return send(res, 400, { error: "renderUrl host is not allowed" });
 
       if (queue.depth >= cfg.maxQueue) return send(res, 429, { error: "queue full, retry later", queued: queue.depth });
@@ -177,6 +181,6 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       return send(res, 500, { error: msg.slice(0, 200) });
     }
   });
-  server.listen(cfg.port, "127.0.0.1");
+  server.listen(cfg.port, cfg.host);
   return { server, close: async () => { server.close(); await browser?.close(); } };
 }

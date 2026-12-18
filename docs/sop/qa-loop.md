@@ -42,3 +42,6 @@ Generated sites can be broken in ways a schema cannot see (overflowing headings,
 - Contrast over photos and gradients is unverifiable today; add a hero-overlay check in the renderer or sample background images.
 - Wire `widget_config` and `form_submit` smoke checks when the backend collections exist; run the smoke check against a real public URL.
 - Per-section localisation of contrast findings is weak (2 of 7 on the surface-tone defect).
+
+## Packaging (2026-12-18)
+The worker ships as `deploy/qa/Dockerfile` (3.7 GB, Playwright v1.66.1 noble base, only the four runtime deps and tsx at lockfile versions, non-root `pwuser`). Contract, env table, hardened `docker run`, egress rules and the Python arq call pattern are in `docs/qa/service.md`; real responses are in `docs/qa/captures/service-*`. New worker settings: `QA_HOST` (listen address; a token is mandatory off loopback) and `QA_ALLOW_SPEC` (off in the image). Roll back by running the previous image tag; the worker keeps no state.
