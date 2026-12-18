@@ -1,0 +1,339 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.contrast-surface-tone",
+ "set": "seeded",
+ "defect": "contrast-surface-tone",
+ "expect": [
+  "QA_CONTRAST_LOW",
+  "QA_CONTRAST_AA"
+ ],
+ "sectionId": "favourites",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Adjusted palette text and surface colours for higher contrast to fix all reported contrast errors and warnings.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "surface": "#3a2d26",
+      "text": "#1a0e07"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11266,
+    "outputTokens": 51,
+    "ms": 9252,
+    "calls": 1,
+    "usd": 0.02294,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 10257
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Increased text and surface contrast in the theme palette to meet accessibility guidelines.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "surface": "#2a1d16",
+      "text": "#120800"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11321,
+    "outputTokens": 45,
+    "ms": 4499,
+    "calls": 1,
+    "usd": 0.023002,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9783
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "faq",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "favourites",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "why",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "faq",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "favourites",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "why",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "favourites",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "why",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.045942,
+ "llmMs": 13751,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.33,
+  "meanAfter": 4.5,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 338,
+  "ms": 11698,
+  "model": "gpt-5.5"
+ }
+}

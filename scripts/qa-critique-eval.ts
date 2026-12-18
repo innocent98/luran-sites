@@ -49,7 +49,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   if (process.argv.includes("--report")) return report();
   const models = (arg("--models") ?? "gpt-6-luna,gpt-4.1").split(",");
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 120_000, maxRetries: 1 });
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 120_000, maxRetries: 4 });
   const browser = await launchBrowser();
   const cache = path.resolve(".qa-cache/images");
   try {

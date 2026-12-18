@@ -1,0 +1,199 @@
+{
+ "case": "seeded.adebayo-fashion.image-huge-original",
+ "set": "seeded",
+ "defect": "image-huge-original",
+ "expect": [
+  "QA_IMG_HUGE"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Replaced the oversized hero image with the existing studio image and updated its alt text to describe it.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "image": {
+       "src": "/assets/adebayo-fashion/studio.svg",
+       "alt": "Cutting table with chalk, shears and folded aso oke"
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11407,
+    "outputTokens": 147,
+    "ms": 6228,
+    "calls": 1,
+    "usd": 0.0012142000000000001,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7339
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_IMG_HUGE",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_PERF_TRANSFER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0012142000000000001,
+ "llmMs": 6228,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 3,
+   "spacing": 4,
+   "imagery": 1,
+   "copy": 5,
+   "brand_fit": 3,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 3.33,
+  "meanAfter": 4.5,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 323,
+  "ms": 11205,
+  "model": "gpt-5.5"
+ }
+}

@@ -1,0 +1,161 @@
+{
+ "case": "real.lex-and-partners.run1",
+ "set": "real",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Darkened the primary colour to improve contrast for the “Make a start” eyebrow on the home call-to-action section.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#0b1428"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10422,
+    "outputTokens": 311,
+    "ms": 8753,
+    "calls": 1,
+    "usd": 0.0011977000000000001,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 6546
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-book",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-about",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-about",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0011977000000000001,
+ "llmMs": 8753,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.67,
+  "meanAfter": 3.67,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 265,
+  "ms": 16831,
+  "model": "gpt-5.5"
+ }
+}

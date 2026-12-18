@@ -1,0 +1,108 @@
+{
+ "case": "seeded.glow-salon.contrast-body-text",
+ "set": "seeded",
+ "defect": "contrast-body-text",
+ "expect": [
+  "QA_CONTRAST_LOW"
+ ],
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "unsupported",
+   "message": "nothing to fix",
+   "applied": false,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10829,
+    "outputTokens": 137,
+    "ms": 18765,
+    "calls": 1,
+    "usd": 0.0011514000000000001,
+    "model": "gpt-6-luna",
+    "repaired": false
+   }
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0011514000000000001,
+ "llmMs": 18765,
+ "regressionsIntroduced": 0,
+ "judge": null
+}

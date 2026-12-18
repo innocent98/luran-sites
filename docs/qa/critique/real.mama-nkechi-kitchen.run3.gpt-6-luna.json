@@ -1,0 +1,249 @@
+{
+ "case": "real.mama-nkechi-kitchen.run3",
+ "set": "real",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the home hero to the primary tone to improve text contrast.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "home-hero",
+     "props": {
+      "tone": "primary"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11755,
+    "outputTokens": 167,
+    "ms": 12437,
+    "calls": 1,
+    "usd": 0.001259,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 9608
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Changed the home hero tone to inverted to improve text contrast.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "home-hero",
+     "props": {
+      "tone": "inverted"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11754,
+    "outputTokens": 185,
+    "ms": 7316,
+    "calls": 1,
+    "usd": 0.0012679000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8933
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    1280
+   ]
+  },
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-favourites",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-story",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    1280
+   ]
+  },
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-favourites",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-story",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0025269000000000003,
+ "llmMs": 19753,
+ "regressionsIntroduced": 0,
+ "judge": null
+}

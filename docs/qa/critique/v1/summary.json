@@ -1,0 +1,93 @@
+{
+ "judgeModel": "gpt-5.5",
+ "summary": {
+  "gpt-4.1": {
+   "loops": 34,
+   "seeded": {
+    "detectable": 21,
+    "fixed": 19,
+    "fixedPct": 90.5
+   },
+   "regressions": {
+    "introducedByEditsBeforeGuard": 1,
+    "loopsWithNetNewErrorsAfterGuard": 0,
+    "roundsReverted": 1
+   },
+   "rounds": {
+    "total": 48,
+    "edits": 41,
+    "noEdit": 7,
+    "meanPerLoop": 1.41
+   },
+   "rubric": {
+    "judged": 27,
+    "meanDeltaAll": 0.44,
+    "meanDeltaSeeded": 0.51,
+    "meanDeltaReal": 0,
+    "preferredAfter": 14,
+    "preferredBefore": 2,
+    "tie": 11
+   },
+   "cost": {
+    "usdPerLoopMean": 0.03243,
+    "priceIsEstimate": true
+   },
+   "latency": {
+    "llmMsPerRoundMedian": 7596,
+    "llmMsPerRoundMax": 21090,
+    "inTokensPerRoundMean": 11215,
+    "outTokensPerRoundMean": 67
+   },
+   "errorsBeforeAfter": {
+    "before": 28,
+    "after": 7,
+    "warningsBefore": 222,
+    "warningsAfter": 206
+   }
+  },
+  "gpt-6-luna": {
+   "loops": 34,
+   "seeded": {
+    "detectable": 21,
+    "fixed": 19,
+    "fixedPct": 90.5
+   },
+   "regressions": {
+    "introducedByEditsBeforeGuard": 1,
+    "loopsWithNetNewErrorsAfterGuard": 0,
+    "roundsReverted": 1
+   },
+   "rounds": {
+    "total": 47,
+    "edits": 42,
+    "noEdit": 5,
+    "meanPerLoop": 1.38
+   },
+   "rubric": {
+    "judged": 29,
+    "meanDeltaAll": 0.52,
+    "meanDeltaSeeded": 0.61,
+    "meanDeltaReal": 0.29,
+    "preferredAfter": 20,
+    "preferredBefore": 2,
+    "tie": 7
+   },
+   "cost": {
+    "usdPerLoopMean": 0.0019,
+    "priceIsEstimate": false
+   },
+   "latency": {
+    "llmMsPerRoundMedian": 7426,
+    "llmMsPerRoundMax": 26296,
+    "inTokensPerRoundMean": 12212,
+    "outTokensPerRoundMean": 310
+   },
+   "errorsBeforeAfter": {
+    "before": 28,
+    "after": 8,
+    "warningsBefore": 222,
+    "warningsAfter": 188
+   }
+  }
+ }
+}

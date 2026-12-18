@@ -1,0 +1,245 @@
+{
+ "case": "seeded.adebayo-fashion.overflow-product-name",
+ "set": "seeded",
+ "defect": "overflow-product-name",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN",
+  "QA_TEXT_CLIPPED"
+ ],
+ "sectionId": "new-in",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Shortened the product name in the 'new-in' section to prevent text overflow and overlap issues.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "new-in",
+     "props": {
+      "items": [
+       {
+        "id": "oba-agbada",
+        "name": "Premium handwoven agbada set",
+        "description": "Three-piece agbada, hand-dyed adire from Abeokuta, embroidered neckline.",
+        "price": {
+         "amount": 185000,
+         "currency": "NGN"
+        },
+        "image": {
+         "src": "/assets/adebayo-fashion/agbada.svg",
+         "alt": "Indigo adire agbada"
+        },
+        "badge": "New"
+       },
+       {
+        "id": "senator-charcoal",
+        "name": "Senator two-piece in charcoal",
+        "description": "Soft wool-blend, slim cut, finished with horn buttons.",
+        "price": {
+         "amount": 98000,
+         "currency": "NGN"
+        },
+        "image": {
+         "src": "/assets/adebayo-fashion/senator.svg",
+         "alt": "Charcoal senator suit"
+        }
+       },
+       {
+        "id": "iyabo-gown",
+        "name": "Iyabo wrap gown in ankara",
+        "description": "Floor-length wrap with a structured shoulder. Made in your size.",
+        "price": {
+         "amount": 120000,
+         "currency": "NGN"
+        },
+        "image": {
+         "src": "/assets/adebayo-fashion/gown.svg",
+         "alt": "Ankara wrap gown"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11137,
+    "outputTokens": 259,
+    "ms": 19255,
+    "calls": 1,
+    "usd": 0.024346,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 7305
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "new-in",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TEXT_OVERLAP",
+   "severity": "error",
+   "sectionId": "new-in",
+   "viewports": [
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_OVERLAP",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.024346,
+ "llmMs": 19255,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 5,
+   "copy": 4,
+   "brand_fit": 5,
+   "mobile": 2
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 4,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 3.83,
+  "meanAfter": 4.33,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 97,
+  "ms": 8530,
+  "model": "gpt-5.5"
+ }
+}

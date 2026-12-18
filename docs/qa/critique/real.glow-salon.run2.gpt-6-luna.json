@@ -1,0 +1,235 @@
+{
+ "case": "real.glow-salon.run2",
+ "set": "real",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the home service menu to the list variant to prevent prices from being clipped on mobile.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "home-services",
+     "props": {
+      "variant": "list"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11541,
+    "outputTokens": 155,
+    "ms": 8289,
+    "calls": 1,
+    "usd": 0.0012316000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8957
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Changed the home service menu to cards to prevent prices from being clipped.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "home-services",
+     "props": {
+      "variant": "cards"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11536,
+    "outputTokens": 202,
+    "ms": 15963,
+    "calls": 1,
+    "usd": 0.0012546,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8836
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-booking",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "home-services",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-booking",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "home-services",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "llmUsd": 0.0024862,
+ "llmMs": 24252,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.83,
+  "meanAfter": 3.83,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 105,
+  "ms": 4778,
+  "model": "gpt-5.5"
+ }
+}

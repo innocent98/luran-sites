@@ -1,0 +1,193 @@
+{
+ "case": "seeded.adebayo-fashion.link-404",
+ "set": "seeded",
+ "defect": "link-404",
+ "expect": [
+  "QA_LINK_BROKEN"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "I pointed the hero’s “Shop the collection” link to the existing Shop page.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "primaryCta": {
+       "label": "Shop the collection",
+       "action": {
+        "kind": "link",
+        "href": "/shop"
+       }
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11399,
+    "outputTokens": 189,
+    "ms": 5848,
+    "calls": 1,
+    "usd": 0.0012344,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7977
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_LINK_BROKEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0012344,
+ "llmMs": 5848,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.33,
+  "meanAfter": 4.33,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 101,
+  "ms": 7095,
+  "model": "gpt-5.5"
+ }
+}

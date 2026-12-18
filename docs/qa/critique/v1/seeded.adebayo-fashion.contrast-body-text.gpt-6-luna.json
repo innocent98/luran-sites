@@ -1,0 +1,238 @@
+{
+ "case": "seeded.adebayo-fashion.contrast-body-text",
+ "set": "seeded",
+ "defect": "contrast-body-text",
+ "expect": [
+  "QA_CONTRAST_LOW"
+ ],
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Darkened the primary colour used by the book section to improve its text contrast.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#111a3b"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11414,
+    "outputTokens": 349,
+    "ms": 13039,
+    "calls": 1,
+    "usd": 0.0013159,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7205
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Changed the site text colour to dark gray and changed the booking banner to the default tone to address its contrast warning.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#4a4a4a"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "book",
+     "props": {
+      "tone": "default"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11413,
+    "outputTokens": 358,
+    "ms": 8530,
+    "calls": 1,
+    "usd": 0.0013203,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7677
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "kind-words",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0026362,
+ "llmMs": 21569,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 5,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 4.67,
+  "meanAfter": 4.33,
+  "preferred": "before",
+  "inTokens": 7865,
+  "outTokens": 287,
+  "ms": 9246,
+  "model": "gpt-5.5"
+ }
+}

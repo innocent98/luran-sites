@@ -1,0 +1,174 @@
+{
+ "case": "seeded.glow-salon.contrast-surface-tone",
+ "set": "seeded",
+ "defect": "contrast-surface-tone",
+ "expect": [
+  "QA_CONTRAST_LOW",
+  "QA_CONTRAST_AA"
+ ],
+ "sectionId": "numbers",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the reviews and visit sections to the default tone to address the reported contrast issues.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "reviews",
+     "props": {
+      "tone": "default"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "visit",
+     "props": {
+      "tone": "default"
+     }
+    }
+   ],
+   "applied": false,
+   "reverted": true,
+   "newErrors": [
+    {
+     "code": "QA_CONTRAST_LOW",
+     "severity": "error",
+     "sectionId": "visit",
+     "message": "Text is hard to read (contrast 2.02:1): \"Visit\"."
+    }
+   ],
+   "usage": {
+    "inputTokens": 10943,
+    "outputTokens": 190,
+    "ms": 5787,
+    "calls": 1,
+    "usd": 0.0011893,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8175
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0011893,
+ "llmMs": 5787,
+ "regressionsIntroduced": 1,
+ "judge": null
+}

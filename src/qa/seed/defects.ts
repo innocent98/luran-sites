@@ -34,7 +34,7 @@ export type Defect = {
 
 /** Browser-side: does any element matched by `sel` have effective contrast below `max` against its nearest opaque background? */
 const lowContrastOracle = (sel: string, max: number) =>
-  `(() => { const lum = (c) => { const m = c.match(/[\\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); }; const bgOf = (e) => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; const m = b.match(/[\\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.9)) return b; } return 'rgb(255,255,255)'; }; return [...document.querySelectorAll(${JSON.stringify(sel)})].some((e) => { if (!e.checkVisibility()) return false; const a = lum(getComputedStyle(e).color); const b = lum(bgOf(e)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < ${max}; }); })()`;
+  `(() => { const lum = (c) => { const m = c.match(/[\\d.]+/g).map(Number).map((v, i) => (c.startsWith('color(') && i < 3 ? v * 255 : v)); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); }; const bgOf = (e) => { for (; e; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; const m = b.match(/[\\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.9)) return b; } return 'rgb(255,255,255)'; }; return [...document.querySelectorAll(${JSON.stringify(sel)})].some((e) => { if (!e.checkVisibility() || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false; const a = lum(getComputedStyle(e).color); const b = lum(bgOf(e)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < ${max}; }); })()`;
 
 const home = (s: Spec) => s.pages.find((p: any) => p.slug === "") ?? s.pages[0];
 const clone = (s: Spec): Spec => structuredClone(s);
@@ -77,12 +77,14 @@ export function colourAtContrast(bgHex: string, fgHex: string, target: number): 
 export const DEFECTS: Defect[] = [
   {
     id: "overflow-hero-heading", type: "overflow", kind: "spec", description: "Hero heading is one 64-character unbreakable word", expect: ["QA_OVERFLOW_X", "QA_TEXT_OFFSCREEN"], shouldBlock: true,
+    // some hero variants set overflow-wrap:break-word and wrap the token instead of overflowing
+    oracle: "document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('main h1')].some((h) => h.getBoundingClientRect().right > window.innerWidth + 1 || h.scrollWidth > h.clientWidth + 1)",
     apply: (s) => { const x = clone(s); const h = home(x).sections.find((q: any) => q.type === "hero"); if (!h) return null; h.heading = UNBREAKABLE; return { spec: x, sectionId: h.id }; },
   },
   {
     id: "overflow-section-heading", type: "overflow", kind: "spec", description: "A mid-page section heading is a long URL-like token", expect: ["QA_OVERFLOW_X", "QA_TEXT_OFFSCREEN"], shouldBlock: true,
     // the renderer sets overflow-wrap:break-word on h2, so this normally wraps and never overflows
-    oracle: "document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('main h2')].some((h) => h.scrollWidth > h.clientWidth + 1)",
+    oracle: "document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('main h2')].some((h) => h.getBoundingClientRect().right > window.innerWidth + 1 || h.scrollWidth > h.clientWidth + 1)",
     apply: (s) => { const x = clone(s); const sec = home(x).sections.filter((q: any) => q.type !== "hero" && "heading" in q && q.heading)[1]; if (!sec) return null; sec.heading = "https://example-store.com/collections/new-arrivals/autumn-winter-2026"; return { spec: x, sectionId: sec.id }; },
   },
   {
@@ -148,6 +150,7 @@ export const DEFECTS: Defect[] = [
   },
   {
     id: "contrast-pale-text", type: "contrast", kind: "dom", description: "SYNTHETIC: all paragraph text becomes #b5b5b5 (about 2:1 on white)", expect: ["QA_CONTRAST_LOW"], shouldBlock: true,
+    oracle: lowContrastOracle("main p", 3), // a dark-themed site already has light text on dark, so #b5b5b5 is fine there
     mutateDom: async (page) => { await page.evaluate("document.querySelectorAll('main p').forEach((p) => { p.style.setProperty('color', '#b5b5b5', 'important'); })"); },
   },
   {
@@ -163,8 +166,9 @@ export const DEFECTS: Defect[] = [
     mutateDom: async (page) => { await page.evaluate("(() => { const d = document.createElement('div'); d.style.cssText = 'height:320px;background:#ddd'; document.body.prepend(d); })()"); await page.waitForTimeout(300); },
   },
   {
-    id: "text-clipped", type: "layout", kind: "dom", description: "SYNTHETIC: a section heading's box is fixed to one line with overflow hidden", expect: ["QA_TEXT_CLIPPED"], shouldBlock: false,
-    mutateDom: async (page) => { await page.evaluate("(() => { const h = [...document.querySelectorAll('main h2')][1]; if (h) { h.style.cssText += ';height:1.1em;overflow:hidden'; } })()"); },
+    id: "text-clipped", type: "layout", kind: "dom", description: "SYNTHETIC: the longest section heading's box is cut to 0.6 lines with overflow hidden", expect: ["QA_TEXT_CLIPPED"], shouldBlock: false,
+    oracle: "[...document.querySelectorAll('main h2')].some((h) => h.style.overflow === 'hidden' && h.scrollHeight > h.clientHeight + 2)",
+    mutateDom: async (page) => { await page.evaluate("(() => { const hs = [...document.querySelectorAll('main h2')].filter((h) => h.checkVisibility()).sort((a, b) => b.textContent.length - a.textContent.length); const h = hs[0]; if (h) { h.style.cssText += ';height:0.6em;overflow:hidden'; } })()"); },
   },
   {
     id: "script-crash", type: "runtime", kind: "dom", description: "SYNTHETIC: an uncaught exception after load", expect: ["QA_PAGE_ERROR"], shouldBlock: true,

@@ -1,0 +1,204 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.overflow-hero-heading",
+ "set": "seeded",
+ "defect": "overflow-hero-heading",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Shortened the hero heading to prevent overflow and adjusted the palette text colour for higher contrast.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "heading": "Supercalifragilisticexpialidocious"
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#1a0d08"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11020,
+    "outputTokens": 68,
+    "ms": 8019,
+    "calls": 1,
+    "usd": 0.022584,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9822
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Shortened the hero heading to prevent text overflow and adjusted the primary palette colour for better contrast on footer and cta_banner buttons.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "heading": "Home cooking, hot and fast"
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#a12d18"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10955,
+    "outputTokens": 71,
+    "ms": 5801,
+    "calls": 1,
+    "usd": 0.022478,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9446
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.045062000000000005,
+ "llmMs": 13820,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 2,
+   "spacing": 2,
+   "imagery": 4,
+   "copy": 3,
+   "brand_fit": 3,
+   "mobile": 2
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 4,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "meanBefore": 2.67,
+  "meanAfter": 4.67,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 357,
+  "ms": 12918,
+  "model": "gpt-5.5"
+ }
+}

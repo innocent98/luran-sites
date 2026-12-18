@@ -85,7 +85,7 @@ async function main() {
       console.log(JSON.stringify({ ...row, raw: undefined }));
     }
   }
-  const env = { label, platform: `${os.platform()} ${os.arch()}`, cpus: os.cpus().length, totalMemGb: Math.round(os.totalmem() / 1e8) / 10, cgroup, node: process.version, at: new Date().toISOString() };
+  const env = { label, loadAvgAtEnd: os.loadavg().map((x) => Math.round(x * 100) / 100), platform: `${os.platform()} ${os.arch()}`, cpus: os.cpus().length, totalMemGb: Math.round(os.totalmem() / 1e8) / 10, cgroup, node: process.version, at: new Date().toISOString() };
   writeFileSync(path.join(OUT, `${label}.json`), JSON.stringify({ env, rows }, null, 1));
 }
 main().catch((e) => { console.error(e); process.exit(2); });

@@ -1,0 +1,292 @@
+{
+ "case": "real.mama-nkechi-kitchen.run3",
+ "set": "real",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Cleared the oversized hero, product, and about images, and removed the gallery with oversized images.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "home-hero",
+     "props": {
+      "image": null
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "home-favourites",
+     "props": {
+      "items": [
+       {
+        "id": "home-party-jollof",
+        "name": "Party Jollof Rice (per portion)",
+        "description": "Smoky party-style jollof, cooked on firewood heat.",
+        "price": {
+         "amount": 3500,
+         "currency": "NGN"
+        },
+        "badge": "House favourite",
+        "offeringId": "party-jollof-rice"
+       },
+       {
+        "id": "home-ofada",
+        "name": "Ofada Rice and Ayamase Stew",
+        "description": "Local ofada rice with green ayamase stew and assorted meat.",
+        "price": {
+         "amount": 4500,
+         "currency": "NGN"
+        },
+        "badge": "Local favourite",
+        "offeringId": "ofada-rice-and-ayamase-stew"
+       },
+       {
+        "id": "home-egusi",
+        "name": "Egusi Soup",
+        "description": "Rich egusi with ugwu and stockfish. Served with your choice of swallow.",
+        "price": {
+         "amount": 4000,
+         "currency": "NGN"
+        },
+        "badge": "With swallow",
+        "offeringId": "egusi-soup"
+       },
+       {
+        "id": "home-small-chops",
+        "name": "Small Chops Platter (10 persons)",
+        "description": "Puff-puff, spring rolls, samosa, chicken wings and dip.",
+        "price": {
+         "amount": 25000,
+         "currency": "NGN"
+        },
+        "badge": "Party platter",
+        "offeringId": "small-chops-platter"
+       }
+      ]
+     }
+    },
+    {
+     "op": "remove_section",
+     "sectionId": "home-gallery"
+    },
+    {
+     "op": "update_section",
+     "sectionId": "home-story",
+     "props": {
+      "image": null
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 25328,
+    "outputTokens": 1076,
+    "ms": 26296,
+    "calls": 2,
+    "usd": 0.0030708000000000003,
+    "model": "gpt-6-luna",
+    "repaired": true
+   },
+   "renderMs": 6410
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "I darkened the primary colour to improve contrast for the home hero heading and secondary button.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#4A1808"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11316,
+    "outputTokens": 262,
+    "ms": 5513,
+    "calls": 1,
+    "usd": 0.0012626000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 9007
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    1280
+   ]
+  },
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-favourites",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-story",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0043334,
+ "llmMs": 31809,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 3,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.5,
+  "meanAfter": 3.83,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 102,
+  "ms": 9185,
+  "model": "gpt-5.5"
+ }
+}

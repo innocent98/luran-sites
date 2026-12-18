@@ -1,0 +1,225 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.alt-filename",
+ "set": "seeded",
+ "defect": "alt-filename",
+ "expect": [
+  "QA_IMG_ALT_WEAK"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "I darkened the muted text colour and updated the hero image alt text to describe the dishes shown.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#594238"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "image": {
+       "src": "/assets/mama-nkechi-kitchen/hero.svg",
+       "alt": "Overhead view of jollof and egusi dishes on a checked tablecloth"
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11396,
+    "outputTokens": 330,
+    "ms": 8715,
+    "calls": 1,
+    "usd": 0.0013046000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 9663
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "I hid the powered-by footer label and darkened the muted text colour to improve contrast for the assistant button and story statistic label.",
+   "ops": [
+    {
+     "op": "update_site",
+     "footer": {
+      "showPoweredBy": false
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#453229"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11357,
+    "outputTokens": 237,
+    "ms": 9971,
+    "calls": 1,
+    "usd": 0.0012542,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7885
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_ALT_WEAK",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0025588,
+ "llmMs": 18686,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 5,
+   "spacing": 5,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 5,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.83,
+  "meanAfter": 4.83,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 196,
+  "ms": 8962,
+  "model": "gpt-5.5"
+ }
+}

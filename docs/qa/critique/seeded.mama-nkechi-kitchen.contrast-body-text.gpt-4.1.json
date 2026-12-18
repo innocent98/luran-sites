@@ -1,0 +1,201 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.contrast-body-text",
+ "set": "seeded",
+ "defect": "contrast-body-text",
+ "expect": [
+  "QA_CONTRAST_LOW"
+ ],
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Adjusted the text and muted palette colours to improve contrast for the footer note and the secondary CTA in the cta_banner section.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#3a2a1a",
+      "muted": "#3a2a1a"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "cta",
+     "props": {
+      "secondaryCta": {
+       "label": "Ask the assistant",
+       "action": {
+        "kind": "chat",
+        "prompt": "What is cooking today and what does it cost?"
+       }
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10929,
+    "outputTokens": 104,
+    "ms": 5375,
+    "calls": 1,
+    "usd": 0.02269,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9435
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Increased text colour contrast by darkening the text colour in the theme palette to meet accessibility guidelines.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#23160d"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11092,
+    "outputTokens": 42,
+    "ms": 6908,
+    "calls": 1,
+    "usd": 0.02252,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9505
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.04521,
+ "llmMs": 12283,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.5,
+  "meanAfter": 4.5,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 99,
+  "ms": 6634,
+  "model": "gpt-5.5"
+ }
+}

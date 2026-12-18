@@ -27,7 +27,7 @@ const Body = z
   })
   .refine((b) => !!b.renderUrl !== !!b.spec, "give exactly one of renderUrl or spec");
 
-export type ServerConfig = { port: number; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
+export type ServerConfig = { port: number; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
 
 export function configFromEnv(): ServerConfig {
   return {
@@ -36,6 +36,8 @@ export function configFromEnv(): ServerConfig {
     token: process.env.QA_TOKEN,
     concurrency: Number(process.env.QA_CONCURRENCY ?? 1),
     jobTimeoutMs: Number(process.env.QA_JOB_TIMEOUT_MS ?? 120_000),
+    maxQueue: Number(process.env.QA_MAX_QUEUE ?? 10),
+    recycleAfterJobs: Number(process.env.QA_RECYCLE_AFTER_JOBS ?? 50),
     outDir: path.resolve(process.env.QA_OUT_DIR ?? "qa-out/server"),
     allowedHostSuffixes: (process.env.QA_ALLOWED_HOSTS ?? ".localhost").split(",").map((s) => s.trim()).filter(Boolean),
     renderPort: Number(process.env.QA_RENDER_PORT ?? 3110),
@@ -69,6 +71,9 @@ export class JobQueue {
   get depth() {
     return this.waiting.length;
   }
+  get active() {
+    return this.running;
+  }
   async run<T>(fn: () => Promise<T>): Promise<T> {
     if (this.running >= this.limit) await new Promise<void>((r) => this.waiting.push(r));
     this.running++;
@@ -101,6 +106,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
   mkdirSync(cfg.outDir, { recursive: true });
   const queue = new JobQueue(cfg.concurrency);
   let browser: Browser | undefined;
+  let jobsRun = 0;
   const getBrowser = async () => {
     if (!browser || !browser.isConnected()) browser = await launchBrowser();
     return browser;
@@ -126,6 +132,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       const body = parsed.data;
       if (body.renderUrl && !hostAllowed(body.renderUrl, cfg.allowedHostSuffixes, cfg.allowedLocalPorts)) return send(res, 400, { error: "renderUrl host is not allowed" });
 
+      if (queue.depth >= cfg.maxQueue) return send(res, 429, { error: "queue full, retry later", queued: queue.depth });
       const id = `qa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       const viewports = body.viewports ? DEFAULT_VIEWPORTS.filter((v) => body.viewports!.includes(v.width)) : undefined;
       const report = await queue.run(async () => {
@@ -151,6 +158,11 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
           temp?.cleanup();
         }
       });
+      if (++jobsRun >= cfg.recycleAfterJobs && queue.active === 0 && queue.depth === 0) {
+        jobsRun = 0;
+        await browser?.close().catch(() => undefined);
+        browser = undefined;
+      }
       for (const v of report.viewports) for (const p of v.pages) if (p.screenshot) p.screenshot = `/qa/${id}/${path.basename(p.screenshot)}`;
       writeFileSync(path.join(cfg.outDir, id, "report.json"), JSON.stringify(report));
       return send(res, 200, report);

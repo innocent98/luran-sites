@@ -1,0 +1,322 @@
+{
+ "env": {
+  "label": "host-macos",
+  "loadAvgAtEnd": [
+   6.84,
+   5.82,
+   5.19
+  ],
+  "platform": "darwin arm64",
+  "cpus": 8,
+  "totalMemGb": 17.2,
+  "cgroup": false,
+  "node": "v24.22.1",
+  "at": "2026-12-18T18:38:30.102Z"
+ },
+ "rows": [
+  {
+   "scenario": "generate",
+   "concurrency": 1,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "wallMsMedian": 17612,
+    "peakRssMbMedian": 949,
+    "peakRssMbMax": 949,
+    "cpuSecPerRunMedian": 13.31
+   },
+   "warm": {
+    "wallMsMedian": 17295,
+    "peakRssMbMedian": 1102,
+    "peakRssMbMax": 1102,
+    "cpuSecPer3RunsMedian": 38.63
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        17612
+       ]
+      ],
+      "peakRssMb": 949,
+      "cpuSec": 13.31,
+      "totalWallS": 18
+     },
+     {
+      "wallsMs": [
+       [
+        17363
+       ]
+      ],
+      "peakRssMb": 936,
+      "cpuSec": 13.18,
+      "totalWallS": 17.7
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        17646,
+        17295,
+        17796
+       ]
+      ],
+      "peakRssMb": 1100,
+      "cpuSec": 37.78,
+      "totalWallS": 53.3
+     },
+     {
+      "wallsMs": [
+       [
+        20092,
+        17040,
+        16851
+       ]
+      ],
+      "peakRssMb": 1102,
+      "cpuSec": 38.63,
+      "totalWallS": 54.7
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "generate",
+   "concurrency": 2,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "wallMsMedian": 18042,
+    "peakRssMbMedian": 1946,
+    "peakRssMbMax": 1946,
+    "cpuSecPerRunMedian": 14.175
+   },
+   "warm": {
+    "wallMsMedian": 17609,
+    "peakRssMbMedian": 2118,
+    "peakRssMbMax": 2118,
+    "cpuSecPer3RunsMedian": 39.85
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        18055
+       ],
+       [
+        18042
+       ]
+      ],
+      "peakRssMb": 1873,
+      "cpuSec": 28.35,
+      "totalWallS": 18.4
+     },
+     {
+      "wallsMs": [
+       [
+        17763
+       ],
+       [
+        17840
+       ]
+      ],
+      "peakRssMb": 1946,
+      "cpuSec": 27.66,
+      "totalWallS": 18.3
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        18376,
+        17501,
+        17620
+       ],
+       [
+        18611,
+        17643,
+        17495
+       ]
+      ],
+      "peakRssMb": 2118,
+      "cpuSec": 79.7,
+      "totalWallS": 54.3
+     },
+     {
+      "wallsMs": [
+       [
+        18203,
+        17296,
+        17670
+       ],
+       [
+        18463,
+        17368,
+        17609
+       ]
+      ],
+      "peakRssMb": 2059,
+      "cpuSec": 78.98,
+      "totalWallS": 54.1
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "publish",
+   "concurrency": 1,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "wallMsMedian": 4375,
+    "peakRssMbMedian": 648,
+    "peakRssMbMax": 648,
+    "cpuSecPerRunMedian": 2.54
+   },
+   "warm": {
+    "wallMsMedian": 4125,
+    "peakRssMbMedian": 682,
+    "peakRssMbMax": 682,
+    "cpuSecPer3RunsMedian": 5.73
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        4275
+       ]
+      ],
+      "peakRssMb": 648,
+      "cpuSec": 2.44,
+      "totalWallS": 4.7
+     },
+     {
+      "wallsMs": [
+       [
+        4375
+       ]
+      ],
+      "peakRssMb": 647,
+      "cpuSec": 2.54,
+      "totalWallS": 4.8
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        4159,
+        4125,
+        4108
+       ]
+      ],
+      "peakRssMb": 682,
+      "cpuSec": 5.73,
+      "totalWallS": 12.9
+     },
+     {
+      "wallsMs": [
+       [
+        4147,
+        4103,
+        4178
+       ]
+      ],
+      "peakRssMb": 679,
+      "cpuSec": 5.63,
+      "totalWallS": 12.9
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "publish",
+   "concurrency": 2,
+   "site": "gen-adebayo-fashion",
+   "reps": 2,
+   "cold": {
+    "wallMsMedian": 5155,
+    "peakRssMbMedian": 1201,
+    "peakRssMbMax": 1201,
+    "cpuSecPerRunMedian": 3.075
+   },
+   "warm": {
+    "wallMsMedian": 4244,
+    "peakRssMbMedian": 1280,
+    "peakRssMbMax": 1280,
+    "cpuSecPer3RunsMedian": 6.56
+   },
+   "raw": {
+    "cold": [
+     {
+      "wallsMs": [
+       [
+        5394
+       ],
+       [
+        5155
+       ]
+      ],
+      "peakRssMb": 1172,
+      "cpuSec": 6.1,
+      "totalWallS": 5.9
+     },
+     {
+      "wallsMs": [
+       [
+        5005
+       ],
+       [
+        4942
+       ]
+      ],
+      "peakRssMb": 1201,
+      "cpuSec": 6.15,
+      "totalWallS": 6
+     }
+    ],
+    "warm": [
+     {
+      "wallsMs": [
+       [
+        4747,
+        4205,
+        4107
+       ],
+       [
+        4540,
+        4220,
+        4135
+       ]
+      ],
+      "peakRssMb": 1280,
+      "cpuSec": 12.89,
+      "totalWallS": 13.9
+     },
+     {
+      "wallsMs": [
+       [
+        4555,
+        4353,
+        4244
+       ],
+       [
+        4560,
+        4364,
+        4291
+       ]
+      ],
+      "peakRssMb": 1226,
+      "cpuSec": 13.12,
+      "totalWallS": 13.8
+     }
+    ]
+   }
+  }
+ ]
+}
