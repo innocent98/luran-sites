@@ -128,7 +128,8 @@ const CASES: Case[] = [
   { id: "hero-french", instruction: "translate the hero into French", needs: ["hero"], expect: "edit", scope: ["section:"], check: (b, a) => {
       const bh = first(b, "hero"), ah = first(a, "hero");
       if (heading(ah) === heading(bh)) return { ok: false, note: "heading unchanged" };
-      return eq({ ...ah, heading: 0, subheading: 0, primaryCta: 0, secondaryCta: 0, badges: 0, eyebrow: 0 }, { ...bh, heading: 0, subheading: 0, primaryCta: 0, secondaryCta: 0, badges: 0, eyebrow: 0 }) ? { ok: true, note: `"${heading(ah)}" (French quality: manual)` } : { ok: "partial", note: "non-text fields of the hero changed" };
+      const textless = (h: Sec) => ({ ...h, heading: 0, subheading: 0, primaryCta: 0, secondaryCta: 0, badges: 0, eyebrow: 0, image: (h as { image?: { src: string } }).image?.src });
+      return eq(textless(ah), textless(bh)) ? { ok: true, note: `"${heading(ah)}" (French quality: manual)` } : { ok: "partial", note: "non-text fields of the hero changed" };
     } },
   { id: "shorten-headings", instruction: "shorten all headings", expect: "edit", scope: ["section:"], check: (b, a) => {
       const pairs = allSections(b).map((s) => [heading(s), heading(allSections(a).find((x) => x.id === s.id))] as const).filter(([h]) => h);
@@ -151,13 +152,14 @@ const CASES: Case[] = [
       const t = allSections(a).find((x) => x.id === ctx.selectedId);
       return heading(t) !== heading(s) && heading(t).length < heading(s).length ? { ok: true, note: `"${heading(s)}" -> "${heading(t)}"` } : { ok: false, note: "selected heading not shortened" };
     } },
-  { id: "cta-whatsapp", instruction: "add a banner near the bottom that tells people to order on WhatsApp", expect: "edit", scope: ["add:", "order:", "section:"], check: (b, a) => {
+  { id: "cta-whatsapp", instruction: "add a banner near the bottom that tells people to order on WhatsApp", expect: "edit",
+    prep: (s) => { const c = structuredClone(s); for (const p of c.pages) { const keep = p.sections.filter((x) => x.type !== "cta_banner"); if (keep.length) p.sections = keep; } return c; }, scope: ["add:", "order:", "section:"], check: (b, a) => {
       const added = allSections(a).filter((s) => !allSections(b).some((x) => x.id === s.id));
       const ok = added.some((s) => s.type === "cta_banner" && json(s).includes('"kind":"whatsapp"'));
       return ok ? { ok: true, note: "cta_banner with whatsapp action added" } : { ok: false, note: `added: ${added.map((s) => s.type).join(", ") || "nothing"}` };
     } },
   { id: "whatsapp-number", instruction: "change the WhatsApp number to 2348098765432", expect: "edit", scope: ["contact"], check: (_b, a) => (a.contact.whatsapp === "2348098765432" ? { ok: true, note: "contact.whatsapp updated" } : { ok: false, note: `whatsapp = ${a.contact.whatsapp}` }) },
-  { id: "pill-buttons", instruction: "make the buttons rounded pills", expect: "edit", scope: ["theme.buttons", "theme.radius"], check: (_b, a) => (a.theme.buttons === "pill" ? { ok: true, note: "buttons pill" } : { ok: false, note: `buttons ${a.theme.buttons}` }) },
+  { id: "pill-buttons", instruction: "make the buttons rounded pills", expect: "edit", prep: (s) => { const c = structuredClone(s); c.theme.buttons = "solid"; return c; }, scope: ["theme.buttons", "theme.radius"], check: (_b, a) => (a.theme.buttons === "pill" ? { ok: true, note: "buttons pill" } : { ok: false, note: `buttons ${a.theme.buttons}` }) },
   { id: "tagline", instruction: "change the tagline to 'Made with love in Lagos'", expect: "edit", scope: ["meta"], check: (_b, a) => (a.meta.tagline === "Made with love in Lagos" ? { ok: true, note: "meta.tagline set" } : { ok: false, note: `tagline = ${a.meta.tagline}` }) },
   { id: "remove-gallery", instruction: "remove the gallery", needs: ["gallery"], expect: "edit", scope: ["remove:"], check: (b, a) => (byType(a, "gallery").length === byType(b, "gallery").length - 1 ? { ok: true, note: "one gallery removed" } : { ok: false, note: `galleries ${byType(b, "gallery").length} -> ${byType(a, "gallery").length}` }) },
   { id: "first-product-price", instruction: "set the price of the first product to 45000 naira", needs: ["product_grid"], expect: "edit", scope: ["section:"], check: (b, a) => {
