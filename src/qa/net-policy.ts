@@ -64,22 +64,28 @@ export function isPrivateAddress(ip: string): boolean {
   return true; // not an IP: callers pass resolved addresses only
 }
 
-/** `dns.lookup` replacement that refuses to connect to private addresses (pins the check to the socket's address). */
-export const publicOnlyLookup: typeof dns.lookup = ((hostname: string, options: unknown, cb: (...a: unknown[]) => void) => {
-  const done = typeof options === "function" ? (options as (...a: unknown[]) => void) : cb;
-  const opts = typeof options === "function" ? {} : (options as dns.LookupOptions);
-  dns.lookup(hostname, { ...opts, all: true }, (err, addrs) => {
-    if (err) return done(err);
-    const list = addrs as dns.LookupAddress[];
-    if (!list.length || list.some((a) => isPrivateAddress(a.address))) return done(Object.assign(new Error(`blocked: ${hostname} resolves to a private address`), { code: "EBLOCKED" }));
-    if ((opts as dns.LookupOptions).all) return done(null, list);
-    done(null, list[0].address, list[0].family);
-  });
-}) as typeof dns.lookup;
+type Resolver = (hostname: string, options: dns.LookupAllOptions, cb: (err: NodeJS.ErrnoException | null, addrs: dns.LookupAddress[]) => void) => void;
+
+/** `dns.lookup` replacement that refuses to connect to private addresses (pins the check to the socket's address). `resolve` is a test seam. */
+export function makePublicOnlyLookup(resolve: Resolver = dns.lookup as unknown as Resolver): typeof dns.lookup {
+  return ((hostname: string, options: unknown, cb: (...a: unknown[]) => void) => {
+    const done = typeof options === "function" ? (options as (...a: unknown[]) => void) : cb;
+    const opts = typeof options === "function" ? {} : (options as dns.LookupOptions);
+    resolve(hostname, { ...opts, all: true }, (err, addrs) => {
+      if (err) return done(err);
+      const list = addrs as dns.LookupAddress[];
+      if (!list.length || list.some((a) => isPrivateAddress(a.address))) return done(Object.assign(new Error(`blocked: ${hostname} resolves to a private address`), { code: "EBLOCKED" }));
+      if ((opts as dns.LookupOptions).all) return done(null, list);
+      done(null, list[0].address, list[0].family);
+    });
+  }) as typeof dns.lookup;
+}
+
+export const publicOnlyLookup = makePublicOnlyLookup();
 
 export class NetPolicy {
   private cache = new Map<string, Promise<boolean>>();
-  constructor(private readonly allowedOrigins: string[]) {}
+  constructor(private readonly allowedOrigins: string[], private readonly resolve: Resolver = dns.lookup as unknown as Resolver) {}
 
   /** True if the worker may request this URL. */
   async allows(rawUrl: string): Promise<boolean> {
@@ -91,14 +97,16 @@ export class NetPolicy {
     }
     if (u.protocol === "data:" || u.protocol === "blob:" || u.protocol === "about:") return true;
     if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    if (u.username || u.password) return false; // credentials in a URL are never needed and are a classic parser-confusion vector
     if (this.allowedOrigins.includes(u.origin)) return true;
-    const host = u.hostname.replace(/^\[|\]$/g, "");
+    // the URL parser has already normalised decimal/octal/hex spellings of an IPv4 address and lower-cased the name
+    const host = u.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
     if (net.isIP(host)) return !isPrivateAddress(host);
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")) return false;
     let hit = this.cache.get(host);
     if (!hit) {
       hit = new Promise<boolean>((resolve) =>
-        dns.lookup(host, { all: true }, (err, addrs) => resolve(!err && addrs.length > 0 && addrs.every((a) => !isPrivateAddress(a.address)))),
+        this.resolve(host, { all: true }, (err, addrs) => resolve(!err && addrs.length > 0 && addrs.every((a) => !isPrivateAddress(a.address)))),
       );
       this.cache.set(host, hit);
     }

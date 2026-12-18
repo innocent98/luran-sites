@@ -29,3 +29,23 @@ test("probe refuses a private IP literal without connecting (Node skips lookup f
   assert.equal(await probe("http://169.254.169.254/latest/meta-data", { timeoutMs: 300 }), 0);
   assert.equal(await probe("http://evil.localhost:9/", { timeoutMs: 300 }), 0);
 });
+
+test("NetPolicy: credentials in the URL, trailing-dot and mixed-case names, and every spelling of an internal address are refused", async () => {
+  const p = new NetPolicy(["http://qa-1.localhost:3110"]);
+  for (const u of ["http://user:pw@8.8.8.8/", "http://user@example.com/", "http://LOCALHOST/", "http://localhost./", "http://foo.LOCALHOST./", "http://2130706433/", "http://0x7f000001/", "http://0177.0.0.1/", "http://127.1/", "http://127.0.0.1./", "http://[::ffff:7f00:1]/", "http://[0:0:0:0:0:ffff:a9fe:a9fe]/", "HTTP://169.254.169.254/", "http://metadata.internal/"]) {
+    assert.equal(await p.allows(u), false, u);
+  }
+});
+
+test("NetPolicy: a name that resolves to ANY private address is refused, one that resolves only to public addresses passes", async () => {
+  const resolver = ((h: string, _o: unknown, cb: (e: null, a: { address: string; family: number }[]) => void) => {
+    const map: Record<string, string[]> = { "a.example": ["93.184.216.34"], "mixed.example": ["93.184.216.34", "10.0.0.5"], "meta.example": ["169.254.169.254"], "v6.example": ["::1"] };
+    cb(null, (map[h] ?? []).map((address) => ({ address, family: address.includes(":") ? 6 : 4 })));
+  }) as never;
+  const p = new NetPolicy([], resolver);
+  assert.equal(await p.allows("https://a.example/x.png"), true);
+  assert.equal(await p.allows("https://mixed.example/"), false);
+  assert.equal(await p.allows("https://meta.example/"), false);
+  assert.equal(await p.allows("https://v6.example/"), false);
+  assert.equal(await p.allows("https://unresolvable.example/"), false);
+});

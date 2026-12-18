@@ -13,6 +13,7 @@ import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
 import { probeAll } from "./link-probe";
 import { NetPolicy } from "./net-policy";
+import { safeFetch, type SafeFetchOptions } from "./safe-fetch";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
 import type { Rgba } from "./color";
@@ -58,14 +59,15 @@ const INIT_SCRIPT = `(() => {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') q.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
 })();`;
 
-async function installImageCache(page: Page, origin: string, dir: string, policy: NetPolicy) {
+/** Exported for tests: `deps` swaps the socket-level lookup of the Node-side fetch. */
+export async function installImageCache(page: Page, origin: string, dir: string, policy: NetPolicy, deps: Pick<SafeFetchOptions, "lookup" | "maxHops"> = {}) {
   mkdirSync(dir, { recursive: true });
   await page.route(
     (u) => u.origin !== origin && !/^(data|blob):/.test(u.href),
     async (route) => {
       const req = route.request();
       if (req.resourceType() !== "image" && req.resourceType() !== "font") return route.fallback();
-      if (!(await policy.allows(req.url()))) return route.abort("blockedbyclient"); // route.fetch() runs in Node, outside the context policy
+      if (!(await policy.allows(req.url()))) return route.abort("blockedbyclient");
       const key = createHash("sha1").update(req.url()).digest("hex");
       const meta = path.join(dir, key + ".json");
       const body = path.join(dir, key + ".bin");
@@ -74,13 +76,14 @@ async function installImageCache(page: Page, origin: string, dir: string, policy
         return route.fulfill({ status: m.status, contentType: m.contentType, body: readFileSync(body) });
       }
       try {
-        const res = await route.fetch({ timeout: 15000 });
-        const buf = await res.body();
-        if (res.status() < 400) {
-          writeFileSync(body, buf);
-          writeFileSync(meta, JSON.stringify({ status: res.status(), contentType: res.headers()["content-type"] ?? "application/octet-stream", url: req.url() }));
+        // never `route.fetch()`: it follows redirects inside Node, past the egress policy. safeFetch vets every hop.
+        const res = await safeFetch(req.url(), { policy, timeoutMs: 15000, headers: req.headers(), ...deps });
+        if (!res.ok) return route.abort("blockedbyclient");
+        if (res.status < 400) {
+          writeFileSync(body, res.body);
+          writeFileSync(meta, JSON.stringify({ status: res.status, contentType: res.headers["content-type"] ?? "application/octet-stream", url: req.url() }));
         }
-        return route.fulfill({ response: res, body: buf });
+        return route.fulfill({ status: res.status, contentType: res.headers["content-type"] ?? "application/octet-stream", body: res.body });
       } catch {
         return route.abort();
       }
@@ -133,7 +136,19 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         ignoreHTTPSErrors: true,
       });
       // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Redirect hops are routed too.
-      await ctx.route("**/*", async (route) => ((await policy.allows(route.request().url())) ? route.fallback() : route.abort("blockedbyclient")));
+      // Cross-origin GET/HEAD requests are fetched by the worker itself (safeFetch: every hop vetted, connection pinned to a
+      // public address) and handed to the page, so Chromium never opens a socket to a tenant-influenced host; a DNS answer
+      // that changes between the check and the connection cannot reach the browser. Other methods are policy-checked only.
+      await ctx.route("**/*", async (route) => {
+        const req = route.request();
+        const url = req.url();
+        if (!(await policy.allows(url))) return route.abort("blockedbyclient");
+        const u = new URL(url);
+        if (u.origin === base.origin || !/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback();
+        const res = await safeFetch(url, { policy, method: req.method() as "GET" | "HEAD", headers: req.headers(), timeoutMs: 20000 });
+        if (!res.ok) return route.abort("blockedbyclient");
+        return route.fulfill({ status: res.status, headers: res.headers, body: res.body });
+      });
       const vpReport: ViewportReport = { viewport: vp, pages: [] };
       try {
         for (let pi = 0; pi < pagePaths.length && pi < (opts.maxPages ?? 6); pi++) {
