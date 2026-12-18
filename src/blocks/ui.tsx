@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { Cta, ImageRef, Page, Section, SiteSpec } from "@/spec";
 import { resolveAction, type ActionContext } from "./lib/actions";
 import { cx } from "./lib/format";
+import { imageSrcSet } from "./lib/image-srcset";
 import { safeImageSrc } from "./lib/url-guard";
 import { ChatButton } from "./client/chat-button";
 import { whatsappHref } from "./lib/actions";
@@ -87,7 +88,7 @@ export function Head({
   );
 }
 
-/** An image the guard accepts, or nothing. Plain <img loading="lazy"> by design (no remotePatterns). */
+/** An image the guard accepts, or nothing. Plain <img> by design (no remotePatterns); resizing CDNs get a srcset (lib/image-srcset.ts). */
 export function Img({
   image,
   className,
@@ -101,6 +102,7 @@ export function Img({
 }) {
   const src = image ? safeImageSrc(image.src) : null;
   if (!image || !src) return null;
+  const srcSet = imageSrcSet(src);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -109,7 +111,8 @@ export function Img({
       alt={image.alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
-      sizes={sizes}
+      srcSet={srcSet}
+      sizes={srcSet ? (sizes ?? "100vw") : undefined}
     />
   );
 }

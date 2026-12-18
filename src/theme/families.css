@@ -1059,7 +1059,8 @@
 }
 .lsite[data-style="bloom"] [data-tone="primary"] .btn--secondary,
 .lsite[data-style="bloom"] [data-tone="inverted"] .btn--secondary {
-  background: color-mix(in srgb, var(--fg) 18%, transparent);
+  /* darken (not lighten toward the text colour): a lighter fill behind white text fell to 3.9:1 */
+  background: rgb(0 0 0 / 0.2);
 }
 .lsite[data-style="bloom"] .img {
   transition: transform calc(var(--dur) * 2.5) var(--ease);
@@ -1299,6 +1300,10 @@
 .lsite[data-style="bloom"] .about__stats dd {
   font-weight: 600;
 }
+/* the accent tint behind each stat lowers the muted label below AA: use the full text colour */
+.lsite[data-style="bloom"] .about__stats dt {
+  color: var(--fg);
+}
 
 /* gallery */
 .lsite[data-style="bloom"] .gal__frame {
@@ -1397,7 +1402,8 @@
   position: absolute;
   z-index: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  /* darken, never lighten: a lighter blob under the buttons drops their label below AA on primary bands */
+  background: rgb(0 0 0 / 0.1);
   pointer-events: none;
 }
 .lsite[data-style="bloom"] .cta--centered .cta__box::before {
@@ -1497,7 +1503,8 @@
 }
 .lsite[data-style="bloom"] .ftr__luran {
   padding: 8px 14px;
-  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  /* an outline, not a tint: tinting the footer toward its own text colour lowers the text contrast */
+  border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
   border-radius: 999px;
 }
 
@@ -2060,5 +2067,29 @@
   .lsite[data-style="pulse"] .fl--list .head .title {
     font-size: calc(var(--h2) * 0.5);
     overflow-wrap: break-word;
+  }
+}
+
+/* ##########################################################################
+   Touch-target floor (WCAG 2.5.8 / our 44px rule). Placed LAST so it beats the per-family
+   .btn and .hdr__cta overrides above; specificity matches or exceeds them.
+   ########################################################################## */
+.lsite[data-style] .btn,
+.lsite[data-style] .pcard__btn {
+  min-height: 44px;
+}
+.lsite[data-style] .hdr__cta .btn {
+  min-height: 44px;
+}
+@media (max-width: 1024px) {
+  .lsite .brand,
+  .lsite .hdr__nav a,
+  .lsite .contact__list a,
+  .lsite .ftr__col a,
+  .lsite .ftr__social a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
   }
 }

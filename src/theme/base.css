@@ -54,6 +54,10 @@
   overflow-x: clip;
 }
 
+/* the browser default 8px body margin shows as a white strip on every site */
+body {
+  margin: 0;
+}
 html:has(.lsite) {
   scroll-behavior: smooth;
   scroll-padding-top: 88px;
@@ -456,7 +460,7 @@ html:has(.lsite) {
     grid-row: 1;
   }
   .lsite .hdr__cta .btn {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0.5em 1em;
     font-size: 0.85rem;
   }
@@ -614,7 +618,7 @@ html:has(.lsite) {
   text-decoration: none;
   color: var(--fg);
   font-weight: 600;
-  opacity: 0.85;
+  opacity: 1;
   transition: opacity var(--dur);
 }
 .lsite .ftr__luran:hover {
@@ -727,4 +731,9 @@ html:has(.lsite) {
     animation: none !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* the footer credit is a link: give it a 44px target */
+.lsite .ftr__luran {
+  min-height: 44px;
 }

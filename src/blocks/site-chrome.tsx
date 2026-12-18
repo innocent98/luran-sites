@@ -15,7 +15,7 @@ export function SiteHeader({ ctx }: { ctx: Ctx }) {
     <header className="hdr" data-tone="default">
       <div className="hdr__in wrap">
         <a className="brand" href={pageHref("", preview)}>
-          {site.meta.logo ? <Img image={site.meta.logo} className="brand__logo" eager /> : null}
+          {site.meta.logo ? <Img image={site.meta.logo} className="brand__logo" eager sizes="96px" /> : null}
           <span className="brand__name">{site.meta.name}</span>
         </a>
         <input id="nav-toggle" className="hdr__toggle" type="checkbox" aria-label="Open menu" />

@@ -18,9 +18,11 @@ type Vars = Record<string, string>;
 
 function toneVars(name: string, bg: string, fg: string, accent: string, primary: string): Vars {
   const text = contrast(fg, bg) >= 4.5 ? fg : readableOn(bg);
-  const muted = ensureContrast(mix(text, bg, 0.34), bg, 4.5);
+  // 5.2 rather than the 4.5 minimum: families lay translucent tints over the tone background (stat tiles,
+  // CTA boxes), which costs a few tenths of contrast; the headroom keeps the label at AA on top of them.
+  const muted = ensureContrast(mix(text, bg, 0.34), bg, 5.2);
   const line = mix(text, bg, 0.82);
-  const acc = ensureContrast(accent, bg, 4.5);
+  const acc = ensureContrast(accent, bg, 5.2);
   // Primary button: the brand colour where it reads, otherwise flip to the text colour.
   const btnBg = contrast(primary, bg) >= 2.4 ? primary : text;
   return {

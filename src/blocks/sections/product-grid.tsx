@@ -16,7 +16,7 @@ export function ProductGrid({ s, ctx }: { s: S; ctx: Ctx }) {
           return (
             <li key={it.id} className="pcard">
               <div className="pcard__media">
-                {it.image ? <Img image={it.image} /> : <Art />}
+                {it.image ? <Img image={it.image} sizes="(max-width: 760px) 50vw, 33vw" /> : <Art />}
                 {it.badge ? <span className="pcard__badge">{it.badge}</span> : null}
               </div>
               <div className="pcard__body">

@@ -28,7 +28,7 @@ export function About({ s }: { s: S; ctx: Ctx }) {
     <SectionShell s={s} className={`about about--${s.variant}`}>
       {s.variant === "split" ? (
         <div className="about__grid">
-          <div className="about__media">{s.image ? <Img image={s.image} /> : <Art />}</div>
+          <div className="about__media">{s.image ? <Img image={s.image} sizes="(max-width: 860px) 100vw, 50vw" /> : <Art />}</div>
           {text}
         </div>
       ) : (
@@ -36,7 +36,7 @@ export function About({ s }: { s: S; ctx: Ctx }) {
           {text}
           {s.image ? (
             <div className="about__media about__media--wide">
-              <Img image={s.image} />
+              <Img image={s.image} sizes="(max-width: 1100px) 100vw, 1100px" />
             </div>
           ) : null}
         </div>
