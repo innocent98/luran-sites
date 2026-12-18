@@ -1,0 +1,269 @@
+{
+ "case": "real.glow-salon.run1",
+ "set": "real",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Adjusted the muted palette colour to improve contrast for the 'Client' role in testimonials.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#4A2C33"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11487,
+    "outputTokens": 42,
+    "ms": 8574,
+    "calls": 1,
+    "usd": 0.02331,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9543
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Increased text contrast for testimonial roles and adjusted the primary palette colour to improve accessibility.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#6d2740"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "home-reviews",
+     "props": {
+      "items": [
+       {
+        "quote": "I was in and out in 2 hours with my knotless braids. No stress, and they look so neat.",
+        "author": "Amina B.",
+        "role": "Client",
+        "rating": 5
+       },
+       {
+        "quote": "My bridal trial was perfect. The makeup artist listened to what I wanted.",
+        "author": "Ifeoma E.",
+        "role": "Client",
+        "rating": 5
+       },
+       {
+        "quote": "The pedicure room is so calm, I fell asleep. Will book again.",
+        "author": "Hauwa S.",
+        "role": "Client",
+        "rating": 4
+       }
+      ]
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11489,
+    "outputTokens": 165,
+    "ms": 7398,
+    "calls": 1,
+    "usd": 0.024298,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 8330
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-booking",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "home-services",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-booking",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "home-services",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "llmUsd": 0.047608,
+ "llmMs": 15972,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.67,
+  "meanAfter": 3.67,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 99,
+  "ms": 6838,
+  "model": "gpt-5.5"
+ }
+}

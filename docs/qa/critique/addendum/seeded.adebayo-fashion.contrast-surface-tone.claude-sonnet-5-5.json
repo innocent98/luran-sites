@@ -1,0 +1,82 @@
+{
+ "case": "seeded.adebayo-fashion.contrast-surface-tone",
+ "set": "seeded",
+ "defect": "contrast-surface-tone",
+ "expect": [
+  "QA_CONTRAST_LOW",
+  "QA_CONTRAST_AA"
+ ],
+ "sectionId": "new-in",
+ "model": "claude-sonnet-5-5",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the theme surface colour from dark charcoal to a light warm grey (#e7e5e0) so the address text in the contact section is readable; other surface-toned sections turn light too.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "surface": "#e7e5e0"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 32302,
+    "outputTokens": 857,
+    "ms": 10241,
+    "calls": 2,
+    "usd": 0.073174,
+    "model": "claude-sonnet-5-5",
+    "repaired": true
+   },
+   "renderMs": 7446
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.073174,
+ "llmMs": 10241,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.33,
+  "meanAfter": 4.5,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 102,
+  "ms": 5415,
+  "model": "gpt-5.5"
+ }
+}

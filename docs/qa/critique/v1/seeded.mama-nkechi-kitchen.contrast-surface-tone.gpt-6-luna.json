@@ -1,0 +1,268 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.contrast-surface-tone",
+ "set": "seeded",
+ "defect": "contrast-surface-tone",
+ "expect": [
+  "QA_CONTRAST_LOW",
+  "QA_CONTRAST_AA"
+ ],
+ "sectionId": "favourites",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "unsupported",
+   "message": "nothing to fix",
+   "applied": false,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11631,
+    "outputTokens": 476,
+    "ms": 9376,
+    "calls": 1,
+    "usd": 0.0014011000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   }
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "faq",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "favourites",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "why",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "faq",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "favourites",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "why",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0014011000000000002,
+ "llmMs": 9376,
+ "regressionsIntroduced": 0,
+ "judge": null
+}

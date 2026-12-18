@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+qa-out
+.qa-cache
+scratch
+sites
+docs
+public
+*.log

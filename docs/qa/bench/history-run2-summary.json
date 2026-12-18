@@ -1,0 +1,687 @@
+{
+ "seeded": {
+  "injected": 147,
+  "ran": 139,
+  "notApplicable": 1,
+  "notManifest": 7,
+  "renderFailed": 0,
+  "detected": {
+   "n": 106,
+   "of": 139,
+   "pct": 76.3
+  },
+  "blockedWhereRequired": {
+   "n": 63,
+   "of": 84,
+   "pct": 75
+  },
+  "specLevelDetected": {
+   "n": 70,
+   "of": 90,
+   "pct": 77.8
+  },
+  "domLevelDetected": {
+   "n": 36,
+   "of": 49,
+   "pct": 73.5
+  },
+  "collateralErrors": 9,
+  "runsWithCollateral": 18,
+  "byType": {
+   "overflow": {
+    "detected": {
+     "n": 12,
+     "of": 20,
+     "pct": 60
+    },
+    "blocked": {
+     "n": 6,
+     "of": 14,
+     "pct": 42.9
+    },
+    "localised": {
+     "n": 12,
+     "of": 12,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 8
+   },
+   "contrast": {
+    "detected": {
+     "n": 9,
+     "of": 21,
+     "pct": 42.9
+    },
+    "blocked": {
+     "n": 7,
+     "of": 14,
+     "pct": 50
+    },
+    "localised": {
+     "n": 2,
+     "of": 7,
+     "pct": 28.6
+    },
+    "shouldBlockButDidNot": 7
+   },
+   "alt-text": {
+    "detected": {
+     "n": 21,
+     "of": 21,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 14,
+     "of": 14,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "links": {
+    "detected": {
+     "n": 14,
+     "of": 14,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 14,
+     "of": 14,
+     "pct": 100
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "images": {
+    "detected": {
+     "n": 28,
+     "of": 28,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 21,
+     "of": 21,
+     "pct": 100
+    },
+    "localised": {
+     "n": 28,
+     "of": 28,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "tap-target": {
+    "detected": {
+     "n": 1,
+     "of": 7,
+     "pct": 14.3
+    },
+    "blocked": {
+     "n": 1,
+     "of": 7,
+     "pct": 14.3
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 6
+   },
+   "layout": {
+    "detected": {
+     "n": 14,
+     "of": 21,
+     "pct": 66.7
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "runtime": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   }
+  },
+  "byDefect": {
+   "overflow-hero-heading": {
+    "detected": {
+     "n": 6,
+     "of": 7,
+     "pct": 85.7
+    },
+    "blocked": {
+     "n": 6,
+     "of": 7,
+     "pct": 85.7
+    },
+    "localised": {
+     "n": 6,
+     "of": 6,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 1
+   },
+   "overflow-section-heading": {
+    "detected": {
+     "n": 0,
+     "of": 7,
+     "pct": 0
+    },
+    "blocked": {
+     "n": 0,
+     "of": 7,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 7
+   },
+   "overflow-product-name": {
+    "detected": {
+     "n": 6,
+     "of": 6,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 6,
+     "of": 6,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "contrast-body-text": {
+    "detected": {
+     "n": 0,
+     "of": 7,
+     "pct": 0
+    },
+    "blocked": {
+     "n": 0,
+     "of": 7,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 7
+   },
+   "contrast-muted-text": {
+    "detected": {
+     "n": 2,
+     "of": 7,
+     "pct": 28.6
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "contrast-surface-tone": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 2,
+     "of": 7,
+     "pct": 28.6
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "alt-filename": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "alt-whitespace": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "alt-missing-attribute": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "link-404": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "link-malformed-whatsapp": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "image-broken": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "image-private-address": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "image-huge-original": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "image-oversized-thumbnail": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "tap-targets-tiny": {
+    "detected": {
+     "n": 1,
+     "of": 7,
+     "pct": 14.3
+    },
+    "blocked": {
+     "n": 1,
+     "of": 7,
+     "pct": 14.3
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 6
+   },
+   "text-overlap": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "layout-shift": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "text-clipped": {
+    "detected": {
+     "n": 0,
+     "of": 7,
+     "pct": 0
+    },
+    "blocked": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   },
+   "script-crash": {
+    "detected": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "blocked": {
+     "n": 7,
+     "of": 7,
+     "pct": 100
+    },
+    "localised": {
+     "n": 0,
+     "of": 0,
+     "pct": 0
+    },
+    "shouldBlockButDidNot": 0
+   }
+  },
+  "bySite": {
+   "adebayo-fashion": {
+    "detected": {
+     "n": 15,
+     "of": 20,
+     "pct": 75
+    },
+    "blocked": {
+     "n": 9,
+     "of": 12,
+     "pct": 75
+    },
+    "localised": {
+     "n": 9,
+     "of": 10,
+     "pct": 90
+    },
+    "shouldBlockButDidNot": 3
+   },
+   "mama-nkechi-kitchen": {
+    "detected": {
+     "n": 16,
+     "of": 20,
+     "pct": 80
+    },
+    "blocked": {
+     "n": 9,
+     "of": 12,
+     "pct": 75
+    },
+    "localised": {
+     "n": 10,
+     "of": 10,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 3
+   },
+   "glow-salon": {
+    "detected": {
+     "n": 15,
+     "of": 20,
+     "pct": 75
+    },
+    "blocked": {
+     "n": 9,
+     "of": 12,
+     "pct": 75
+    },
+    "localised": {
+     "n": 9,
+     "of": 10,
+     "pct": 90
+    },
+    "shouldBlockButDidNot": 3
+   },
+   "gen-adebayo-fashion": {
+    "detected": {
+     "n": 14,
+     "of": 20,
+     "pct": 70
+    },
+    "blocked": {
+     "n": 8,
+     "of": 12,
+     "pct": 66.7
+    },
+    "localised": {
+     "n": 8,
+     "of": 9,
+     "pct": 88.9
+    },
+    "shouldBlockButDidNot": 4
+   },
+   "gen-mama-nkechi-kitchen": {
+    "detected": {
+     "n": 15,
+     "of": 20,
+     "pct": 75
+    },
+    "blocked": {
+     "n": 9,
+     "of": 12,
+     "pct": 75
+    },
+    "localised": {
+     "n": 10,
+     "of": 10,
+     "pct": 100
+    },
+    "shouldBlockButDidNot": 3
+   },
+   "gen-glow-salon": {
+    "detected": {
+     "n": 15,
+     "of": 20,
+     "pct": 75
+    },
+    "blocked": {
+     "n": 9,
+     "of": 12,
+     "pct": 75
+    },
+    "localised": {
+     "n": 9,
+     "of": 10,
+     "pct": 90
+    },
+    "shouldBlockButDidNot": 3
+   },
+   "gen-lex-and-partners": {
+    "detected": {
+     "n": 16,
+     "of": 19,
+     "pct": 84.2
+    },
+    "blocked": {
+     "n": 10,
+     "of": 12,
+     "pct": 83.3
+    },
+    "localised": {
+     "n": 8,
+     "of": 9,
+     "pct": 88.9
+    },
+    "shouldBlockButDidNot": 2
+   }
+  }
+ },
+ "clean": {
+  "sites": 7,
+  "sitesBlocked": 0,
+  "errors": 0,
+  "warnings": 87,
+  "info": 9,
+  "byCode": {
+   "warning:QA_EDGE_GUTTER": 19,
+   "warning:QA_TAP_TARGET_SMALL": 43,
+   "warning:QA_CONTRAST_AA": 7,
+   "warning:QA_A11Y_SCROLLABLE_REGION_FOCUSABLE": 1,
+   "warning:QA_IMG_OVERSIZED": 14,
+   "warning:QA_PERF_TRANSFER": 2,
+   "warning:QA_TEXT_CLIPPED": 1
+  }
+ },
+ "fixtureBytes": {
+  "huge": 3228855,
+  "largeFlat": 8696
+ }
+}

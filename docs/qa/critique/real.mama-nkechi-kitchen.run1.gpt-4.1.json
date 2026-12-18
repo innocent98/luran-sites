@@ -1,0 +1,118 @@
+{
+ "case": "real.mama-nkechi-kitchen.run1",
+ "set": "real",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "unsupported",
+   "message": "nothing to fix",
+   "applied": false,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10404,
+    "outputTokens": 19,
+    "ms": 12469,
+    "calls": 1,
+    "usd": 0.02096,
+    "model": "gpt-4.1",
+    "repaired": false
+   }
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-story",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-story",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.02096,
+ "llmMs": 12469,
+ "regressionsIntroduced": 0,
+ "judge": null
+}

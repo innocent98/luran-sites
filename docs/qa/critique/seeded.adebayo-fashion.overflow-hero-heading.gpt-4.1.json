@@ -1,0 +1,196 @@
+{
+ "case": "seeded.adebayo-fashion.overflow-hero-heading",
+ "set": "seeded",
+ "defect": "overflow-hero-heading",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Shortened the hero heading to fix overflow and contrast issues.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "heading": "Tailored for you in Lagos"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11098,
+    "outputTokens": 40,
+    "ms": 9248,
+    "calls": 1,
+    "usd": 0.022516,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 8746
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    1280
+   ]
+  },
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.022516,
+ "llmMs": 9248,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 2,
+   "spacing": 3,
+   "imagery": 4,
+   "copy": 2,
+   "brand_fit": 3,
+   "mobile": 2
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 2.67,
+  "meanAfter": 4,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 97,
+  "ms": 9704,
+  "model": "gpt-5.5"
+ }
+}

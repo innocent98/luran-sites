@@ -1,0 +1,244 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.alt-filename",
+ "set": "seeded",
+ "defect": "alt-filename",
+ "expect": [
+  "QA_IMG_ALT_WEAK"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Adjusted palette for better contrast, improved hero image alt text, and darkened the story stats text for accessibility.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "accent": "#17603a",
+      "surface": "#ffe0cc",
+      "muted": "#5a4237"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "image": {
+       "src": "/assets/mama-nkechi-kitchen/hero.svg",
+       "alt": "Illustration of a plate of party jollof rice with chicken, plantain and a bowl of egusi soup"
+      }
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "story",
+     "props": {
+      "stats": [
+       {
+        "value": "14 yrs",
+        "label": "of daily cooking",
+        "color": "#2c1a12"
+       },
+       {
+        "value": "9",
+        "label": "people in the kitchen",
+        "color": "#2c1a12"
+       },
+       {
+        "value": "500",
+        "label": "plates, our biggest tray",
+        "color": "#2c1a12"
+       }
+      ]
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10993,
+    "outputTokens": 195,
+    "ms": 7563,
+    "calls": 1,
+    "usd": 0.023546,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9346
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Increased text and muted palette colours for better contrast to meet accessibility guidelines.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#1a0e08",
+      "muted": "#3a2a1f"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11018,
+    "outputTokens": 50,
+    "ms": 7185,
+    "calls": 1,
+    "usd": 0.022436,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9835
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_ALT_WEAK",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.045982,
+ "llmMs": 14748,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 5,
+   "spacing": 5,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 5,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "meanBefore": 5,
+  "meanAfter": 5,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 204,
+  "ms": 25560,
+  "model": "gpt-5.5"
+ }
+}

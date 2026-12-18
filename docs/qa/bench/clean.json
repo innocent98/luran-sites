@@ -1,0 +1,1720 @@
+[
+ {
+  "site": "adebayo-fashion",
+  "findings": [
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "shop",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "bespoke",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "11 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 11,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "11 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "shop",
+    "detail": {
+     "count": 11,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "11 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "bespoke",
+    "detail": {
+     "count": 11,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "3 tap target(s) are smaller than 44px, e.g. \"+234 810 000 0001\" (265x29).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "bespoke",
+    "sectionId": "bespoke-contact",
+    "detail": {
+     "count": 3,
+     "example": "ul.contact__list > li:nth-of-type(2) > div > a.link",
+     "w": 265,
+     "h": 28.9
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Ask the assistant\" (131x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "book",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.cta__box > div.actions:nth-of-type(2) > button.btn.btn--secondary",
+     "w": 131.3,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Book a fitting\" (105x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "hero",
+    "detail": {
+     "count": 1,
+     "example": "div.hero__grid > div.hero__copy:nth-of-type(1) > div.actions > a.btn.btn--secondary:nth-of-type(2)",
+     "w": 104.6,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "3 tap target(s) are smaller than 44px, e.g. \"Order on WhatsApp\" (154x35).",
+    "viewports": [
+     768
+    ],
+    "page": "",
+    "sectionId": "new-in",
+    "detail": {
+     "count": 3,
+     "example": "ul.pg__grid > li.pcard:nth-of-type(1) > div.pcard__body:nth-of-type(2) > a.btn.btn--secondary",
+     "w": 154.3,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "6 tap target(s) are smaller than 44px, e.g. \"Order on WhatsApp\" (154x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "shop",
+    "sectionId": "rail",
+    "detail": {
+     "count": 6,
+     "example": "ul.pg__grid > li.pcard:nth-of-type(1) > div.pcard__body:nth-of-type(2) > a.btn.btn--secondary",
+     "w": 154.3,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "4 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (265x29).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "visit",
+    "detail": {
+     "count": 4,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 265,
+     "h": 28.9
+    }
+   }
+  ],
+  "durationMs": 15995,
+  "pages": 3,
+  "summary": {
+   "errors": 0,
+   "warnings": 12,
+   "info": 0
+  }
+ },
+ {
+  "site": "mama-nkechi-kitchen",
+  "findings": [
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (3.53:1, needs 4.5:1): \"Powered by Luran\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "count": 1,
+     "worstRatio": 3.53,
+     "required": 4.5,
+     "example": "div.wrap > div.ftr__base:nth-of-type(2) > a.ftr__luran > span",
+     "text": "Powered by Luran",
+     "color": "rgb(255, 255, 255)",
+     "fontSizePx": 14
+    }
+   },
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (3.53:1, needs 4.5:1): \"Powered by Luran\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "menu",
+    "detail": {
+     "count": 1,
+     "worstRatio": 3.53,
+     "required": 4.5,
+     "example": "div.wrap > div.ftr__base:nth-of-type(2) > a.ftr__luran > span",
+     "text": "Powered by Luran",
+     "color": "rgb(255, 255, 255)",
+     "fontSizePx": 14
+    }
+   },
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (3.89:1, needs 4.5:1): \"Ask the assistant\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "sectionId": "cta",
+    "detail": {
+     "count": 1,
+     "worstRatio": 3.89,
+     "required": 4.5,
+     "example": "div.cta__box > div.actions:nth-of-type(2) > button.btn.btn--secondary > span",
+     "text": "Ask the assistant",
+     "color": "rgb(255, 255, 255)",
+     "fontSizePx": 15.52
+    }
+   },
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (4.36:1, needs 4.5:1): \"of daily cooking\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "sectionId": "story",
+    "detail": {
+     "count": 3,
+     "worstRatio": 4.36,
+     "required": 4.5,
+     "example": "div.about__text:nth-of-type(2) > dl.about__stats > div:nth-of-type(1) > dt",
+     "text": "of daily cooking",
+     "color": "rgb(116, 102, 95)",
+     "fontSizePx": 14.4
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "menu",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Mama Nkechi's Kitchen\" (167x21).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 167.3,
+     "h": 20.8
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Mama Nkechi's Kitchen\" (167x21).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "menu",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 167.3,
+     "h": 20.8
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "2 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (202x31).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "contact",
+    "detail": {
+     "count": 2,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 202,
+     "h": 30.6
+    }
+   },
+   {
+    "code": "QA_A11Y_IMAGE_REDUNDANT_ALT",
+    "severity": "info",
+    "message": "Alternative text of images should not be repeated as text (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "selector": "img[alt=\"Small chops board\"]",
+    "detail": {
+     "rule": "image-redundant-alt",
+     "impact": "minor",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/image-redundant-alt?application=axeAPI"
+    }
+   }
+  ],
+  "durationMs": 13244,
+  "pages": 2,
+  "summary": {
+   "errors": 0,
+   "warnings": 9,
+   "info": 1
+  }
+ },
+ {
+  "site": "glow-salon",
+  "findings": [
+   {
+    "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+    "severity": "warning",
+    "message": "Scrollable region must have keyboard access (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "selector": ".gal__items",
+    "detail": {
+     "rule": "scrollable-region-focusable",
+     "impact": "serious",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/scrollable-region-focusable?application=axeAPI"
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Glow Beauty Studio\" (119x16).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 118.6,
+     "h": 16
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Glow Beauty Studio\" (119x16).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "services",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 118.6,
+     "h": 16
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "3 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (219x28).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "visit",
+    "detail": {
+     "count": 3,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 219,
+     "h": 27.9
+    }
+   },
+   {
+    "code": "QA_CONTRAST_UNVERIFIABLE",
+    "severity": "info",
+    "message": "Contrast of 3 text item(s) over a photo or gradient could not be measured.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "sectionId": "work",
+    "detail": {
+     "count": 3,
+     "example": "ul.gal__items > li.gal__item:nth-of-type(3) > figure > figcaption"
+    }
+   }
+  ],
+  "durationMs": 10763,
+  "pages": 2,
+  "summary": {
+   "errors": 0,
+   "warnings": 6,
+   "info": 1
+  }
+ },
+ {
+  "site": "gen-adebayo-fashion",
+  "findings": [
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "shop",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "contact",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 36px.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "count": 1,
+     "example": "header.hdr > div.hdr__in.wrap > a.brand > img.img.brand__logo",
+     "naturalW": 1200,
+     "renderedW": 36,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 36px.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "shop",
+    "detail": {
+     "count": 1,
+     "example": "header.hdr > div.hdr__in.wrap > a.brand > img.img.brand__logo",
+     "naturalW": 1200,
+     "renderedW": 36,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 36px.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "contact",
+    "detail": {
+     "count": 1,
+     "example": "header.hdr > div.hdr__in.wrap > a.brand > img.img.brand__logo",
+     "naturalW": 1200,
+     "renderedW": 36,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 300px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-about",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.about__grid > div.about__media:nth-of-type(1) > img.img",
+     "naturalW": 1200,
+     "renderedW": 300,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "6 image(s) are served far larger than shown, e.g. 1200px wide displayed at 141px.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "sectionId": "home-featured",
+    "detail": {
+     "count": 6,
+     "example": "ul.pg__grid > li.pcard:nth-of-type(1) > div.pcard__media:nth-of-type(1) > img.img",
+     "naturalW": 1200,
+     "renderedW": 141,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 300px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.hero__grid > div.hero__media:nth-of-type(2) > img.img",
+     "naturalW": 1200,
+     "renderedW": 300,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "12 image(s) are served far larger than shown, e.g. 1200px wide displayed at 300px.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "shop",
+    "sectionId": "shop-catalogue",
+    "detail": {
+     "count": 12,
+     "example": "ul.pg__grid > li.pcard:nth-of-type(1) > div.pcard__media:nth-of-type(1) > img.img",
+     "naturalW": 1200,
+     "renderedW": 300,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_PERF_TRANSFER",
+    "severity": "warning",
+    "message": "The page downloads 1.9 MB (budget 1.5 MB).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "transferBytes": 1880859,
+     "imageBytes": 1135304,
+     "jsBytes": 192876
+    }
+   },
+   {
+    "code": "QA_PERF_TRANSFER",
+    "severity": "warning",
+    "message": "The page downloads 2.4 MB (budget 1.5 MB).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "shop",
+    "detail": {
+     "transferBytes": 2360092,
+     "imageBytes": 1619046,
+     "jsBytes": 192876
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 10,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "shop",
+    "detail": {
+     "count": 10,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "contact",
+    "detail": {
+     "count": 10,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "3 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (265x29).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "contact",
+    "sectionId": "contact-details",
+    "detail": {
+     "count": 3,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 265,
+     "h": 28.9
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "3 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (265x29).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-contact",
+    "detail": {
+     "count": 3,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 265,
+     "h": 28.9
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "6 tap target(s) are smaller than 44px, e.g. \"Order\" (50x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-featured",
+    "detail": {
+     "count": 6,
+     "example": "ul.pg__grid > li.pcard:nth-of-type(1) > div.pcard__body:nth-of-type(2) > a.btn.btn--secondary",
+     "w": 49.7,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"See the collection\" (138x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.hero__grid > div.hero__copy:nth-of-type(1) > div.actions > a.btn.btn--secondary:nth-of-type(2)",
+     "w": 138.1,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Ask about sizing\" (126x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-order-banner",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.cta__box > div.actions:nth-of-type(2) > button.btn.btn--secondary",
+     "w": 126.3,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "12 tap target(s) are smaller than 44px, e.g. \"Order\" (50x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "shop",
+    "sectionId": "shop-catalogue",
+    "detail": {
+     "count": 12,
+     "example": "ul.pg__grid > li.pcard:nth-of-type(1) > div.pcard__body:nth-of-type(2) > a.btn.btn--secondary",
+     "w": 49.7,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Message to order\" (134x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "shop",
+    "sectionId": "shop-help-banner",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.cta__box > div.actions:nth-of-type(2) > a.btn.btn--secondary",
+     "w": 134.3,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "shop",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "contact",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   }
+  ],
+  "durationMs": 17385,
+  "pages": 3,
+  "summary": {
+   "errors": 0,
+   "warnings": 22,
+   "info": 2
+  }
+ },
+ {
+  "site": "gen-mama-nkechi-kitchen",
+  "findings": [
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "menu",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "catering",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 288px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.hero__grid > div.hero__media:nth-of-type(2) > img.img",
+     "naturalW": 1200,
+     "renderedW": 288,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 288px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-story",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.about__grid > div.about__media:nth-of-type(1) > img.img",
+     "naturalW": 1200,
+     "renderedW": 288,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Mama Nkechi Kitchen\" (114x21).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 113.6,
+     "h": 20.8
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Mama Nkechi Kitchen\" (114x21).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "menu",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 113.6,
+     "h": 20.8
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Mama Nkechi Kitchen\" (114x21).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "catering",
+    "detail": {
+     "count": 10,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 113.6,
+     "h": 20.8
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"08000000001\" (202x31).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-contact",
+    "detail": {
+     "count": 1,
+     "example": "ul.contact__list > li:nth-of-type(2) > div > a.link",
+     "w": 202,
+     "h": 30.6
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "menu",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "catering",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   }
+  ],
+  "durationMs": 14336,
+  "pages": 3,
+  "summary": {
+   "errors": 0,
+   "warnings": 9,
+   "info": 2
+  }
+ },
+ {
+  "site": "gen-glow-salon",
+  "findings": [
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "bridal",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 300px.",
+    "viewports": [
+     360
+    ],
+    "page": "bridal",
+    "sectionId": "bridal-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.hero__grid > div.hero__media:nth-of-type(2) > img.img",
+     "naturalW": 1200,
+     "renderedW": 300,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "5 image(s) are served far larger than shown, e.g. 1200px wide displayed at 143px.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "sectionId": "home-gallery",
+    "detail": {
+     "count": 5,
+     "example": "li.gal__item:nth-of-type(1) > figure > div.gal__frame > img.img",
+     "naturalW": 1200,
+     "renderedW": 143,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 300px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.hero__grid > div.hero__media:nth-of-type(2) > img.img",
+     "naturalW": 1200,
+     "renderedW": 300,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 10,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "services",
+    "detail": {
+     "count": 10,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "10 tap target(s) are smaller than 44px, e.g. \"Home\" (48x20).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "bridal",
+    "detail": {
+     "count": 10,
+     "example": "nav.ftr__col > ul > li:nth-of-type(1) > a",
+     "w": 47.7,
+     "h": 20
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Ask a question\" (114x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "bridal",
+    "sectionId": "bridal-booking",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.cta__box > div.actions:nth-of-type(2) > button.btn.btn--secondary",
+     "w": 113.9,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Ask a question\" (114x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "bridal",
+    "sectionId": "bridal-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.hero__grid > div.hero__copy:nth-of-type(1) > div.actions > button.btn.btn--secondary",
+     "w": 113.9,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Ask a question\" (114x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-booking",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.cta__box > div.actions:nth-of-type(2) > button.btn.btn--secondary",
+     "w": 113.9,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "4 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (265x29).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-contact",
+    "detail": {
+     "count": 4,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 265,
+     "h": 28.9
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Explore services\" (127x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.hero__grid > div.hero__copy:nth-of-type(1) > div.actions > a.btn.btn--secondary:nth-of-type(2)",
+     "w": 126.8,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "1 tap target(s) are smaller than 44px, e.g. \"Ask a question\" (114x35).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "services",
+    "sectionId": "services-booking",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.cta__box > div.actions:nth-of-type(2) > button.btn.btn--secondary",
+     "w": 113.9,
+     "h": 35.3
+    }
+   },
+   {
+    "code": "QA_TEXT_CLIPPED",
+    "severity": "warning",
+    "message": "Some text is cut off by its container: \"₦30,000\".",
+    "viewports": [
+     360
+    ],
+    "page": "services",
+    "sectionId": "services-menu",
+    "detail": {
+     "count": 2,
+     "example": "ul > li.pl__item:nth-of-type(1) > div.pl__line > span.pl__price:nth-of-type(4)",
+     "clippedBy": "div.lsite.AAeG-W_variable:nth-of-type(2)",
+     "overX": 5.5,
+     "overY": 0
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   }
+  ],
+  "durationMs": 14966,
+  "pages": 3,
+  "summary": {
+   "errors": 0,
+   "warnings": 16,
+   "info": 1
+  }
+ },
+ {
+  "site": "gen-lex-and-partners",
+  "findings": [
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (4.25:1, needs 4.5:1): \"Start with a conversation\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "sectionId": "home-booking",
+    "detail": {
+     "count": 1,
+     "worstRatio": 4.25,
+     "required": 4.5,
+     "example": "div.wrap > div.cta__box > div.cta__copy:nth-of-type(1) > p.eyebrow:nth-of-type(1)",
+     "text": "Start with a conversation",
+     "color": "rgb(229, 95, 56)",
+     "fontSizePx": 12.48
+    }
+   },
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (4.25:1, needs 4.5:1): \"Take the first step\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "sectionId": "services-book",
+    "detail": {
+     "count": 1,
+     "worstRatio": 4.25,
+     "required": 4.5,
+     "example": "div.wrap > div.cta__box > div.cta__copy:nth-of-type(1) > p.eyebrow:nth-of-type(1)",
+     "text": "Take the first step",
+     "color": "rgb(229, 95, 56)",
+     "fontSizePx": 12.48
+    }
+   },
+   {
+    "code": "QA_CONTRAST_AA",
+    "severity": "warning",
+    "message": "Text is below the accessibility guideline (4.39:1, needs 4.5:1): \"For individuals\".",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "sectionId": "services-individuals-note",
+    "detail": {
+     "count": 1,
+     "worstRatio": 4.39,
+     "required": 4.5,
+     "example": "div.wrap > div.cta__box > div.cta__copy:nth-of-type(1) > p.eyebrow:nth-of-type(1)",
+     "text": "For individuals",
+     "color": "rgb(194, 74, 39)",
+     "fontSizePx": 12.48
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_EDGE_GUTTER",
+    "severity": "warning",
+    "message": "The page does not fill the screen: the content starts 8px from the left and ends 8px from the right edge.",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "contact",
+    "detail": {
+     "left": 8,
+     "rightGap": 8,
+     "viewport": 360
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 286px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-about",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.about__grid > div.about__media:nth-of-type(1) > img.img",
+     "naturalW": 1200,
+     "renderedW": 286,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_IMG_OVERSIZED",
+    "severity": "warning",
+    "message": "1 image(s) are served far larger than shown, e.g. 1200px wide displayed at 286px.",
+    "viewports": [
+     360
+    ],
+    "page": "",
+    "sectionId": "home-hero",
+    "detail": {
+     "count": 1,
+     "example": "div.wrap > div.hero__grid > div.hero__media:nth-of-type(2) > img.img",
+     "naturalW": 1200,
+     "renderedW": 286,
+     "kind": "dimensions"
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "8 tap target(s) are smaller than 44px, e.g. \"Lex & Partners\" (120x16).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "detail": {
+     "count": 8,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 120.2,
+     "h": 16
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "8 tap target(s) are smaller than 44px, e.g. \"Lex & Partners\" (120x16).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "services",
+    "detail": {
+     "count": 8,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 120.2,
+     "h": 16
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "8 tap target(s) are smaller than 44px, e.g. \"Lex & Partners\" (120x16).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "contact",
+    "detail": {
+     "count": 8,
+     "example": "div.lsite.AAeG-W_variable:nth-of-type(2) > header.hdr > div.hdr__in.wrap > a.brand",
+     "w": 120.2,
+     "h": 16
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "2 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (219x28).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "contact",
+    "sectionId": "contact-details",
+    "detail": {
+     "count": 2,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 219,
+     "h": 27.9
+    }
+   },
+   {
+    "code": "QA_TAP_TARGET_SMALL",
+    "severity": "warning",
+    "message": "2 tap target(s) are smaller than 44px, e.g. \"Open in Google Maps\" (219x28).",
+    "viewports": [
+     360,
+     768
+    ],
+    "page": "",
+    "sectionId": "home-contact",
+    "detail": {
+     "count": 2,
+     "example": "ul.contact__list > li:nth-of-type(1) > div > a.link",
+     "w": 219,
+     "h": 27.9
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "services",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   },
+   {
+    "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+    "severity": "info",
+    "message": "Page should contain a level-one heading (1 element).",
+    "viewports": [
+     360,
+     768,
+     1280
+    ],
+    "page": "contact",
+    "selector": "html",
+    "detail": {
+     "rule": "page-has-heading-one",
+     "impact": "moderate",
+     "count": 1,
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+    }
+   }
+  ],
+  "durationMs": 13421,
+  "pages": 3,
+  "summary": {
+   "errors": 0,
+   "warnings": 13,
+   "info": 2
+  }
+ }
+]

@@ -1,0 +1,228 @@
+{
+ "case": "real.adebayo-fashion.run2",
+ "set": "real",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "noop",
+   "message": "That change would not alter the site (it already looks that way).",
+   "applied": false,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 12006,
+    "outputTokens": 647,
+    "ms": 19486,
+    "calls": 1,
+    "usd": 0.0015241000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   }
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-about",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-featured",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_PERF_TRANSFER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-featured",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-order-nudge",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-about",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-featured",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_PERF_TRANSFER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-featured",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-order-nudge",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0015241000000000002,
+ "llmMs": 19486,
+ "regressionsIntroduced": 0,
+ "judge": null
+}

@@ -37,6 +37,12 @@ export type ProposeInput = {
   /** reasoning_effort for gpt-5/gpt-6/o-series models. */
   reasoningEffort?: string;
   client?: OpenAI;
+  /** Screenshots as data URLs (vision critique). Everything the model sees in them is data, like the site text. */
+  images?: string[];
+  /** Appended to the system prompt (the critique loop adds its rubric here). */
+  extraSystem?: string;
+  /** Send the whole site JSON, not just the sections the instruction seems to touch. */
+  fullContext?: boolean;
 };
 
 const REASONING_PREFIXES = ["o1", "o3", "o4", "gpt-5", "gpt-6"];
@@ -99,10 +105,16 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
     client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 1 });
   }
 
-  const ctx = buildContext(input.spec, input.instruction, selected);
+  const ctx = buildContext(input.spec, input.instruction, selected, input.fullContext ? { forceFull: true } : undefined);
+  const userText = buildUserMessage(ctx, input.instruction, selected, input.recent, input.viewingPageSlug ?? null);
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: buildUserMessage(ctx, input.instruction, selected, input.recent, input.viewingPageSlug ?? null) },
+    { role: "system", content: input.extraSystem ? `${SYSTEM_PROMPT}\n\n${input.extraSystem}` : SYSTEM_PROMPT },
+    {
+      role: "user",
+      content: input.images?.length
+        ? [{ type: "text", text: userText }, ...input.images.map((url) => ({ type: "image_url" as const, image_url: { url, detail: "high" as const } }))]
+        : userText,
+    },
   ];
 
   const call = async (): Promise<string> => {

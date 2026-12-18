@@ -1,0 +1,187 @@
+{
+ "case": "real.lex-and-partners.run1",
+ "set": "real",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Adjusted the primary palette colour to improve contrast for the 'Make a start' eyebrow in the home-book section.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#0b1a33"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10038,
+    "outputTokens": 46,
+    "ms": 8757,
+    "calls": 1,
+    "usd": 0.020444,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 7019
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Adjusted the primary palette colour to improve contrast for the 'Make a start' eyebrow in the home-book section.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#071227"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10040,
+    "outputTokens": 43,
+    "ms": 11765,
+    "calls": 1,
+    "usd": 0.020424,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 6046
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-book",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-about",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-about",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.040868,
+ "llmMs": 20522,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 3,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.83,
+  "meanAfter": 3.83,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 102,
+  "ms": 6397,
+  "model": "gpt-5.5"
+ }
+}

@@ -1,0 +1,225 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.image-huge-original",
+ "set": "seeded",
+ "defect": "image-huge-original",
+ "expect": [
+  "QA_IMG_HUGE"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Cleared the oversized hero image and darkened the muted text colour to improve the reported contrast issues.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "image": null
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#60473d"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11396,
+    "outputTokens": 275,
+    "ms": 8539,
+    "calls": 1,
+    "usd": 0.0012771000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8031
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Darkened the primary and muted palette colours to address the reported text contrast warnings.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#a62d1a",
+      "muted": "#51382f"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11321,
+    "outputTokens": 220,
+    "ms": 4771,
+    "calls": 1,
+    "usd": 0.0012421,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8736
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_IMG_HUGE",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_PERF_TRANSFER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0025192,
+ "llmMs": 13310,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 2,
+   "copy": 5,
+   "brand_fit": 3,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "meanBefore": 3.67,
+  "meanAfter": 4.83,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 236,
+  "ms": 7290,
+  "model": "gpt-5.5"
+ }
+}

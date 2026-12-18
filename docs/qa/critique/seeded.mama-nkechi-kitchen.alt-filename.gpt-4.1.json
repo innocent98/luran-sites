@@ -1,0 +1,238 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.alt-filename",
+ "set": "seeded",
+ "defect": "alt-filename",
+ "expect": [
+  "QA_IMG_ALT_WEAK"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Improved hero image alt text and updated story stat label for accessibility.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "image": {
+       "src": "/assets/mama-nkechi-kitchen/hero.svg",
+       "alt": "Illustration of a plate of jollof rice, chicken, and plantain on a checkered tablecloth"
+      }
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "story",
+     "props": {
+      "stats": [
+       {
+        "value": "14 yrs",
+        "label": "years of daily cooking"
+       },
+       {
+        "value": "9",
+        "label": "people in the kitchen"
+       },
+       {
+        "value": "500",
+        "label": "plates, our biggest tray"
+       }
+      ]
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 22650,
+    "outputTokens": 295,
+    "ms": 13134,
+    "calls": 2,
+    "usd": 0.04766,
+    "model": "gpt-4.1",
+    "repaired": true
+   },
+   "renderMs": 11089
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Adjusted the text and muted palette colours to improve contrast for footer, cta, and story sections as per accessibility findings.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#4d372e"
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#1d120c"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10983,
+    "outputTokens": 65,
+    "ms": 20111,
+    "calls": 1,
+    "usd": 0.022486,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 8908
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_ALT_WEAK",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.070146,
+ "llmMs": 33245,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 5,
+   "spacing": 5,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 5,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "meanBefore": 5,
+  "meanAfter": 5,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 101,
+  "ms": 5684,
+  "model": "gpt-5.5"
+ }
+}

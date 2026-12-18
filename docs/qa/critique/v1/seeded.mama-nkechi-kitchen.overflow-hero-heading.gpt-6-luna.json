@@ -1,0 +1,217 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.overflow-hero-heading",
+ "set": "seeded",
+ "defect": "overflow-hero-heading",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Shortened the overflowing hero heading and darkened the primary and muted palette colours to address the reported contrast issues.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "heading": "Fresh, home-cooked Nigerian favourites"
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#aa2e1b",
+      "muted": "#594136"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11404,
+    "outputTokens": 288,
+    "ms": 7300,
+    "calls": 1,
+    "usd": 0.0012844,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8267
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Darkened the muted text colour to improve contrast for the reported text.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#453126"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11291,
+    "outputTokens": 169,
+    "ms": 6716,
+    "calls": 1,
+    "usd": 0.0012136000000000002,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8433
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0024980000000000002,
+ "llmMs": 14016,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 2,
+   "spacing": 3,
+   "imagery": 5,
+   "copy": 2,
+   "brand_fit": 3,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 5
+  },
+  "meanBefore": 3.17,
+  "meanAfter": 4.83,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 288,
+  "ms": 13893,
+  "model": "gpt-5.5"
+ }
+}

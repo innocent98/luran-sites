@@ -1,0 +1,185 @@
+{
+ "case": "seeded.adebayo-fashion.contrast-body-text",
+ "set": "seeded",
+ "defect": "contrast-body-text",
+ "expect": [
+  "QA_CONTRAST_LOW"
+ ],
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the book banner to the default tone and darkened the site text colour to #5d6068 to address its reported contrast issue.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "book",
+     "props": {
+      "tone": "default"
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "text": "#5d6068"
+     }
+    }
+   ],
+   "applied": false,
+   "reverted": true,
+   "newErrors": [
+    {
+     "code": "QA_CONTRAST_LOW",
+     "severity": "error",
+     "sectionId": "kind-words",
+     "message": "Text is hard to read (contrast 2.57:1): \"Lagos Island\"."
+    }
+   ],
+   "usage": {
+    "inputTokens": 11433,
+    "outputTokens": 537,
+    "ms": 10049,
+    "calls": 1,
+    "usd": 0.0014118,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 8836
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0014118,
+ "llmMs": 10049,
+ "regressionsIntroduced": 1,
+ "judge": null
+}

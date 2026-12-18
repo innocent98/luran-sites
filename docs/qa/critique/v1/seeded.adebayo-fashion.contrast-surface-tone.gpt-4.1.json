@@ -1,0 +1,223 @@
+{
+ "case": "seeded.adebayo-fashion.contrast-surface-tone",
+ "set": "seeded",
+ "defect": "contrast-surface-tone",
+ "expect": [
+  "QA_CONTRAST_LOW",
+  "QA_CONTRAST_AA"
+ ],
+ "sectionId": "new-in",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Increased text contrast by darkening the surface colour for better readability in the contact section.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "surface": "#23242a"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11024,
+    "outputTokens": 40,
+    "ms": 6274,
+    "calls": 1,
+    "usd": 0.022368,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 11506
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Increased the contrast of text in the contact section by darkening the surface palette colour.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "surface": "#18191d"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11022,
+    "outputTokens": 40,
+    "ms": 5295,
+    "calls": 1,
+    "usd": 0.022364,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 7882
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "book",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "new-in",
+   "viewports": [
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.044731999999999994,
+ "llmMs": 11569,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.17,
+  "meanAfter": 4.33,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 313,
+  "ms": 8575,
+  "model": "gpt-5.5"
+ }
+}

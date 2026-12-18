@@ -1,0 +1,85 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.image-broken",
+ "set": "seeded",
+ "defect": "image-broken",
+ "expect": [
+  "QA_IMG_BROKEN"
+ ],
+ "sectionId": "hero",
+ "model": "claude-sonnet-5-5",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Replaced the broken hero image with the existing party jollof picture already used on the site and gave it a matching description.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "image": {
+       "src": "/assets/mama-nkechi-kitchen/jollof.svg",
+       "alt": "Plate of party jollof with chicken and plantain"
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 15668,
+    "outputTokens": 448,
+    "ms": 4699,
+    "calls": 1,
+    "usd": 0.035816,
+    "model": "claude-sonnet-5-5",
+    "repaired": false
+   },
+   "renderMs": 7837
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_IMG_BROKEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.035816,
+ "llmMs": 4699,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 1,
+   "copy": 5,
+   "brand_fit": 3,
+   "mobile": 3
+  },
+  "after": {
+   "hierarchy": 5,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 3.17,
+  "meanAfter": 4.67,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 184,
+  "ms": 6275,
+  "model": "gpt-5.5"
+ }
+}

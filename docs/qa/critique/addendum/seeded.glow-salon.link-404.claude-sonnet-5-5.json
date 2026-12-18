@@ -1,0 +1,88 @@
+{
+ "case": "seeded.glow-salon.link-404",
+ "set": "seeded",
+ "defect": "link-404",
+ "expect": [
+  "QA_LINK_BROKEN"
+ ],
+ "sectionId": "hero",
+ "model": "claude-sonnet-5-5",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the hero's primary button, which pointed to a missing page, so it now opens WhatsApp with the same booking message as the header button.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "primaryCta": {
+       "label": "Book on WhatsApp",
+       "action": {
+        "kind": "whatsapp",
+        "message": "Hi Glow, I would like to book an appointment."
+       }
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 14990,
+    "outputTokens": 139,
+    "ms": 3031,
+    "calls": 1,
+    "usd": 0.03137,
+    "model": "claude-sonnet-5-5",
+    "repaired": false
+   },
+   "renderMs": 6827
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_LINK_BROKEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.03137,
+ "llmMs": 3031,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.33,
+  "meanAfter": 4.33,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 278,
+  "ms": 8049,
+  "model": "gpt-5.5"
+ }
+}

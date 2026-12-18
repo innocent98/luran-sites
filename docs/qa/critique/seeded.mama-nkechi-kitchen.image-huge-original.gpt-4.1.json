@@ -1,0 +1,266 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.image-huge-original",
+ "set": "seeded",
+ "defect": "image-huge-original",
+ "expect": [
+  "QA_IMG_HUGE"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Set a darker accent colour for better contrast on secondary buttons and stat labels.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "accent": "#155a36"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 22166,
+    "outputTokens": 104,
+    "ms": 12836,
+    "calls": 2,
+    "usd": 0.045164,
+    "model": "gpt-4.1",
+    "repaired": true
+   },
+   "renderMs": 9389
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Set a darker accent colour for better contrast, and updated the story section's stats label colour for accessibility.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "accent": "#114326"
+     }
+    },
+    {
+     "op": "update_section",
+     "sectionId": "story",
+     "props": {
+      "stats": [
+       {
+        "value": "14 yrs",
+        "label": "of daily cooking"
+       },
+       {
+        "value": "9",
+        "label": "people in the kitchen"
+       },
+       {
+        "value": "500",
+        "label": "plates, our biggest tray"
+       }
+      ]
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11009,
+    "outputTokens": 94,
+    "ms": 5100,
+    "calls": 1,
+    "usd": 0.02277,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 9290
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_IMG_HUGE",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_PERF_TRANSFER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_IMG_HUGE",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_PERF_TRANSFER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.067934,
+ "llmMs": 17936,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.33,
+  "meanAfter": 4.33,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 102,
+  "ms": 7013,
+  "model": "gpt-5.5"
+ }
+}

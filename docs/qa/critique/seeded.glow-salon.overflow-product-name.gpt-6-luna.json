@@ -1,0 +1,204 @@
+{
+ "case": "seeded.glow-salon.overflow-product-name",
+ "set": "seeded",
+ "defect": "overflow-product-name",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN",
+  "QA_TEXT_CLIPPED"
+ ],
+ "sectionId": "popular",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "I shortened the first popular service name and the gel manicure description to address the reported mobile text overflow and clipping.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "popular",
+     "props": {
+      "groups": [
+       {
+        "title": "Popular this month",
+        "items": [
+         {
+          "name": "Premium Aso Oke Agbada Set",
+          "description": "Hair included. Mid-back length, a wash and blow-dry first.",
+          "price": {
+           "amount": 65000,
+           "currency": "NGN"
+          },
+          "detail": "5 hrs"
+         },
+         {
+          "name": "Silk press and trim",
+          "description": "Deep cleanse, heat-protected press, a light trim.",
+          "price": {
+           "amount": 25000,
+           "currency": "NGN"
+          },
+          "detail": "2.5 hrs"
+         },
+         {
+          "name": "Gel manicure with art",
+          "description": "Builder gel, shape, cuticle care, two accent nails.",
+          "price": {
+           "amount": 18000,
+           "currency": "NGN"
+          },
+          "detail": "1.5 hrs"
+         },
+         {
+          "name": "Classic lash set",
+          "description": "One lash per natural lash. Patch test included.",
+          "price": {
+           "amount": 20000,
+           "currency": "NGN"
+          },
+          "detail": "2 hrs"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 10950,
+    "outputTokens": 432,
+    "ms": 6726,
+    "calls": 1,
+    "usd": 0.001311,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 6942
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "popular",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "popular",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_A11Y_SCROLLABLE_REGION_FOCUSABLE",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.001311,
+ "llmMs": 6726,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 4,
+   "copy": 3,
+   "brand_fit": 4,
+   "mobile": 2
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 3.33,
+  "meanAfter": 4.33,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 308,
+  "ms": 11044,
+  "model": "gpt-5.5"
+ }
+}

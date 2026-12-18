@@ -1,0 +1,83 @@
+{
+ "case": "seeded.adebayo-fashion.overflow-hero-heading",
+ "set": "seeded",
+ "defect": "overflow-hero-heading",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN"
+ ],
+ "sectionId": "hero",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Shortened the hero heading to “Agbadas, senator suits and evening wear” to prevent it from running off-screen.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "heading": "Agbadas, senator suits and evening wear"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11771,
+    "outputTokens": 143,
+    "ms": 14299,
+    "calls": 1,
+    "usd": 0.0012486,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7277
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.0012486,
+ "llmMs": 14299,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 2,
+   "spacing": 3,
+   "imagery": 5,
+   "copy": 2,
+   "brand_fit": 3,
+   "mobile": 2
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 4,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 2.83,
+  "meanAfter": 4.33,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 274,
+  "ms": 8211,
+  "model": "gpt-5.5"
+ }
+}

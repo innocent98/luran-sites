@@ -1,0 +1,209 @@
+{
+ "case": "real.glow-salon.run2",
+ "set": "real",
+ "model": "gpt-4.1",
+ "tested": true,
+ "changed": false,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Set the site theme density to comfortable to reduce text clipping in the price list section.",
+   "ops": [
+    {
+     "op": "set_theme",
+     "theme": {
+      "density": "comfortable"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11157,
+    "outputTokens": 35,
+    "ms": 7312,
+    "calls": 1,
+    "usd": 0.022594,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 7718
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Increased overall site density to spacious to reduce price clipping in the service menu.",
+   "ops": [
+    {
+     "op": "set_theme",
+     "theme": {
+      "density": "spacious"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11156,
+    "outputTokens": 35,
+    "ms": 17905,
+    "calls": 1,
+    "usd": 0.022592,
+    "model": "gpt-4.1",
+    "repaired": false
+   },
+   "renderMs": 8391
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-booking",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "home-services",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-gallery",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_IMG_OVERSIZED",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-booking",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-contact",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "home-hero",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TEXT_CLIPPED",
+   "severity": "warning",
+   "sectionId": "home-services",
+   "viewports": [
+    360
+   ]
+  }
+ ],
+ "llmUsd": 0.045186000000000004,
+ "llmMs": 25217,
+ "regressionsIntroduced": 0,
+ "judge": null
+}

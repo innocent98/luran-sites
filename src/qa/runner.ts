@@ -1,0 +1,295 @@
+/**
+ * Drives Chromium over a rendered site and produces a QaReport. All judgement is in analyze.ts; this file only
+ * gathers: load each page at each viewport, scroll it, measure it, screenshot it, run axe, probe links.
+ */
+import { createHash } from "node:crypto";
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import type { Browser, Page } from "playwright-core";
+import { analyzePage, DEFAULT_BUDGET, type AxeViolation, type Budget, type ConsoleRecord } from "./analyze";
+import { launchBrowser } from "./browser";
+import { AXE_SKIP_RULES } from "./codes";
+import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
+import { probeAll } from "./link-probe";
+import { NetPolicy } from "./net-policy";
+import { isBlocked, mergeFindings, summarize } from "./report";
+import { decodePng, samplePixels } from "./sample";
+import type { Rgba } from "./color";
+import { DEFAULT_VIEWPORTS, type Finding, type NetworkRecord, type PageMetrics, type QaReport, type RawPage, type Viewport, type ViewportReport } from "./types";
+
+const require_ = createRequire(path.join(process.cwd(), "package.json"));
+
+export type QaOptions = {
+  /** Origin of the rendered site, e.g. `http://qa-abc.localhost:3110`. */
+  baseUrl: string;
+  id?: string;
+  viewports?: Viewport[];
+  /** Screenshots go here (`<viewport>-<page>.png`). Omit to skip saving. */
+  outDir?: string;
+  maxPages?: number;
+  /** Probe external links too (publish check). Off for generate-time QA: it is slow and flaky offline. */
+  checkExternalLinks?: boolean;
+  budget?: Partial<Budget>;
+  /** Reuse a browser (the server does); otherwise one is launched and closed. */
+  browser?: Browser;
+  /** Record/replay third-party images on disk so runs are deterministic and offline-safe. */
+  imageCacheDir?: string;
+  /** Runs on each new page before navigation (e.g. to mock a fixture host with page.route). Benchmark only. */
+  prepare?: (page: Page) => Promise<void>;
+  /** Seeded-defect hook: mutate the live DOM before measuring (benchmark only, never in production). */
+  mutateDom?: (page: Page) => Promise<void>;
+  /** Skip the pixel-sampling contrast pass (faster; DOM-only contrast). */
+  skipPixelContrast?: boolean;
+  skipAxe?: boolean;
+  /** Only these page paths (default: discover from the home page). */
+  pages?: string[];
+};
+
+const DEBUG = process.env.QA_DEBUG === "1";
+const tick = (label: string, t: number) => DEBUG && console.error(`  [qa] ${label} ${Date.now() - t}ms`);
+const slugOf = (p: string) => (p === "/" || p === "" ? "" : p.replace(/^\/|\/$/g, ""));
+const fileOf = (p: string) => slugOf(p).replace(/[^a-z0-9-]+/gi, "_") || "home";
+
+const INIT_SCRIPT = `(() => {
+  const q = (window.__qa = { cls: 0, lcp: null, fcp: null });
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) q.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver((l) => { const es = l.getEntries(); q.lcp = es[es.length - 1].startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') q.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
+})();`;
+
+async function installImageCache(page: Page, origin: string, dir: string, policy: NetPolicy) {
+  mkdirSync(dir, { recursive: true });
+  await page.route(
+    (u) => u.origin !== origin && !/^(data|blob):/.test(u.href),
+    async (route) => {
+      const req = route.request();
+      if (req.resourceType() !== "image" && req.resourceType() !== "font") return route.fallback();
+      if (!(await policy.allows(req.url()))) return route.abort("blockedbyclient"); // route.fetch() runs in Node, outside the context policy
+      const key = createHash("sha1").update(req.url()).digest("hex");
+      const meta = path.join(dir, key + ".json");
+      const body = path.join(dir, key + ".bin");
+      if (existsSync(meta) && existsSync(body)) {
+        const m = JSON.parse(readFileSync(meta, "utf8")) as { status: number; contentType: string };
+        return route.fulfill({ status: m.status, contentType: m.contentType, body: readFileSync(body) });
+      }
+      try {
+        const res = await route.fetch({ timeout: 15000 });
+        const buf = await res.body();
+        if (res.status() < 400) {
+          writeFileSync(body, buf);
+          writeFileSync(meta, JSON.stringify({ status: res.status(), contentType: res.headers()["content-type"] ?? "application/octet-stream", url: req.url() }));
+        }
+        return route.fulfill({ response: res, body: buf });
+      } catch {
+        return route.abort();
+      }
+    },
+  );
+}
+
+async function settle(page: Page, viewport: Viewport) {
+  await page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => undefined);
+  // scroll through so lazy images load and layout shifts surface, then return to the top
+  const h = await page.evaluate("document.documentElement.scrollHeight") as number;
+  for (let y = 0; y < h; y += Math.max(300, viewport.height - 100)) {
+    await page.evaluate(`window.scrollTo({ top: ${y}, behavior: "instant" })`);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForLoadState("networkidle", { timeout: 1500 }).catch(() => undefined);
+  await page.evaluate("document.fonts && document.fonts.ready").catch(() => undefined);
+  await page.evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
+  await page.waitForTimeout(250);
+}
+
+function xhrBytes(n: { transfer: number; body: number }) {
+  return n.transfer > 0 ? n.transfer : n.body;
+}
+
+export async function runQa(opts: QaOptions): Promise<QaReport> {
+  const started = Date.now();
+  const viewports = opts.viewports ?? DEFAULT_VIEWPORTS;
+  const budget: Budget = { ...DEFAULT_BUDGET, ...opts.budget };
+  const base = new URL(opts.baseUrl);
+  const policy = new NetPolicy([base.origin]);
+  const ownBrowser = !opts.browser;
+  const browser = opts.browser ?? (await launchBrowser());
+  const axeSource = readFileSync(require_.resolve("axe-core/axe.min.js"), "utf8");
+  const all: Finding[] = [];
+  const vpReports: ViewportReport[] = [];
+  const statusCache = new Map<string, number>();
+  let pagePaths: string[] = opts.pages ?? ["/"];
+  let discovered = !!opts.pages;
+  if (opts.outDir) mkdirSync(opts.outDir, { recursive: true });
+
+  try {
+    for (const vp of viewports) {
+      const ctx = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: 1,
+        isMobile: vp.width <= 480,
+        hasTouch: vp.width <= 480,
+        reducedMotion: "reduce",
+        ignoreHTTPSErrors: true,
+      });
+      // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Redirect hops are routed too.
+      await ctx.route("**/*", async (route) => ((await policy.allows(route.request().url())) ? route.fallback() : route.abort("blockedbyclient")));
+      const vpReport: ViewportReport = { viewport: vp, pages: [] };
+      try {
+        for (let pi = 0; pi < pagePaths.length && pi < (opts.maxPages ?? 6); pi++) {
+          const pagePath = pagePaths[pi];
+          const slug = slugOf(pagePath);
+          const page = await ctx.newPage();
+          const records: { req: import("playwright-core").Request; res?: import("playwright-core").Response; status: number; type: string; failed?: string }[] = [];
+          const consoleRecords: ConsoleRecord[] = [];
+          page.on("console", (m) => m.type() === "error" && consoleRecords.push({ kind: "console", text: m.text() }));
+          page.on("pageerror", (e) => consoleRecords.push({ kind: "pageerror", text: e.message }));
+          page.on("response", (r) => records.push({ req: r.request(), res: r, status: r.status(), type: r.request().resourceType() }));
+          page.on("requestfailed", (r) => records.push({ req: r, status: 0, type: r.resourceType(), failed: r.failure()?.errorText ?? "failed" }));
+          await page.addInitScript(INIT_SCRIPT);
+          // Playwright runs the LAST registered matching route first, so mocks (prepare) go after the image cache
+          if (opts.imageCacheDir) await installImageCache(page, base.origin, opts.imageCacheDir, policy);
+          if (opts.prepare) await opts.prepare(page);
+
+          const t0 = Date.now();
+          let navStatus = 0;
+          try {
+            const res = await page.goto(new URL(pagePath, base).href, { waitUntil: "load", timeout: 30000 });
+            navStatus = res?.status() ?? 0;
+          } catch (e) {
+            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${(e as Error).message.slice(0, 120)}`, viewports: [vp.width], page: slug });
+            await page.close();
+            continue;
+          }
+          if (navStatus >= 400 || navStatus === 0) {
+            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" returned ${navStatus}.`, viewports: [vp.width], page: slug, detail: { status: navStatus } });
+            await page.close();
+            continue;
+          }
+          tick("goto", t0);
+          await settle(page, vp);
+          tick("settle", t0);
+          const loadMs = Date.now() - t0;
+          if (opts.mutateDom) await opts.mutateDom(page);
+
+          const raw = (await page.evaluate(COLLECT_SCRIPT)) as RawPage;
+          raw.pageSlug = slug;
+          tick("collect", t0);
+
+          // network sizes (after settle so every response has finished)
+          const net: NetworkRecord[] = [];
+          for (const r of records) {
+            let body = 0;
+            let transfer = 0;
+            try {
+              const s = await r.req.sizes();
+              body = s.responseBodySize;
+              transfer = s.responseBodySize + s.responseHeadersSize;
+            } catch {
+              /* request never completed */
+            }
+            // mocked/cached responses report no wire size; fall back to the body we actually received
+            if (body === 0 && r.res && r.status === 200 && r.type === "image") body = (await r.res.body().catch(() => Buffer.alloc(0))).length;
+            net.push({ url: r.req.url(), status: r.status, type: r.type, bytes: xhrBytes({ transfer, body }), failed: r.failed });
+          }
+
+          // contrast: pixels behind the text
+          let samples: Map<number, Rgba[]> | undefined;
+          if (!opts.skipPixelContrast && raw.texts.length) {
+            const style = await page.addStyleTag({ content: HIDE_TEXT_CSS });
+            const buf = await page.screenshot({ fullPage: true, type: "png" });
+            await style.evaluate((el) => (el as unknown as { remove(): void }).remove());
+            const bmp = decodePng(buf);
+            samples = new Map();
+            raw.texts.forEach((t, i) => {
+              if (t.fixed && t.rect.y + t.rect.h > vp.height) return; // fixed bottom UI: page coordinates are not valid
+              // the edge gutter (if any) is reported by QA_EDGE_GUTTER; do not also blame the text that touches it
+              const l = Math.max(t.rect.x, raw.body?.left ?? 0);
+              const r = Math.min(t.rect.x + t.rect.w, raw.body?.right ?? vp.width);
+              if (r - l < 2) return;
+              const px = samplePixels(bmp, { ...t.rect, x: l, w: r - l });
+              if (px.length) samples!.set(i, px);
+            });
+          }
+          // DOM colour fallback for browsers/pages where sampling is skipped
+          for (const t of raw.texts) if (!t.bg) t.bg = null;
+
+          tick("contrast", t0);
+          let axe: AxeViolation[] = [];
+          if (!opts.skipAxe) {
+            await page.evaluate(axeSource);
+            axe = (await page.evaluate(`axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice'] }, rules: { ${AXE_SKIP_RULES.map((r) => `'${r}': { enabled: false }`).join(", ")} }, resultTypes: ['violations'] }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, helpUrl: v.helpUrl, tags: v.tags, nodes: v.nodes.map(n => ({ target: n.target })) })))`)) as AxeViolation[];
+          }
+
+          tick("axe", t0);
+          const q = (await page.evaluate("window.__qa")) as { cls: number; lcp: number | null; fcp: number | null };
+          const total = net.reduce((s, n) => s + n.bytes, 0);
+          const metrics: PageMetrics = {
+            cls: Math.round(q.cls * 1000) / 1000,
+            lcpMs: q.lcp,
+            fcpMs: q.fcp,
+            requests: net.length,
+            transferBytes: total,
+            imageBytes: net.filter((n) => n.type === "image").reduce((s, n) => s + n.bytes, 0),
+            jsBytes: net.filter((n) => n.type === "script").reduce((s, n) => s + n.bytes, 0),
+            domNodes: raw.nodeCount,
+            loadMs,
+          };
+
+          // link status: internal always, external on request
+          const toProbe = [...new Set(raw.links.filter((l) => /^https?:/i.test(l.href) && (l.internal || opts.checkExternalLinks)).map((l) => l.href.split("#")[0]))].filter((u) => !statusCache.has(u));
+          const internal = toProbe.filter((u) => new URL(u).origin === base.origin);
+          const external = toProbe.filter((u) => new URL(u).origin !== base.origin);
+          for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin })) statusCache.set(u, s);
+          for (const [u, s] of await probeAll(external, { external: true, trustedOrigin: base.origin })) statusCache.set(u, s);
+
+          tick("links", t0);
+          const findings = analyzePage({ raw, net, console: consoleRecords, metrics, axe, samples, linkStatuses: statusCache, budget });
+          all.push(...findings);
+
+          let shot: string | undefined;
+          if (opts.outDir) {
+            shot = path.join(opts.outDir, `${vp.width}-${fileOf(pagePath)}.png`);
+            await page.screenshot({ path: shot, fullPage: true });
+          }
+          tick("shot", t0);
+          vpReport.pages.push({ slug, screenshot: shot, metrics, findingCount: findings.length, sections: raw.sections, pageHeight: raw.docScrollHeight });
+
+          if (!discovered && pi === 0) {
+            const found = [...new Set(raw.links.filter((l) => l.internal).map((l) => { try { return new URL(l.href).pathname; } catch { return ""; } }))].filter((p) => p && p !== "/" && !/\.[a-z0-9]{2,5}$/i.test(p) && !p.startsWith("/_next") && !p.startsWith("/api"));
+            pagePaths = ["/", ...found].slice(0, opts.maxPages ?? 6);
+            discovered = true;
+          }
+          await page.close();
+        }
+      } finally {
+        await ctx.close();
+      }
+      vpReports.push(vpReport);
+    }
+  } finally {
+    if (ownBrowser) await browser.close();
+  }
+
+  const findings = mergeFindings(all);
+  const version = JSON.parse(readFileSync(require_.resolve("playwright-core/package.json"), "utf8")).version;
+  return {
+    id: opts.id ?? `qa-${Date.now().toString(36)}`,
+    target: opts.baseUrl,
+    startedAt: new Date(started).toISOString(),
+    durationMs: Date.now() - started,
+    viewports: vpReports,
+    findings,
+    summary: summarize(findings),
+    blocked: isBlocked(findings),
+    notVerified: [
+      "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+      "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+      ...(opts.checkExternalLinks ? [] : ["External links were not probed (only internal links and anchors)."]),
+      "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+      "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter.",
+    ],
+    tools: { playwright: String(version), axe: JSON.parse(readFileSync(require_.resolve("axe-core/package.json"), "utf8")).version, browser: "chromium" },
+  };
+}
+

@@ -1,0 +1,104 @@
+{
+ "at": "2026-12-18T17:40:10.429Z",
+ "results": [
+  {
+   "model": "gpt-4o-mini",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 2860,
+   "outTokens": 5,
+   "ms": 3922
+  },
+  {
+   "model": "gpt-4o",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 112,
+   "outTokens": 5,
+   "ms": 1172
+  },
+  {
+   "model": "gpt-4.1-mini",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 41,
+   "outTokens": 5,
+   "ms": 1687
+  },
+  {
+   "model": "gpt-4.1",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 112,
+   "outTokens": 5,
+   "ms": 1456
+  },
+  {
+   "model": "gpt-5.4-nano",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 39,
+   "ms": 1665
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 50,
+   "ms": 1752
+  },
+  {
+   "model": "gpt-5.5",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 58,
+   "ms": 1952
+  },
+  {
+   "model": "gpt-6-luna",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 72,
+   "ms": 1753
+  },
+  {
+   "model": "gpt-6.1-terra",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 39,
+   "ms": 2559
+  },
+  {
+   "model": "gpt-6.2-sol",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 11,
+   "ms": 1717
+  },
+  {
+   "model": "gpt-6.3-astra",
+   "accepted": true,
+   "correct": true,
+   "answer": "{\"left\":\"blue\"}",
+   "inTokens": 36,
+   "outTokens": 11,
+   "ms": 2007
+  }
+ ]
+}

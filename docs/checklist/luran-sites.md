@@ -51,3 +51,21 @@ Report: `docs/spike/c-report.md`. SOP: `docs/sop/edit-loop.md`. FE guide: `docs/
 - [ ] Prompt caching measured; streaming / optimistic UI for p95 latency
 - [ ] Image replacement (needs asset pipeline); server-side persisted edit history
 - [ ] Re-run the eval on generated (stream B) sites and on a real tenant catalogue (with consent)
+
+## Module: QA loop (stream QA): built, measured, packaged; backend wiring open
+SOP: `docs/sop/qa-loop.md`. Reports: `docs/qa/seeded-defect-report.md`, `docs/qa/critique-report.md`, `docs/qa/resource-report.md`. FE/backend guide: `docs/fe-integration-guide-qa-api.md`. Draft PR: `innocent98/luran-sites#3`.
+
+- [x] Q1 deterministic checks at 360/768/1280: overflow, clipped/overlapping text, contrast (pixel-sampled), tap targets, alt text, broken images/links, console errors, CLS, axe, perf budget; stable codes, severity, screenshots, unit tests
+- [x] SSRF egress policy for browser and prober; token, host allow-list, port pinning
+- [x] Q2 seeded-defect benchmark: 22 defects of 8 types on 7 sites; 123/123 detected, 75/75 blocked, 0 clean errors (author-written, read caveats)
+- [x] Q3 critique loop: tiling, rubric, judge, provider interface, 2 rounds, revert guard, every round recorded; 2 OpenAI models compared (see report)
+- [x] Q4 publish smoke module (tested) and resource measurement on the host and in Docker (1536m / 2 CPU)
+- [x] Queue limit (429) and browser recycling in the worker
+- [x] Docker measurement at `--memory=1536m --cpus=2` (`docs/qa/resource-report.md`)
+- [x] Claude in the critique comparison: `claude-sonnet-5-5` on a 5-case subset, about $0.52 total (`docs/qa/critique-report.md`, `docs/qa/spend.md`)
+- [x] Container image: `deploy/qa/Dockerfile` (Playwright base, non-root, read-only fs, caps dropped, 2 GB / 2 CPU, health check, token mandatory off-loopback), contract in `docs/qa/service.md`; tested on Docker Desktop
+- [ ] Network-level egress deny for the production worker (sketch in `docs/qa/service.md`, untested); worker run on a Linux production host and a real tenant domain
+- [ ] Detection and critique re-measured on the 20 benchmark briefs; human raters on a sample
+- [ ] Contrast over photos/gradients (currently `QA_CONTRAST_UNVERIFIABLE`, never blocks)
+- [ ] Smoke `widget_config` and `form_submit` against the live backend
+- [ ] Arq job in the Python backend that calls `POST /qa` and gates publish on `blocked`

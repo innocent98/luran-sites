@@ -7,6 +7,8 @@ export const PRICES: Record<string, { in: number; out: number; estimate: boolean
   "gpt-6-luna": { in: 0.1, out: 0.5, estimate: false },
   "gpt-4.1-mini": { in: 0.4, out: 1.6, estimate: true },
   "gpt-4.1": { in: 2.0, out: 8.0, estimate: true },
+  // Anthropic list price from platform.claude.com/docs/en/about-claude/pricing (2026-12-18), not an estimate
+  "claude-sonnet-5-5": { in: 2.0, out: 10.0, estimate: false },
   "gpt-5.4-mini": { in: 0.25, out: 2.0, estimate: true },
 };
 

@@ -1,0 +1,267 @@
+{
+ "case": "seeded.mama-nkechi-kitchen.overflow-product-name",
+ "set": "seeded",
+ "defect": "overflow-product-name",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN",
+  "QA_TEXT_CLIPPED"
+ ],
+ "sectionId": "favourites",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "I shortened the jollof item name, darkened the muted text colour, and darkened the primary colour to address the reported contrast issues.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "favourites",
+     "props": {
+      "items": [
+       {
+        "id": "jollof",
+        "name": "Jollof with chicken",
+        "description": "Smoky long-grain jollof, fried plantain and a quarter chicken.",
+        "price": {
+         "amount": 4500,
+         "currency": "NGN"
+        },
+        "image": {
+         "src": "/assets/mama-nkechi-kitchen/jollof.svg",
+         "alt": "Plate of party jollof with chicken and plantain"
+        },
+        "badge": "Bestseller"
+       },
+       {
+        "id": "egusi",
+        "name": "Egusi with pounded yam",
+        "description": "Thick egusi with ponmo and stockfish, one fresh wrap of pounded yam.",
+        "price": {
+         "amount": 5000,
+         "currency": "NGN"
+        },
+        "image": {
+         "src": "/assets/mama-nkechi-kitchen/egusi.svg",
+         "alt": "Bowl of egusi soup with pounded yam"
+        }
+       },
+       {
+        "id": "suya",
+        "name": "Beef suya, 10 sticks",
+        "description": "Yaji-dusted and grilled over charcoal, with onions and tomato.",
+        "price": {
+         "amount": 6000,
+         "currency": "NGN"
+        },
+        "image": {
+         "src": "/assets/mama-nkechi-kitchen/suya.svg",
+         "alt": "Tray of beef suya with onions"
+        },
+        "badge": "Hot today"
+       }
+      ]
+     }
+    },
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#a52f1b",
+      "muted": "#5a4037"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11484,
+    "outputTokens": 527,
+    "ms": 8229,
+    "calls": 1,
+    "usd": 0.0014119,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 10346
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "I darkened the muted text colour to improve contrast for the reported labels.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#50372f"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11312,
+    "outputTokens": 147,
+    "ms": 5470,
+    "calls": 1,
+    "usd": 0.0012047,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 10444
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "favourites",
+   "viewports": [
+    360
+   ]
+  },
+  {
+   "code": "QA_TEXT_OVERLAP",
+   "severity": "error",
+   "sectionId": "favourites",
+   "viewports": [
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "cta",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "after": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "story",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_EDGE_GUTTER",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "viewports": [
+    360,
+    768
+   ]
+  },
+  {
+   "code": "QA_TAP_TARGET_SMALL",
+   "severity": "warning",
+   "sectionId": "contact",
+   "viewports": [
+    360,
+    768
+   ]
+  }
+ ],
+ "llmUsd": 0.0026166,
+ "llmMs": 13699,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 2,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 4,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4,
+  "meanAfter": 4.33,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 101,
+  "ms": 7097,
+  "model": "gpt-5.5"
+ }
+}
