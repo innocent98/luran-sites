@@ -1,0 +1,349 @@
+{
+  "version": 1,
+  "slug": "eval-retail",
+  "meta": {
+    "name": "Zuri Threads",
+    "tagline": "Everyday Ankara, made in Lagos",
+    "description": "Ankara dresses and accessories",
+    "locale": "en",
+    "currency": "NGN"
+  },
+  "theme": {
+    "style": "bloom",
+    "fonts": "friendly-rounded",
+    "palette": {
+      "primary": "#b4452a",
+      "accent": "#e8a33d",
+      "background": "#fff8f0",
+      "surface": "#f6e9da",
+      "text": "#2b1d16",
+      "muted": "#7a6558"
+    },
+    "radius": "lg",
+    "density": "comfortable",
+    "buttons": "pill",
+    "motion": "subtle"
+  },
+  "nav": [
+    {
+      "label": "Home",
+      "pageSlug": ""
+    },
+    {
+      "label": "Lookbook",
+      "pageSlug": "lookbook"
+    }
+  ],
+  "headerCta": {
+    "label": "Order on WhatsApp",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hi Zuri Threads, I'd like to order"
+    }
+  },
+  "contact": {
+    "whatsapp": "2348012345678",
+    "phone": "+234 801 234 5678",
+    "email": "hello@zurithreads.example",
+    "address": "12 Admiralty Way, Lekki, Lagos",
+    "hours": [
+      {
+        "days": "Mon-Sat",
+        "hours": "9am-6pm"
+      }
+    ],
+    "social": []
+  },
+  "chat": {
+    "enabled": true,
+    "greeting": "Hi! Ask us about sizes, fabrics or delivery."
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Made with love in Lagos",
+    "showPoweredBy": true
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": "Home",
+      "sections": [
+        {
+          "id": "hero",
+          "type": "hero",
+          "variant": "split",
+          "tone": "default",
+          "eyebrow": "New season",
+          "heading": "Ankara that turns heads, cut for everyday life",
+          "subheading": "Dresses, tops and accessories sewn in our Lekki studio. Order on WhatsApp in two minutes.",
+          "primaryCta": {
+            "label": "Shop the collection",
+            "action": {
+              "kind": "anchor",
+              "sectionId": "shop"
+            }
+          },
+          "secondaryCta": {
+            "label": "Chat with us",
+            "action": {
+              "kind": "chat",
+              "prompt": "What sizes do you have?"
+            }
+          },
+          "image": {
+            "src": "https://images.example.com/hero.jpg",
+            "alt": "Woman in an Ankara dress"
+          },
+          "badges": [
+            "Free delivery in Lagos",
+            "Made to measure"
+          ]
+        },
+        {
+          "id": "perks",
+          "type": "feature_list",
+          "variant": "icons",
+          "tone": "surface",
+          "heading": "Why Zuri",
+          "items": [
+            {
+              "icon": "truck",
+              "title": "Free delivery in Lagos",
+              "body": "Orders within Lagos arrive free of charge."
+            },
+            {
+              "icon": "scissors",
+              "title": "Made to measure",
+              "body": "Tell us your size and we sew to fit."
+            },
+            {
+              "icon": "heart",
+              "title": "Locally made",
+              "body": "Sewn by our team in Lekki."
+            }
+          ]
+        },
+        {
+          "id": "shop",
+          "type": "product_grid",
+          "variant": "cards",
+          "tone": "default",
+          "heading": "Bestsellers",
+          "subheading": "Our most-loved pieces",
+          "columns": 3,
+          "items": [
+            {
+              "id": "midi",
+              "name": "Adaeze Midi Dress",
+              "description": "Flowing midi in bold Ankara print.",
+              "price": {
+                "amount": 38000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://images.example.com/p1.jpg",
+                "alt": "Ankara midi dress"
+              },
+              "badge": "Bestseller"
+            },
+            {
+              "id": "wrap",
+              "name": "Zuri Wrap Top",
+              "description": "Soft cotton wrap top.",
+              "price": {
+                "amount": 22000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://images.example.com/p2.jpg",
+                "alt": "Wrap top"
+              }
+            },
+            {
+              "id": "tote",
+              "name": "Lekki Tote Bag",
+              "description": "Roomy tote with leather straps.",
+              "price": {
+                "amount": 15000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://images.example.com/p3.jpg",
+                "alt": "Tote bag"
+              }
+            },
+            {
+              "id": "headwrap",
+              "name": "Gele Headwrap",
+              "description": "Pre-tied headwrap.",
+              "price": {
+                "amount": 9000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://images.example.com/p4.jpg",
+                "alt": "Headwrap"
+              }
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "story",
+          "type": "about",
+          "variant": "split",
+          "tone": "default",
+          "heading": "Our story",
+          "paragraphs": [
+            "Zuri Threads started in a small Lekki studio with one sewing machine and a love for Ankara.",
+            "Every piece is cut and sewn by our own team, so you always know who made your clothes."
+          ],
+          "image": {
+            "src": "https://images.example.com/about.jpg",
+            "alt": "Tailor at work"
+          },
+          "stats": [
+            {
+              "value": "500+",
+              "label": "Orders delivered"
+            },
+            {
+              "value": "4.9",
+              "label": "Average rating"
+            }
+          ]
+        },
+        {
+          "id": "gallery",
+          "type": "gallery",
+          "variant": "masonry",
+          "tone": "default",
+          "heading": "In the wild",
+          "images": [
+            {
+              "src": "https://images.example.com/g1.jpg",
+              "alt": "Customer in Ankara"
+            },
+            {
+              "src": "https://images.example.com/g2.jpg",
+              "alt": "Street style"
+            },
+            {
+              "src": "https://images.example.com/g3.jpg",
+              "alt": "Studio shot"
+            },
+            {
+              "src": "https://images.example.com/g4.jpg",
+              "alt": "Detail of print"
+            }
+          ]
+        },
+        {
+          "id": "reviews",
+          "type": "testimonials",
+          "variant": "cards",
+          "tone": "surface",
+          "heading": "Loved by customers",
+          "items": [
+            {
+              "quote": "The fit is perfect and the print is gorgeous.",
+              "author": "Amaka O.",
+              "role": "Lagos",
+              "rating": 5
+            },
+            {
+              "quote": "Delivered the next day, well packaged.",
+              "author": "Tolu A.",
+              "rating": 5
+            }
+          ]
+        },
+        {
+          "id": "faq",
+          "type": "faq",
+          "variant": "accordion",
+          "tone": "default",
+          "heading": "Questions",
+          "items": [
+            {
+              "q": "How do I order?",
+              "a": "Tap Order on any item and we continue on WhatsApp."
+            },
+            {
+              "q": "Can you sew to my size?",
+              "a": "Yes. Send your measurements on WhatsApp."
+            }
+          ]
+        },
+        {
+          "id": "order-cta",
+          "type": "cta_banner",
+          "variant": "centered",
+          "tone": "primary",
+          "heading": "Ready to find your next favourite outfit?",
+          "body": "Message us and we will help you pick.",
+          "cta": {
+            "label": "Chat on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi, I need help choosing"
+            }
+          }
+        },
+        {
+          "id": "contact",
+          "type": "contact",
+          "variant": "split",
+          "tone": "surface",
+          "heading": "Visit or message us",
+          "body": "We are in Lekki, Lagos.",
+          "showMap": false,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    },
+    {
+      "id": "lookbook",
+      "slug": "lookbook",
+      "title": "Lookbook",
+      "sections": [
+        {
+          "id": "lookbook-hero",
+          "type": "hero",
+          "variant": "centered",
+          "tone": "inverted",
+          "heading": "The Lookbook",
+          "subheading": "Pieces styled by our team.",
+          "badges": []
+        },
+        {
+          "id": "lookbook-gallery",
+          "type": "gallery",
+          "variant": "grid",
+          "tone": "default",
+          "heading": "Looks",
+          "images": [
+            {
+              "src": "https://images.example.com/l1.jpg",
+              "alt": "Look 1"
+            },
+            {
+              "src": "https://images.example.com/l2.jpg",
+              "alt": "Look 2"
+            },
+            {
+              "src": "https://images.example.com/l3.jpg",
+              "alt": "Look 3"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

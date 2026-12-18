@@ -21,6 +21,7 @@ export type ProposeResult =
   | { kind: "edit"; ok: true; summary: string; ops: EditOps["ops"]; spec: SiteSpec; usage: Usage }
   | { kind: "unsupported"; ok: false; reason: string; suggestion: string | null; usage: Usage }
   | { kind: "clarify"; ok: false; question: string; usage: Usage }
+  | { kind: "noop"; ok: false; message: string; usage: Usage }
   | { kind: "rejected"; ok: false; message: string; errors: string[]; rawOps?: unknown; usage: Usage }
   | { kind: "error"; ok: false; message: string; usage: Usage };
 
@@ -28,6 +29,8 @@ export type ProposeInput = {
   spec: SiteSpec;
   instruction: string;
   selectedSectionId?: string | null;
+  /** Slug of the page the user is looking at ("" = home). */
+  viewingPageSlug?: string | null;
   recent?: RecentTurn[];
   model?: string;
   /** reasoning_effort for gpt-5/gpt-6/o-series models. */
@@ -111,7 +114,7 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
   const ctx = buildContext(input.spec, input.instruction, selected);
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: buildUserMessage(ctx, input.instruction, selected, input.recent) },
+    { role: "user", content: buildUserMessage(ctx, input.instruction, selected, input.recent, input.viewingPageSlug ?? null) },
   ];
 
   const call = async (): Promise<string> => {
@@ -160,6 +163,9 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
           if (!applied.ok) {
             problem = formatApplyErrors(applied.errors);
           } else {
+            if (JSON.stringify(applied.spec) === JSON.stringify(input.spec)) {
+              return finish<Extract<ProposeResult, { kind: "noop" }>>({ kind: "noop", ok: false, message: "That change would not alter the site (it already looks that way)." });
+            }
             const unsafe = newUnsafeStrings(input.spec, applied.spec);
             if (unsafe.length) {
               // Deterministic backstop: never repair-and-retry around markup/script text, just refuse.

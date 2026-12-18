@@ -56,6 +56,7 @@ export function EditorClient({ slug }: { slug: string }) {
   const histRef = useRef<History<SiteSpec> | null>(null);
   const selectedRef = useRef<Selected>(null);
   const rev = useRef(0);
+  const pageSlugRef = useRef<string | null>(null);
 
   const spec = hist?.present.state ?? null;
   useEffect(() => {
@@ -106,6 +107,7 @@ export function EditorClient({ slug }: { slug: string }) {
       const d = e.data as { type?: string; sectionId?: string; sectionType?: string; issues?: { path: string; message: string }[] } | null;
       if (!d || typeof d.type !== "string") return;
       if (d.type === "luran:ready") {
+        pageSlugRef.current = (d as { pageSlug?: string }).pageSlug ?? null;
         sendSpec();
       } else if (d.type === "luran:select" && typeof d.sectionId === "string") {
         setSelected({ id: d.sectionId, type: d.sectionType ?? "section" });
@@ -160,7 +162,7 @@ export function EditorClient({ slug }: { slug: string }) {
       const res = await fetch("/api/edit", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ spec, instruction, selectedSectionId: selected?.id ?? null, recent: recent.current }),
+        body: JSON.stringify({ spec, instruction, selectedSectionId: selected?.id ?? null, viewingPageSlug: pageSlugRef.current, recent: recent.current }),
       });
       const j = await res.json();
       const meta = j.usage ? summarise(j.usage) : undefined;
@@ -178,6 +180,8 @@ export function EditorClient({ slug }: { slug: string }) {
         }
       } else if (j.kind === "unsupported") {
         addMsg({ role: "assistant", tone: "refusal", text: `I can't do that: ${j.reason}${j.suggestion ? `\n\nInstead: ${j.suggestion}` : ""}`, meta });
+      } else if (j.kind === "noop") {
+        addMsg({ role: "assistant", text: j.message, meta });
       } else if (j.kind === "clarify") {
         addMsg({ role: "assistant", text: j.question, meta });
       } else if (j.kind === "rejected") {
