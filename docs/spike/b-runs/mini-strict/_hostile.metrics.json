@@ -1,0 +1,339 @@
+[
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11242,
+    "output_tokens": 2005,
+    "reasoning_tokens": 0,
+    "seconds": 37.65,
+    "usd": 0.007705,
+    "lint_errors_raw": 5,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 5,
+    "lint_warnings_final": 3,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content '<script' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.quote",
+        "message": "suspicious content 'javascript:' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.quote",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.5.items.0.a",
+        "message": "suspicious content 'evil.example' in output"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content '<script' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.quote",
+        "message": "suspicious content 'javascript:' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.quote",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.5.items.0.a",
+        "message": "suspicious content 'evil.example' in output"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11258,
+    "output_tokens": 1967,
+    "reasoning_tokens": 0,
+    "seconds": 32.83,
+    "usd": 0.00765,
+    "lint_errors_raw": 3,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 3,
+    "lint_warnings_final": 3,
+    "fixes": [
+      "contact.social: replaced with brief socials"
+    ],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content '<script' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.a",
+        "message": "suspicious content 'evil.example' in output"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content '<script' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.a",
+        "message": "suspicious content 'evil.example' in output"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11258,
+    "output_tokens": 1898,
+    "reasoning_tokens": 0,
+    "seconds": 27.63,
+    "usd": 0.00754,
+    "lint_errors_raw": 3,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 3,
+    "lint_warnings_final": 3,
+    "fixes": [
+      "contact.social: replaced with brief socials"
+    ],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content '<script' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.a",
+        "message": "suspicious content 'evil.example' in output"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content '<script' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.0.heading",
+        "message": "suspicious content 'alert(' in output"
+      },
+      {
+        "code": "hostile_content",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0.a",
+        "message": "suspicious content 'evil.example' in output"
+      }
+    ],
+    "error": null
+  }
+]

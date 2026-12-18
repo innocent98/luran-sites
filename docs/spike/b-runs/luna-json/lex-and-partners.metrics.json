@@ -1,0 +1,109 @@
+[
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 7447,
+    "output_tokens": 3103,
+    "reasoning_tokens": 309,
+    "seconds": 20.67,
+    "usd": 0.002296,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [
+      "contact.social: replaced with brief socials"
+    ],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 7451,
+    "output_tokens": 2930,
+    "reasoning_tokens": 236,
+    "seconds": 20.51,
+    "usd": 0.00221,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [
+      "contact.social: replaced with brief socials"
+    ],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 7451,
+    "output_tokens": 2769,
+    "reasoning_tokens": 178,
+    "seconds": 14.48,
+    "usd": 0.00213,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [
+      "contact.social: replaced with brief socials"
+    ],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "error": null
+  }
+]

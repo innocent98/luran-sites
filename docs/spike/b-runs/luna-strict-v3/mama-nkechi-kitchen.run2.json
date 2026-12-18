@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "slug": "mama-nkechi-kitchen",
+  "meta": {
+    "name": "Mama Nkechi Kitchen",
+    "tagline": "Smoky party jollof, and the taste of home.",
+    "description": "Home-style Nigerian food, daily office lunch and party catering for Lekki and Ajah.",
+    "locale": "en",
+    "currency": "NGN"
+  },
+  "theme": {
+    "style": "bloom",
+    "fonts": "friendly-rounded",
+    "palette": {
+      "primary": "#96340F",
+      "accent": "#D99B1C",
+      "background": "#FDF5E8",
+      "surface": "#F6E6CC",
+      "text": "#2B1810",
+      "muted": "#6B4A38"
+    },
+    "radius": "lg",
+    "density": "comfortable",
+    "buttons": "pill",
+    "motion": "subtle"
+  },
+  "nav": [
+    {
+      "label": "Home",
+      "pageSlug": ""
+    },
+    {
+      "label": "Menu",
+      "pageSlug": "menu"
+    },
+    {
+      "label": "Catering",
+      "pageSlug": "catering"
+    }
+  ],
+  "headerCta": {
+    "label": "Order on WhatsApp",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hello Mama Nkechi, I would like to place an order. Please let me know the next steps."
+    }
+  },
+  "contact": {
+    "whatsapp": "2348000000001",
+    "phone": "08000000001",
+    "email": "orders@mamankechi.example.com",
+    "address": "Lekki Phase 1, Lagos",
+    "hours": [
+      {
+        "days": "Mon-Sat",
+        "hours": "8am-8pm"
+      }
+    ],
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.com/mamankechikitchen"
+      }
+    ]
+  },
+  "chat": {
+    "enabled": true,
+    "greeting": "Need to check a dish, delivery area or party order? Ask us here."
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Lekki Phase 1, Lagos",
+    "showPoweredBy": true
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": "Home",
+      "description": "Smoky party jollof, homestyle Nigerian meals and party trays for Lekki and Ajah.",
+      "sections": [
+        {
+          "id": "home-hero",
+          "tone": "default",
+          "eyebrow": "Mama Nkechi Kitchen",
+          "type": "hero",
+          "variant": "fullbleed",
+          "heading": "Jollof with that smoky party taste.",
+          "subheading": "Firewood-heat jollof, proper home-style meals and party trays, cooked for Lekki and Ajah.",
+          "primaryCta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello Mama Nkechi, I would like to order food. Please let me know what is available."
+            }
+          },
+          "secondaryCta": {
+            "label": "See the menu",
+            "action": {
+              "kind": "anchor",
+              "sectionId": "home-favourites"
+            }
+          },
+          "image": {
+            "src": "https://picsum.photos/seed/mama-nkechi-jollof/1200/800",
+            "alt": "A serving of Mama Nkechi Kitchen party jollof"
+          },
+          "badges": [
+            "Next-day orders before 6pm",
+            "Lekki and Ajah delivery"
+          ]
+        },
+        {
+          "id": "home-favourites",
+          "tone": "surface",
+          "eyebrow": "From Mama's kitchen",
+          "type": "product_grid",
+          "variant": "cards",
+          "heading": "The favourites that bring everyone back",
+          "subheading": "Pick your plate, then send your order straight to WhatsApp.",
+          "columns": 2,
+          "items": [
+            {
+              "id": "favourite-jollof",
+              "name": "Party Jollof Rice (per portion)",
+              "description": "Smoky party-style jollof, cooked on firewood heat.",
+              "price": {
+                "amount": 3500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/mama-nkechi-jollof/1200/800",
+                "alt": "Party-style jollof rice"
+              },
+              "badge": "House favourite",
+              "offeringId": "party-jollof-rice-per-portion"
+            },
+            {
+              "id": "favourite-ofada",
+              "name": "Ofada Rice and Ayamase Stew",
+              "description": "Local ofada rice with green ayamase stew and assorted meat.",
+              "price": {
+                "amount": 4500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/mama-nkechi-kitchen/1200/800",
+                "alt": "Ofada rice and green ayamase stew"
+              },
+              "badge": "Local favourite",
+              "offeringId": "ofada-rice-and-ayamase-stew"
+            },
+            {
+              "id": "favourite-egusi",
+              "name": "Egusi Soup",
+              "description": "Rich egusi with ugwu and stockfish. Served with your choice of swallow.",
+              "price": {
+                "amount": 4000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/mama-nkechi-egusi/1200/800",
+                "alt": "Egusi soup with greens and stockfish"
+              },
+              "badge": "Homestyle",
+              "offeringId": "egusi-soup"
+            },
+            {
+              "id": "favourite-small-chops",
+              "name": "Small Chops Platter (10 persons)",
+              "description": "Puff-puff, spring rolls, samosa, chicken wings and dip.",
+              "price": {
+                "amount": 25000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/mama-nkechi-party-tray/1200/800",
+                "alt": "A party platter of small chops"
+              },
+              "badge": "For sharing",
+              "offeringId": "small-chops-platter-10-persons"
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "home-ordering",
+          "tone": "default",
+          "eyebrow": "Easy as a message",
+          "type": "feature_list",
+          "variant": "cards",
+          "heading": "A few things to know before you order",
+          "subheading": "Daily lunch or a table full of guests, just tell us what you have in mind.",
+          "items": [
+            {
+              "icon": "clock",
+              "title": "Ordering for tomorrow",
+              "body": "Place next-day delivery orders before 6pm."
+            },
+            {
+              "icon": "truck",
+              "title": "Delivery area",
+              "body": "Delivery is within the Lekki and Ajah axis. Other areas depend on the location; message us to check."
+            },
+            {
+              "icon": "utensils",
+              "title": "Party trays and catering",
+              "body": "Message us first for party and catering orders so we can prepare a quote."
+            }
+          ]
+        },
+        {
+          "id": "home-story",
+          "tone": "inverted",
+          "eyebrow": "A little taste of home",
+          "type": "about",
+          "variant": "split",
+          "heading": "Cooked the way Mama likes it",
+          "paragraphs": [
+            "Mama Nkechi Kitchen makes home-style Nigerian food for daily office lunch and party tables in Lekki and Ajah.",
+            "From firewood-heat jollof to egusi with ugwu and stockfish, there is a proper taste of home waiting in the pot."
+          ],
+          "image": {
+            "src": "https://picsum.photos/seed/mama-nkechi-kitchen/1200/800",
+            "alt": "A home-style meal from Mama Nkechi Kitchen"
+          },
+          "stats": []
+        },
+        {
+          "id": "home-gallery",
+          "tone": "surface",
+          "eyebrow": "A look at the spread",
+          "type": "gallery",
+          "variant": "strip",
+          "heading": "Made for everyday plates and party tables",
+          "images": [
+            {
+              "src": "https://picsum.photos/seed/mama-nkechi-jollof/1200/800",
+              "alt": "Party-style jollof rice",
+              "caption": "Smoky party jollof"
+            },
+            {
+              "src": "https://picsum.photos/seed/mama-nkechi-kitchen/1200/800",
+              "alt": "A home-style meal from Mama Nkechi Kitchen",
+              "caption": "A taste of home"
+            },
+            {
+              "src": "https://picsum.photos/seed/mama-nkechi-party-tray/1200/800",
+              "alt": "A party platter of small chops",
+              "caption": "Small chops for sharing"
+            },
+            {
+              "src": "https://picsum.photos/seed/mama-nkechi-egusi/1200/800",
+              "alt": "Egusi soup with greens and stockfish",
+              "caption": "Egusi with ugwu and stockfish"
+            }
+          ]
+        },
+        {
+          "id": "home-faq",
+          "tone": "default",
+          "eyebrow": "Before you order",
+          "type": "faq",
+          "variant": "accordion",
+          "heading": "A couple of useful answers",
+          "items": [
+            {
+              "q": "Do you deliver outside Lekki and Ajah?",
+              "a": "Other areas depend on the location, please message us on WhatsApp and we will tell you."
+            },
+            {
+              "q": "How early should I order?",
+              "a": "For next-day delivery, order before 6pm."
+            }
+          ]
+        },
+        {
+          "id": "home-order-banner",
+          "tone": "primary",
+          "eyebrow": "Daily lunch or a full party table",
+          "type": "cta_banner",
+          "variant": "centered",
+          "heading": "Tell Mama what you’re craving",
+          "body": "Send your daily food order on WhatsApp. For party trays and catering, message first for a quote.",
+          "cta": {
+            "label": "Message Mama Nkechi",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello Mama Nkechi, I would like to order food. For a party or catering order, I would like to request a quote."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "Can you help me check a dish, delivery area or party order?"
+            }
+          }
+        },
+        {
+          "id": "home-contact",
+          "tone": "surface",
+          "eyebrow": "Find us",
+          "type": "contact",
+          "variant": "split",
+          "heading": "Let’s get your order started",
+          "body": "Based in Lekki Phase 1, Lagos. Delivery is within the Lekki and Ajah axis; ask us about other locations.",
+          "showMap": false,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    },
+    {
+      "id": "menu",
+      "slug": "menu",
+      "title": "Menu",
+      "description": "Browse the rice, soups, swallows, extras and party platter.",
+      "sections": [
+        {
+          "id": "menu-prices",
+          "tone": "default",
+          "eyebrow": "The menu",
+          "type": "price_list",
+          "variant": "columns",
+          "heading": "Choose what’s going in your plate",
+          "groups": [
+            {
+              "title": "Rice",
+              "items": [
+                {
+                  "name": "Party Jollof Rice (per portion)",
+                  "description": "Smoky party-style jollof, cooked on firewood heat.",
+                  "price": {
+                    "amount": 3500,
+                    "currency": "NGN"
+                  },
+                  "detail": "Per portion"
+                },
+                {
+                  "name": "Fried Rice (per portion)",
+                  "description": "Fried rice with mixed vegetables and liver.",
+                  "price": {
+                    "amount": 3500,
+                    "currency": "NGN"
+                  },
+                  "detail": "Per portion"
+                },
+                {
+                  "name": "Ofada Rice and Ayamase Stew",
+                  "description": "Local ofada rice with green ayamase stew and assorted meat.",
+                  "price": {
+                    "amount": 4500,
+                    "currency": "NGN"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Soups",
+              "items": [
+                {
+                  "name": "Egusi Soup",
+                  "description": "Rich egusi with ugwu and stockfish. Served with your choice of swallow.",
+                  "price": {
+                    "amount": 4000,
+                    "currency": "NGN"
+                  }
+                },
+                {
+                  "name": "Efo Riro",
+                  "description": "Spinach stew with locust beans and assorted meat.",
+                  "price": {
+                    "amount": 4000,
+                    "currency": "NGN"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Swallows",
+              "items": [
+                {
+                  "name": "Pounded Yam",
+                  "description": "Freshly pounded, smooth.",
+                  "price": {
+                    "amount": 1500,
+                    "currency": "NGN"
+                  }
+                },
+                {
+                  "name": "Amala",
+                  "description": "Hot amala, with ewedu and gbegiri on request.",
+                  "price": {
+                    "amount": 1200,
+                    "currency": "NGN"
+                  }
+                }
+              ]
+            },
+            {
+              "title": "Extras",
+              "items": [
+                {
+                  "name": "Peppered Snail",
+                  "description": "Giant snail in spicy pepper sauce.",
+                  "price": {
+                    "amount": 3000,
+                    "currency": "NGN"
+                  }
+                },
+                {
+                  "name": "Grilled Turkey",
+                  "description": "Whole turkey marinated overnight and grilled. Price per kg.",
+                  "price": {
+                    "amount": 12000,
+                    "currency": "NGN"
+                  },
+                  "detail": "Per kg"
+                },
+                {
+                  "name": "Moi Moi",
+                  "description": "Steamed bean pudding with egg and fish.",
+                  "price": {
+                    "amount": 1000,
+                    "currency": "NGN"
+                  }
+                },
+                {
+                  "name": "Fried Plantain (dodo)",
+                  "description": "Sweet ripe plantain, per portion.",
+                  "price": {
+                    "amount": 1000,
+                    "currency": "NGN"
+                  },
+                  "detail": "Per portion"
+                }
+              ]
+            },
+            {
+              "title": "Party",
+              "items": [
+                {
+                  "name": "Small Chops Platter (10 persons)",
+                  "description": "Puff-puff, spring rolls, samosa, chicken wings and dip.",
+                  "price": {
+                    "amount": 25000,
+                    "currency": "NGN"
+                  },
+                  "detail": "10 persons"
+                }
+              ]
+            }
+          ],
+          "cta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello Mama Nkechi, I would like to place an order from the menu. Please let me know the next steps."
+            }
+          }
+        },
+        {
+          "id": "menu-party-banner",
+          "tone": "inverted",
+          "eyebrow": "For your event",
+          "type": "cta_banner",
+          "variant": "split",
+          "heading": "Planning a party spread?",
+          "body": "Party trays and catering are quoted on request. Send Mama a message to talk through your order.",
+          "cta": {
+            "label": "Ask for a quote",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello Mama Nkechi, I would like to ask for a quote for a party or catering order. The event is on [date] and I am planning for [number of guests]."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "catering",
+      "slug": "catering",
+      "title": "Party and catering",
+      "description": "Small chops, party trays and catering orders, quoted on request.",
+      "sections": [
+        {
+          "id": "catering-offerings",
+          "tone": "surface",
+          "eyebrow": "For the gathering",
+          "type": "feature_list",
+          "variant": "cards",
+          "heading": "Bring a little Mama’s kitchen to the party",
+          "subheading": "Choose from party small chops and Nigerian dishes, then message us to discuss your catering order.",
+          "items": [
+            {
+              "icon": "gift",
+              "title": "Small chops platter",
+              "body": "Puff-puff, spring rolls, samosa, chicken wings and dip, for 10 persons."
+            },
+            {
+              "icon": "utensils",
+              "title": "Party food favourites",
+              "body": "Party jollof, fried rice, ofada rice and ayamase, egusi, efo riro, pounded yam and more."
+            },
+            {
+              "icon": "message-circle",
+              "title": "A quote for your event",
+              "body": "Party and catering orders are quoted on request. Message us first to discuss what you need."
+            }
+          ]
+        },
+        {
+          "id": "catering-quote-banner",
+          "tone": "primary",
+          "eyebrow": "Let’s plan the food",
+          "type": "cta_banner",
+          "variant": "centered",
+          "heading": "Tell Mama about your event",
+          "body": "Share your event date and number of guests in your message, and we’ll talk through the order.",
+          "cta": {
+            "label": "Request a quote",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello Mama Nkechi, I would like a quote for party or catering food. My event is on [date] for [number of guests]."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask us a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I’m planning an event. Can I ask about party trays or catering?"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

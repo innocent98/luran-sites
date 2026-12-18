@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "slug": "bisi-gadgets-corner",
+  "meta": {
+    "name": "Bisi Gadgets Corner",
+    "tagline": "Phone essentials, ready for everyday use.",
+    "description": "Phone cases, fast chargers and earbuds in Ibadan. Pay on delivery within Ibadan.",
+    "locale": "en-NG",
+    "currency": "NGN"
+  },
+  "theme": {
+    "style": "pulse",
+    "fonts": "bold-grotesk",
+    "palette": {
+      "primary": "#f2c14e",
+      "accent": "#ff5a36",
+      "background": "#0e0e10",
+      "surface": "#1a1a1e",
+      "text": "#f4f1ea",
+      "muted": "#a8a39a"
+    },
+    "radius": "none",
+    "density": "comfortable",
+    "buttons": "outline",
+    "motion": "lively"
+  },
+  "nav": [
+    {
+      "label": "Home",
+      "pageSlug": ""
+    },
+    {
+      "label": "Shop",
+      "pageSlug": "shop"
+    },
+    {
+      "label": "Contact",
+      "pageSlug": "contact"
+    }
+  ],
+  "headerCta": {
+    "label": "Order on WhatsApp",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hi Bisi, I’d like to ask about placing an order."
+    }
+  },
+  "contact": {
+    "whatsapp": "2348000000001",
+    "phone": "08000000004",
+    "email": "hello@bisigadgets.example.com",
+    "address": "Ring Road, Ibadan",
+    "hours": [
+      {
+        "days": "Mon-Sat",
+        "hours": "9am-6pm"
+      }
+    ],
+    "social": []
+  },
+  "chat": {
+    "enabled": true,
+    "greeting": "Hi there. What can I help you find?"
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Ring Road, Ibadan",
+    "showPoweredBy": true
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": "Home",
+      "description": "Phone cases, fast chargers and earbuds in Ibadan.",
+      "sections": [
+        {
+          "id": "home-hero",
+          "tone": "default",
+          "eyebrow": "Bisi Gadgets Corner · Ibadan",
+          "type": "hero",
+          "variant": "fullbleed",
+          "heading": "Small upgrades. Better phone days.",
+          "subheading": "Cases, a fast USB-C charger and wireless earbuds. Pay on delivery within Ibadan.",
+          "primaryCta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Bisi, I’d like to ask about placing an order."
+            }
+          },
+          "secondaryCta": {
+            "label": "See the collection",
+            "action": {
+              "kind": "anchor",
+              "sectionId": "home-products"
+            }
+          },
+          "image": {
+            "src": "https://picsum.photos/seed/bisi-gadgets-shop/1200/800",
+            "alt": "Phone accessories from Bisi Gadgets Corner"
+          },
+          "badges": [
+            "Pay on delivery within Ibadan",
+            "Cases, chargers and earbuds"
+          ]
+        },
+        {
+          "id": "home-products",
+          "tone": "surface",
+          "eyebrow": "The essentials",
+          "type": "product_grid",
+          "variant": "cards",
+          "heading": "Pick your phone-day upgrade",
+          "subheading": "Choose what you need, then message us to order.",
+          "columns": 3,
+          "items": [
+            {
+              "id": "fast-charger-33w",
+              "name": "Fast Charger 33W",
+              "description": "Fast USB-C charger.",
+              "price": {
+                "amount": 6500,
+                "currency": "NGN"
+              },
+              "badge": "Chargers",
+              "offeringId": "fast-charger-33w"
+            },
+            {
+              "id": "silicone-phone-case",
+              "name": "Silicone Phone Case",
+              "description": "Soft case in 6 colours.",
+              "price": {
+                "amount": 2500,
+                "currency": "NGN"
+              },
+              "badge": "Cases",
+              "offeringId": "silicone-phone-case"
+            },
+            {
+              "id": "wireless-earbuds",
+              "name": "Wireless Earbuds",
+              "description": "Bluetooth earbuds with charging case.",
+              "price": {
+                "amount": 12000,
+                "currency": "NGN"
+              },
+              "badge": "Audio",
+              "offeringId": "wireless-earbuds"
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "home-buying",
+          "tone": "default",
+          "eyebrow": "Simple to sort",
+          "type": "feature_list",
+          "variant": "icons",
+          "heading": "A straightforward way to shop",
+          "subheading": "Find your pick and get in touch. Pay on delivery within Ibadan.",
+          "items": [
+            {
+              "icon": "message-circle",
+              "title": "Choose your accessory",
+              "body": "Browse cases, chargers and earbuds, then message Bisi about what you need."
+            },
+            {
+              "icon": "credit-card",
+              "title": "Pay on delivery",
+              "body": "Pay on delivery within Ibadan."
+            }
+          ]
+        },
+        {
+          "id": "home-about",
+          "tone": "surface",
+          "eyebrow": "Made for everyday essentials",
+          "type": "about",
+          "variant": "split",
+          "heading": "Useful phone accessories, right here in Ibadan",
+          "paragraphs": [
+            "Bisi Gadgets Corner stocks phone cases, fast chargers and earbuds for everyday use.",
+            "Browse the collection and message us to ask about an item. Pay on delivery within Ibadan."
+          ]
+        },
+        {
+          "id": "home-nudge",
+          "tone": "primary",
+          "eyebrow": "Ready when you are",
+          "type": "cta_banner",
+          "variant": "centered",
+          "heading": "Need an accessory for your phone?",
+          "body": "Message Bisi to ask about an item or place an order.",
+          "cta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Bisi, I’d like to ask about placing an order."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "Can you help me ask about an accessory or its availability?"
+            }
+          }
+        },
+        {
+          "id": "home-contact",
+          "tone": "inverted",
+          "eyebrow": "Find Bisi Gadgets Corner",
+          "type": "contact",
+          "variant": "split",
+          "heading": "Get in touch",
+          "body": "Ring Road, Ibadan. Open Mon-Sat, 9am-6pm.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "slug": "shop",
+      "title": "Shop",
+      "description": "Browse phone cases, chargers and earbuds from Bisi Gadgets Corner.",
+      "sections": [
+        {
+          "id": "shop-products",
+          "tone": "surface",
+          "eyebrow": "Browse the range",
+          "type": "product_grid",
+          "variant": "compact",
+          "heading": "Phone accessories for the everyday",
+          "subheading": "Message us about an item to place your order.",
+          "columns": 3,
+          "items": [
+            {
+              "id": "shop-fast-charger-33w",
+              "name": "Fast Charger 33W",
+              "description": "Fast USB-C charger.",
+              "price": {
+                "amount": 6500,
+                "currency": "NGN"
+              },
+              "badge": "Chargers",
+              "offeringId": "fast-charger-33w"
+            },
+            {
+              "id": "shop-silicone-phone-case",
+              "name": "Silicone Phone Case",
+              "description": "Soft case in 6 colours.",
+              "price": {
+                "amount": 2500,
+                "currency": "NGN"
+              },
+              "badge": "Cases",
+              "offeringId": "silicone-phone-case"
+            },
+            {
+              "id": "shop-wireless-earbuds",
+              "name": "Wireless Earbuds",
+              "description": "Bluetooth earbuds with charging case.",
+              "price": {
+                "amount": 12000,
+                "currency": "NGN"
+              },
+              "badge": "Audio",
+              "offeringId": "wireless-earbuds"
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "shop-help",
+          "tone": "default",
+          "eyebrow": "Questions welcome",
+          "type": "cta_banner",
+          "variant": "split",
+          "heading": "Need help choosing?",
+          "body": "Ask us about an accessory or what is available.",
+          "cta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I have a question about an accessory. Can you help?"
+            }
+          },
+          "secondaryCta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Bisi, I’d like to ask about an item in the shop."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "slug": "contact",
+      "title": "Contact",
+      "description": "Get in touch with Bisi Gadgets Corner in Ibadan.",
+      "sections": [
+        {
+          "id": "contact-details",
+          "tone": "surface",
+          "eyebrow": "Bisi Gadgets Corner",
+          "type": "contact",
+          "variant": "card",
+          "heading": "Come by or message us",
+          "body": "Find us at Ring Road, Ibadan. Open Mon-Sat, 9am-6pm.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    }
+  ]
+}

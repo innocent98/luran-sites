@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "slug": "lex-partners",
+  "meta": {
+    "name": "Lex & Partners",
+    "tagline": "Law and tax advice for small businesses and individuals.",
+    "description": "A law and tax advisory firm in Ikeja, Lagos, helping small businesses, startups and individuals with registration, contracts, tax, employment and tenancy matters.",
+    "locale": "en-NG",
+    "currency": "NGN"
+  },
+  "theme": {
+    "style": "slate",
+    "fonts": "modern-sans",
+    "palette": {
+      "primary": "#14213d",
+      "accent": "#e4572e",
+      "background": "#fafaf7",
+      "surface": "#eeeee8",
+      "text": "#14161c",
+      "muted": "#565b66"
+    },
+    "radius": "md",
+    "density": "comfortable",
+    "buttons": "solid",
+    "motion": "subtle"
+  },
+  "nav": [
+    {
+      "label": "Home",
+      "pageSlug": ""
+    },
+    {
+      "label": "Services",
+      "pageSlug": "services"
+    },
+    {
+      "label": "Contact",
+      "pageSlug": "contact"
+    }
+  ],
+  "headerCta": {
+    "label": "Book a consultation",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hello, I'd like to book a 30-minute consultation. Please let me know how to get started."
+    }
+  },
+  "contact": {
+    "whatsapp": "2348000000001",
+    "phone": "+234 800 000 0003",
+    "email": "enquiries@lexpartners.example.com",
+    "address": "5 Allen Avenue, Ikeja, Lagos",
+    "hours": [
+      {
+        "days": "Mon-Fri",
+        "hours": "9am-5pm"
+      }
+    ],
+    "social": []
+  },
+  "chat": {
+    "enabled": true,
+    "greeting": "Tell us what you need help with. We’ll help you work out where to start."
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Based at 5 Allen Avenue, Ikeja, Lagos."
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": "Law and tax advice in Ikeja",
+      "description": "Clear guidance for small businesses, startups and individuals in Lagos.",
+      "sections": [
+        {
+          "id": "home-hero",
+          "tone": "default",
+          "type": "hero",
+          "variant": "split",
+          "heading": "Start and run your business with clarity",
+          "subheading": "From CAC registration and contracts to tax compliance, we help small businesses and startups work out what to do next.",
+          "primaryCta": {
+            "label": "Book a consultation",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello, I'd like to book a 30-minute consultation about legal or tax support for my business."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I’m not sure which service I need. Can you help me understand where to start?"
+            }
+          },
+          "image": {
+            "src": "https://picsum.photos/seed/lex-office/1200/800",
+            "alt": "Office interior"
+          },
+          "badges": [
+            "Ikeja, Lagos",
+            "30-minute first consultation"
+          ]
+        },
+        {
+          "id": "home-practice-areas",
+          "tone": "surface",
+          "eyebrow": "How we can help",
+          "type": "feature_list",
+          "variant": "cards",
+          "heading": "Practical help for business and everyday matters",
+          "subheading": "Tell us what you are dealing with. We’ll explain the relevant next steps in plain English.",
+          "items": [
+            {
+              "icon": "check",
+              "title": "Company registration",
+              "body": "Register a business name or limited company with CAC, with post-incorporation guidance."
+            },
+            {
+              "icon": "check",
+              "title": "Contracts and agreements",
+              "body": "Drafting and review for service, supplier, employment and partnership agreements."
+            },
+            {
+              "icon": "check",
+              "title": "Trademark registration",
+              "body": "Search and registration support for your brand name and logo."
+            },
+            {
+              "icon": "check",
+              "title": "Tax filing and compliance",
+              "body": "Annual returns, VAT, PAYE and general tax advisory."
+            },
+            {
+              "icon": "check",
+              "title": "Employment matters",
+              "body": "Support with employment contracts, disputes and exits for employers and employees."
+            },
+            {
+              "icon": "check",
+              "title": "Tenancy and property matters",
+              "body": "Help with tenancy agreements, notices and disputes."
+            }
+          ]
+        },
+        {
+          "id": "home-about",
+          "tone": "default",
+          "eyebrow": "A clear place to start",
+          "type": "about",
+          "variant": "split",
+          "heading": "Good advice begins with understanding the matter",
+          "paragraphs": [
+            "We are a small law and tax advisory firm in Ikeja, Lagos: three lawyers and one chartered accountant.",
+            "We mostly work with small businesses and startups, and also help individuals with employment or tenancy matters. We’ll listen to what you need and explain the relevant options clearly."
+          ],
+          "image": {
+            "src": "https://picsum.photos/seed/lex-meeting/1200/800",
+            "alt": "Meeting room"
+          }
+        },
+        {
+          "id": "home-faq",
+          "tone": "surface",
+          "eyebrow": "Before you get in touch",
+          "type": "faq",
+          "variant": "accordion",
+          "heading": "A few useful details",
+          "items": [
+            {
+              "q": "How long is the first consultation?",
+              "a": "30 minutes."
+            },
+            {
+              "q": "How do you charge?",
+              "a": "Fees are quoted per matter after we understand what you need. We do not publish a fixed price list."
+            },
+            {
+              "q": "Who do you work with?",
+              "a": "Mostly small businesses and startups, and individuals with employment or tenancy matters."
+            }
+          ]
+        },
+        {
+          "id": "home-booking",
+          "tone": "primary",
+          "type": "cta_banner",
+          "variant": "centered",
+          "heading": "Let’s understand what you need",
+          "body": "Book a 30-minute first consultation. Fees are quoted per matter after we understand your needs.",
+          "cta": {
+            "label": "Book a consultation",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello, I'd like to book a 30-minute consultation. I’d like to discuss what support I need."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I have a question about your services. Can you point me in the right direction?"
+            }
+          }
+        },
+        {
+          "id": "home-contact",
+          "tone": "default",
+          "type": "contact",
+          "variant": "split",
+          "heading": "Visit or contact us",
+          "body": "Get in touch to ask a question or arrange a consultation.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "slug": "services",
+      "title": "Services",
+      "description": "Legal and tax support for businesses, startups and individuals.",
+      "sections": [
+        {
+          "id": "services-hero",
+          "tone": "default",
+          "type": "hero",
+          "variant": "centered",
+          "heading": "Know what needs doing next",
+          "subheading": "We handle practical legal and tax matters for small businesses, startups and individuals.",
+          "primaryCta": {
+            "label": "Book a consultation",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello, I'd like to book a 30-minute consultation about your services."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I’m unsure which service fits my situation. Can you help?"
+            }
+          }
+        },
+        {
+          "id": "services-business",
+          "tone": "surface",
+          "eyebrow": "For businesses and startups",
+          "type": "feature_list",
+          "variant": "cards",
+          "heading": "Set up and protect your business",
+          "items": [
+            {
+              "icon": "check",
+              "title": "Company Registration (CAC)",
+              "body": "Business name or limited company registration with CAC, including post-incorporation guidance."
+            },
+            {
+              "icon": "check",
+              "title": "Contracts and Agreements",
+              "body": "Drafting and review of service, supplier, employment and partnership agreements."
+            },
+            {
+              "icon": "check",
+              "title": "Trademark Registration",
+              "body": "Search and registration of your brand name and logo."
+            },
+            {
+              "icon": "check",
+              "title": "Tax Filing and Compliance",
+              "body": "Annual returns, VAT, PAYE and general tax advisory."
+            }
+          ]
+        },
+        {
+          "id": "services-individuals",
+          "tone": "default",
+          "eyebrow": "For employers, employees and tenants",
+          "type": "about",
+          "variant": "centered",
+          "heading": "Support with employment and tenancy matters",
+          "paragraphs": [
+            "We assist with employment contracts, disputes and exits for employers and employees.",
+            "For tenancy and property matters, we help with agreements, notices and disputes."
+          ]
+        },
+        {
+          "id": "services-consultation",
+          "tone": "primary",
+          "type": "cta_banner",
+          "variant": "split",
+          "heading": "Not sure which service you need?",
+          "body": "Tell us what is happening. We’ll help you understand where to start. Fees are quoted per matter.",
+          "cta": {
+            "label": "Book a consultation",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello, I'd like to book a 30-minute consultation. I’m not sure which service I need."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I’m not sure which service I need. Can you help me work it out?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "slug": "contact",
+      "title": "Contact",
+      "description": "Contact Lex & Partners in Ikeja, Lagos, to ask a question or book a consultation.",
+      "sections": [
+        {
+          "id": "contact-hero",
+          "tone": "default",
+          "type": "hero",
+          "variant": "centered",
+          "heading": "Start with a conversation",
+          "subheading": "Get in touch about a business, tax, employment or tenancy matter.",
+          "primaryCta": {
+            "label": "Book a consultation",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hello, I'd like to book a 30-minute consultation. Please let me know how to get started."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask a question",
+            "action": {
+              "kind": "chat",
+              "prompt": "I have a question about a legal or tax matter. Can you help?"
+            }
+          }
+        },
+        {
+          "id": "contact-details",
+          "tone": "surface",
+          "type": "contact",
+          "variant": "split",
+          "heading": "Find us in Ikeja",
+          "body": "Contact us to discuss what you need. Fees are quoted per matter.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    }
+  ]
+}

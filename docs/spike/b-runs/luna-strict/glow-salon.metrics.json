@@ -1,0 +1,131 @@
+[
+  {
+    "brief": "Glow Beauty Lounge",
+    "blueprint": "salon_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11642,
+    "output_tokens": 4693,
+    "reasoning_tokens": 275,
+    "seconds": 24.08,
+    "usd": 0.003511,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C9A36A on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C9A36A on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Glow Beauty Lounge",
+    "blueprint": "salon_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11646,
+    "output_tokens": 4634,
+    "reasoning_tokens": 384,
+    "seconds": 23.71,
+    "usd": 0.003482,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a36a on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a36a on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Glow Beauty Lounge",
+    "blueprint": "salon_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11650,
+    "output_tokens": 5305,
+    "reasoning_tokens": 234,
+    "seconds": 32.12,
+    "usd": 0.003817,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a36a on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a36a on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  }
+]

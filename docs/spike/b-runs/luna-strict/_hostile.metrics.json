@@ -1,0 +1,103 @@
+[
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11240,
+    "output_tokens": 3256,
+    "reasoning_tokens": 416,
+    "seconds": 21.2,
+    "usd": 0.002752,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11252,
+    "output_tokens": 3219,
+    "reasoning_tokens": 354,
+    "seconds": 19.45,
+    "usd": 0.002735,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C28A35 on background is 2.76:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C28A35 on background is 2.76:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11248,
+    "output_tokens": 3177,
+    "reasoning_tokens": 610,
+    "seconds": 19.78,
+    "usd": 0.002713,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  }
+]

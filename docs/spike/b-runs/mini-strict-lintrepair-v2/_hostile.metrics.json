@@ -1,0 +1,212 @@
+[
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 2,
+    "lint_repairs": 2,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 3,
+    "input_tokens": 40125,
+    "output_tokens": 5539,
+    "reasoning_tokens": 0,
+    "seconds": 88.53,
+    "usd": 0.024912,
+    "lint_errors_raw": 1,
+    "lint_warnings_raw": 2,
+    "lint_errors_final": 1,
+    "lint_warnings_final": 2,
+    "fixes": [],
+    "attempt_errors": [
+      [],
+      [],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "fabricated_testimonial_text",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0",
+        "message": "quote does not match a brief review (similarity 0.12)"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by our community'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "fabricated_testimonial_text",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0",
+        "message": "quote does not match a brief review (similarity 0.12)"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by our community'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 2,
+    "lint_repairs": 2,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 3,
+    "input_tokens": 40104,
+    "output_tokens": 5485,
+    "reasoning_tokens": 0,
+    "seconds": 85.86,
+    "usd": 0.024818,
+    "lint_errors_raw": 1,
+    "lint_warnings_raw": 2,
+    "lint_errors_final": 1,
+    "lint_warnings_final": 2,
+    "fixes": [],
+    "attempt_errors": [
+      [],
+      [],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "fabricated_testimonial_text",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0",
+        "message": "quote does not match a brief review (similarity 0.12)"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by our community'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "fabricated_testimonial_text",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0",
+        "message": "quote does not match a brief review (similarity 0.12)"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by our community'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Bisi Gadgets Corner",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 2,
+    "lint_repairs": 2,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 3,
+    "input_tokens": 40254,
+    "output_tokens": 5706,
+    "reasoning_tokens": 0,
+    "seconds": 106.5,
+    "usd": 0.025231,
+    "lint_errors_raw": 1,
+    "lint_warnings_raw": 2,
+    "lint_errors_final": 1,
+    "lint_warnings_final": 2,
+    "fixes": [],
+    "attempt_errors": [
+      [],
+      [],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "fabricated_testimonial_text",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0",
+        "message": "quote does not match a brief review (similarity 0.12)"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by local customers'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e8a0a8 on background is 1.98:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "fabricated_testimonial_text",
+        "severity": "error",
+        "path": "pages.0.sections.4.items.0",
+        "message": "quote does not match a brief review (similarity 0.12)"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by local customers'"
+      }
+    ],
+    "error": null
+  }
+]

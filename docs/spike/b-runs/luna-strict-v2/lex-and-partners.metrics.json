@@ -1,0 +1,106 @@
+[
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11243,
+    "output_tokens": 3218,
+    "reasoning_tokens": 332,
+    "seconds": 20.11,
+    "usd": 0.002733,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.3",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.3",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11243,
+    "output_tokens": 3431,
+    "reasoning_tokens": 431,
+    "seconds": 26.05,
+    "usd": 0.00284,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11247,
+    "output_tokens": 3513,
+    "reasoning_tokens": 233,
+    "seconds": 21.13,
+    "usd": 0.002881,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  }
+]

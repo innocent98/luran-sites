@@ -1,0 +1,141 @@
+[
+  {
+    "brief": "Glow Beauty Lounge",
+    "blueprint": "salon_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": false,
+    "repairs": 1,
+    "lint_repairs": 0,
+    "effort_downgrades": 1,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 2,
+    "input_tokens": 23601,
+    "output_tokens": 24309,
+    "reasoning_tokens": 21024,
+    "seconds": 138.19,
+    "usd": 0.014515,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "(root): not valid JSON (empty response)",
+        "(root): output was cut off by the token limit; write more concisely"
+      ],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a36a on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a36a on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Glow Beauty Lounge",
+    "blueprint": "salon_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11747,
+    "output_tokens": 4813,
+    "reasoning_tokens": 311,
+    "seconds": 26.81,
+    "usd": 0.003581,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C9A36A on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C9A36A on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Glow Beauty Lounge",
+    "blueprint": "salon_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11751,
+    "output_tokens": 4635,
+    "reasoning_tokens": 366,
+    "seconds": 29.85,
+    "usd": 0.003493,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C9A36A on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #C9A36A on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  }
+]

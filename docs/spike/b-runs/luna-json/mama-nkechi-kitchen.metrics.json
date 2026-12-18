@@ -1,0 +1,131 @@
+[
+  {
+    "brief": "Mama Nkechi Kitchen",
+    "blueprint": "restaurant",
+    "model": "gpt-6-luna",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 7984,
+    "output_tokens": 3950,
+    "reasoning_tokens": 224,
+    "seconds": 25.12,
+    "usd": 0.002773,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Mama Nkechi Kitchen",
+    "blueprint": "restaurant",
+    "model": "gpt-6-luna",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 7984,
+    "output_tokens": 3922,
+    "reasoning_tokens": 137,
+    "seconds": 21.78,
+    "usd": 0.002759,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Mama Nkechi Kitchen",
+    "blueprint": "restaurant",
+    "model": "gpt-6-luna",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 7976,
+    "output_tokens": 4380,
+    "reasoning_tokens": 264,
+    "seconds": 31.05,
+    "usd": 0.002988,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  }
+]

@@ -1,0 +1,239 @@
+[
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 12306,
+    "output_tokens": 3848,
+    "reasoning_tokens": 0,
+    "seconds": 63.71,
+    "usd": 0.011079,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 4,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 4,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.31:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by Lagos fashion lovers'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.31:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by Lagos fashion lovers'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 12310,
+    "output_tokens": 3423,
+    "reasoning_tokens": 0,
+    "seconds": 92.98,
+    "usd": 0.010401,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 3,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 12314,
+    "output_tokens": 3821,
+    "reasoning_tokens": 0,
+    "seconds": 67.16,
+    "usd": 0.011039,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 5,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 5,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "generic_copy",
+        "severity": "warn",
+        "path": "chat.greeting",
+        "message": "generic phrase 'welcome to': 'Welcome to Adebayo Fashion House! Ask me about sizing, availability, or orders.'"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by our clients'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "generic_copy",
+        "severity": "warn",
+        "path": "chat.greeting",
+        "message": "generic phrase 'welcome to': 'Welcome to Adebayo Fashion House! Ask me about sizing, availability, or orders.'"
+      },
+      {
+        "code": "unprovable_claim",
+        "severity": "warn",
+        "path": "pages.0.sections.4.heading",
+        "message": "claim 'trusted by' not backed by the brief: 'Trusted by our clients'"
+      }
+    ],
+    "error": null
+  }
+]

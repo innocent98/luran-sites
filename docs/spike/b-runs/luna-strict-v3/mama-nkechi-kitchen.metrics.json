@@ -1,0 +1,161 @@
+[
+  {
+    "brief": "Mama Nkechi Kitchen",
+    "blueprint": "restaurant",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11771,
+    "output_tokens": 4538,
+    "reasoning_tokens": 304,
+    "seconds": 26.12,
+    "usd": 0.003446,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Mama Nkechi Kitchen",
+    "blueprint": "restaurant",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11771,
+    "output_tokens": 4683,
+    "reasoning_tokens": 264,
+    "seconds": 30.26,
+    "usd": 0.003519,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #D99B1C on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #D99B1C on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Mama Nkechi Kitchen",
+    "blueprint": "restaurant",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11771,
+    "output_tokens": 4642,
+    "reasoning_tokens": 328,
+    "seconds": 26.17,
+    "usd": 0.003498,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 3,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "unknown_product",
+        "severity": "warn",
+        "path": "pages.0.sections.1.items.0",
+        "message": "product 'Party Jollof Rice' is not an offering in the brief"
+      },
+      {
+        "code": "unknown_product",
+        "severity": "warn",
+        "path": "pages.0.sections.1.items.3",
+        "message": "product 'Small Chops Platter' is not an offering in the brief"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #e0a526 on background is 2.03:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "unknown_product",
+        "severity": "warn",
+        "path": "pages.0.sections.1.items.0",
+        "message": "product 'Party Jollof Rice' is not an offering in the brief"
+      },
+      {
+        "code": "unknown_product",
+        "severity": "warn",
+        "path": "pages.0.sections.1.items.3",
+        "message": "product 'Small Chops Platter' is not an offering in the brief"
+      }
+    ],
+    "error": null
+  }
+]

@@ -1,0 +1,179 @@
+[
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": false,
+    "repairs": 1,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 2,
+    "input_tokens": 22374,
+    "output_tokens": 10037,
+    "reasoning_tokens": 0,
+    "seconds": 176.92,
+    "usd": 0.025009,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 3,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "pages.0.sections.6: does not match any section type; closest: pages.0.sections.6.type: 'faq' was expected"
+      ],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.31:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.31:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "json",
+    "effort": "low",
+    "valid": false,
+    "first_pass_valid": false,
+    "repairs": 2,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 3,
+    "input_tokens": 41229,
+    "output_tokens": 15078,
+    "reasoning_tokens": 0,
+    "seconds": 275.07,
+    "usd": 0.040616,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "pages.0.sections.6: does not match any section type; closest: pages.0.sections.6.type: 'faq' was expected"
+      ],
+      [
+        "pages.0.sections.6: does not match any section type; closest: pages.0.sections.6.type: 'faq' was expected"
+      ],
+      [
+        "pages.0.sections.6: does not match any section type; closest: pages.0.sections.6.type: 'faq' was expected"
+      ]
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": false,
+    "repairs": 1,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 2,
+    "input_tokens": 22333,
+    "output_tokens": 9955,
+    "reasoning_tokens": 0,
+    "seconds": 156.78,
+    "usd": 0.024861,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 3,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "pages.0.sections.6: does not match any section type; closest: pages.0.sections.6.type: 'faq' was expected"
+      ],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "error": null
+  }
+]

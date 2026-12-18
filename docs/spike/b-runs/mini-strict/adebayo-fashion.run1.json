@@ -1,0 +1,610 @@
+{
+  "version": 1,
+  "slug": "adebayo-fashion-house",
+  "meta": {
+    "name": "Adebayo Fashion House",
+    "tagline": "Ankara, aso oke and corporate cuts, made in Surulere Lagos",
+    "description": "Ready-to-wear and made-to-order menswear and womenswear in Surulere, Lagos. Ankara, aso oke and corporate wear. Same-day delivery within Lagos, nationwide shipping with GIG Logistics.",
+    "locale": "en",
+    "currency": "NGN"
+  },
+  "theme": {
+    "style": "atelier",
+    "fonts": "editorial-serif",
+    "palette": {
+      "primary": "#0f4d3a",
+      "accent": "#c9a24b",
+      "background": "#fafbf8",
+      "surface": "#f0f2ec",
+      "text": "#1d1f19",
+      "muted": "#6a6d63"
+    },
+    "radius": "sm",
+    "density": "spacious",
+    "buttons": "solid",
+    "motion": "subtle"
+  },
+  "nav": [
+    {
+      "label": "Home",
+      "pageSlug": ""
+    },
+    {
+      "label": "Shop",
+      "pageSlug": "shop"
+    },
+    {
+      "label": "Contact",
+      "pageSlug": "contact"
+    }
+  ],
+  "headerCta": {
+    "label": "Order on WhatsApp",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hello Adebayo Fashion House, I would like to place an order."
+    }
+  },
+  "contact": {
+    "whatsapp": "2348000000001",
+    "phone": "+234 800 000 0001",
+    "email": "hello@adebayofashion.example.com",
+    "address": "12 Bode Thomas Street, Surulere, Lagos",
+    "hours": [
+      {
+        "days": "Mon-Sat",
+        "hours": "9am-7pm"
+      },
+      {
+        "days": "Sun",
+        "hours": "1pm-5pm"
+      }
+    ],
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.com/adebayofashion"
+      }
+    ]
+  },
+  "chat": {
+    "enabled": true,
+    "greeting": "Hi! Need help with sizing or placing an order? I'm here to assist."
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Surulere, Lagos | Mon-Sat 9am-7pm, Sun 1pm-5pm",
+    "showPoweredBy": false
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": "Home",
+      "description": "Showcasing the finest ready-to-wear and made-to-order styles from Surulere Lagos.",
+      "sections": [
+        {
+          "id": "home-hero",
+          "tone": "default",
+          "eyebrow": "Surulere, Lagos",
+          "type": "hero",
+          "variant": "editorial",
+          "heading": "Ankara, aso oke and corporate cuts, made in Surulere",
+          "subheading": "Sizes S to XXL. Not your size? We make it in 5 days. Free alteration on first fitting. Same-day delivery in Lagos. GIG shipping nationwide.",
+          "primaryCta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi, I want to order from Adebayo Fashion House."
+            }
+          },
+          "secondaryCta": {
+            "label": "See the collection",
+            "action": {
+              "kind": "anchor",
+              "sectionId": "home-featured"
+            }
+          },
+          "image": {
+            "src": "https://picsum.photos/seed/adebayo-store-front/1200/800",
+            "alt": "Storefront of Adebayo Fashion House in Surulere Lagos"
+          },
+          "badges": [
+            "Same-day delivery in Lagos",
+            "Sizes S to XXL",
+            "Free alteration on first fitting"
+          ]
+        },
+        {
+          "id": "home-featured",
+          "tone": "surface",
+          "eyebrow": "Featured",
+          "type": "product_grid",
+          "variant": "editorial",
+          "heading": "Handpicked styles to elevate your wardrobe",
+          "subheading": "Tap order and your message is already typed.",
+          "columns": 3,
+          "items": [
+            {
+              "id": "ankara-wrap-dress",
+              "name": "Ankara Wrap Dress",
+              "description": "Knee-length wrap dress in bold ankara print, lined, side pockets.",
+              "price": {
+                "amount": 28500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-wrap-dress/1200/800",
+                "alt": "Woman wearing a knee-length Ankara wrap dress with side pockets"
+              }
+            },
+            {
+              "id": "aso-oke-agbada-set",
+              "name": "Aso Oke Agbada Set (3 piece)",
+              "description": "Hand-woven aso oke agbada with matching sokoto and fila. Made to order.",
+              "price": {
+                "amount": 145000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/aso-oke-agbada/1200/800",
+                "alt": "Man wearing hand-woven aso oke agbada set with sokoto and fila"
+              }
+            },
+            {
+              "id": "slim-fit-corporate-shirt",
+              "name": "Slim-fit Corporate Shirt",
+              "description": "Cotton poplin shirt, wrinkle resistant. White, sky blue, or pale pink.",
+              "price": {
+                "amount": 14500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/corporate-shirt/1200/800",
+                "alt": "Slim-fit corporate shirt in cotton poplin"
+              }
+            },
+            {
+              "id": "tailored-office-trousers",
+              "name": "Tailored Office Trousers",
+              "description": "High-waist for women, straight-cut for men. Black, navy or charcoal.",
+              "price": {
+                "amount": 18000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/office-trousers/1200/800",
+                "alt": "Tailored office trousers for men and women"
+              }
+            },
+            {
+              "id": "ankara-peplum-top",
+              "name": "Ankara Peplum Top",
+              "description": "Fitted peplum top in assorted ankara prints.",
+              "price": {
+                "amount": 16500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-peplum/1200/800",
+                "alt": "Fitted Ankara peplum top in assorted prints"
+              }
+            },
+            {
+              "id": "senator-wear",
+              "name": "Senator Wear (Two piece)",
+              "description": "Classic senator top and trouser in premium cashmere fabric.",
+              "price": {
+                "amount": 42000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/senator-wear/1200/800",
+                "alt": "Classic senator wear two-piece in premium cashmere"
+              }
+            },
+            {
+              "id": "aso-oke-gele-ipeleset",
+              "name": "Aso Oke Gele and Ipele Set",
+              "description": "Pre-tied gele with matching ipele, ready for owambe.",
+              "price": {
+                "amount": 35000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/aso-oke-gele/1200/800",
+                "alt": "Pre-tied Aso Oke gele and matching ipele set"
+              }
+            },
+            {
+              "id": "ankara-short-sleeve-shirt",
+              "name": "Ankara Short-sleeve Shirt",
+              "description": "Relaxed fit ankara shirt for men, great for casual Fridays.",
+              "price": {
+                "amount": 17500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-shirt/1200/800",
+                "alt": "Relaxed fit Ankara short-sleeve shirt for men"
+              }
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "home-how-it-works",
+          "tone": "default",
+          "eyebrow": "How buying works",
+          "type": "feature_list",
+          "variant": "icons",
+          "heading": "Order with ease from Surulere to your doorstep",
+          "items": [
+            {
+              "icon": "truck",
+              "title": "Same-day delivery in Lagos",
+              "body": "Order before 2pm and get your clothes delivered the same day in Lagos."
+            },
+            {
+              "icon": "gift",
+              "title": "Free alteration on first fitting",
+              "body": "Your first fitting alteration is free to ensure perfect fit."
+            },
+            {
+              "icon": "shirt",
+              "title": "Sizes S to XXL",
+              "body": "If it's not your size, we make it in 5 days."
+            },
+            {
+              "icon": "truck",
+              "title": "Nationwide shipping",
+              "body": "We ship outside Lagos with GIG Logistics; delivery fee paid on arrival."
+            }
+          ]
+        },
+        {
+          "id": "home-about",
+          "tone": "surface",
+          "eyebrow": "About Adebayo Fashion House",
+          "type": "about",
+          "variant": "split",
+          "heading": "Crafted in Surulere, tailored for Lagos",
+          "paragraphs": [
+            "We offer ready-to-wear and made-to-order menswear and womenswear specializing in ankara, aso oke and corporate wear. Our pieces blend tradition with modern style, made locally in Surulere Lagos.",
+            "We deliver same-day within Lagos and ship nationwide with GIG Logistics. Sizes run from S to XXL, with custom sizes available in five days, plus free alterations on your first fitting."
+          ],
+          "image": {
+            "src": "https://picsum.photos/seed/adebayo-fabrics/1200/800",
+            "alt": "Close-up of fabrics used at Adebayo Fashion House"
+          }
+        },
+        {
+          "id": "home-testimonials",
+          "tone": "default",
+          "eyebrow": "What customers say",
+          "type": "testimonials",
+          "variant": "cards",
+          "heading": "Trusted by Lagos fashion lovers",
+          "items": [
+            {
+              "quote": "The agbada fit perfectly and arrived before my brother's wedding. Fabric quality is serious.",
+              "author": "Tolu A.",
+              "rating": 5
+            },
+            {
+              "quote": "Ordered the ankara jumpsuit on WhatsApp and it came the same day. Very responsive.",
+              "author": "Chiamaka O.",
+              "rating": 5
+            }
+          ]
+        },
+        {
+          "id": "home-faq",
+          "tone": "surface",
+          "eyebrow": "FAQs",
+          "type": "faq",
+          "variant": "accordion",
+          "heading": "Your questions answered",
+          "items": [
+            {
+              "q": "Do you deliver outside Lagos?",
+              "a": "Yes. Within Lagos we deliver same day for orders confirmed before 2pm. Outside Lagos we ship with GIG Logistics and you pay the delivery fee on arrival."
+            },
+            {
+              "q": "What if my size is not available?",
+              "a": "We stock S to XXL. If you need another size we can make it for you in 5 days."
+            },
+            {
+              "q": "Do you do alterations?",
+              "a": "Your first fitting alteration is free."
+            }
+          ]
+        },
+        {
+          "id": "home-cta-banner",
+          "tone": "primary",
+          "type": "cta_banner",
+          "variant": "centered",
+          "heading": "Ready to elevate your wardrobe?",
+          "body": "Tap order and your message is ready to send on WhatsApp.",
+          "cta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi, I'd like to place an order with Adebayo Fashion House."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask about sizing",
+            "action": {
+              "kind": "chat",
+              "prompt": "I have questions about sizes and availability."
+            }
+          }
+        },
+        {
+          "id": "home-contact",
+          "tone": "surface",
+          "eyebrow": "Get in touch",
+          "type": "contact",
+          "variant": "split",
+          "heading": "Visit or message us",
+          "body": "Located in Surulere Lagos. Open Mon-Sat 9am-7pm, Sun 1pm-5pm.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "slug": "shop",
+      "title": "Shop",
+      "description": "Browse our full collection of ready-to-wear and made-to-order clothing.",
+      "sections": [
+        {
+          "id": "shop-men",
+          "tone": "surface",
+          "eyebrow": "Men's collection",
+          "type": "product_grid",
+          "variant": "cards",
+          "heading": "Menswear in Ankara, aso oke and corporate styles",
+          "columns": 3,
+          "items": [
+            {
+              "id": "aso-oke-agbada-set",
+              "name": "Aso Oke Agbada Set (3 piece)",
+              "description": "Hand-woven aso oke agbada with matching sokoto and fila. Made to order.",
+              "price": {
+                "amount": 145000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/aso-oke-agbada/1200/800",
+                "alt": "Man wearing hand-woven aso oke agbada set with sokoto and fila"
+              }
+            },
+            {
+              "id": "slim-fit-corporate-shirt",
+              "name": "Slim-fit Corporate Shirt",
+              "description": "Cotton poplin shirt, wrinkle resistant. White, sky blue, or pale pink.",
+              "price": {
+                "amount": 14500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/corporate-shirt/1200/800",
+                "alt": "Slim-fit corporate shirt in cotton poplin"
+              }
+            },
+            {
+              "id": "senator-wear",
+              "name": "Senator Wear (Two piece)",
+              "description": "Classic senator top and trouser in premium cashmere fabric.",
+              "price": {
+                "amount": 42000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/senator-wear/1200/800",
+                "alt": "Classic senator wear two-piece in premium cashmere"
+              }
+            },
+            {
+              "id": "ankara-short-sleeve-shirt",
+              "name": "Ankara Short-sleeve Shirt",
+              "description": "Relaxed fit ankara shirt for men, great for casual Fridays.",
+              "price": {
+                "amount": 17500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-shirt/1200/800",
+                "alt": "Relaxed fit Ankara short-sleeve shirt for men"
+              }
+            },
+            {
+              "id": "men-kaftan",
+              "name": "Kaftan (Men)",
+              "description": "Embroidered cotton kaftan with matching cap.",
+              "price": {
+                "amount": 38000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/men-kaftan/1200/800",
+                "alt": "Embroidered cotton kaftan with matching cap for men"
+              }
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "shop-women",
+          "tone": "default",
+          "eyebrow": "Women's collection",
+          "type": "product_grid",
+          "variant": "cards",
+          "heading": "Feminine cuts in Ankara and aso oke",
+          "columns": 3,
+          "items": [
+            {
+              "id": "ankara-wrap-dress",
+              "name": "Ankara Wrap Dress",
+              "description": "Knee-length wrap dress in bold ankara print, lined, side pockets.",
+              "price": {
+                "amount": 28500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-wrap-dress/1200/800",
+                "alt": "Woman wearing a knee-length Ankara wrap dress with side pockets"
+              }
+            },
+            {
+              "id": "ankara-peplum-top",
+              "name": "Ankara Peplum Top",
+              "description": "Fitted peplum top in assorted ankara prints.",
+              "price": {
+                "amount": 16500,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-peplum/1200/800",
+                "alt": "Fitted Ankara peplum top in assorted prints"
+              }
+            },
+            {
+              "id": "aso-oke-gele-ipeleset",
+              "name": "Aso Oke Gele and Ipele Set",
+              "description": "Pre-tied gele with matching ipele, ready for owambe.",
+              "price": {
+                "amount": 35000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/aso-oke-gele/1200/800",
+                "alt": "Pre-tied Aso Oke gele and matching ipele set"
+              }
+            },
+            {
+              "id": "ankara-jumpsuit",
+              "name": "Ankara Jumpsuit",
+              "description": "Wide-leg jumpsuit with belt in ankara print.",
+              "price": {
+                "amount": 32000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/ankara-jumpsuit/1200/800",
+                "alt": "Wide-leg Ankara jumpsuit with belt"
+              }
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "shop-corporate",
+          "tone": "surface",
+          "eyebrow": "Corporate wear",
+          "type": "product_grid",
+          "variant": "cards",
+          "heading": "Office-ready shirts, trousers and suits",
+          "columns": 3,
+          "items": [
+            {
+              "id": "tailored-office-trousers",
+              "name": "Tailored Office Trousers",
+              "description": "High-waist for women, straight-cut for men. Black, navy or charcoal.",
+              "price": {
+                "amount": 18000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/office-trousers/1200/800",
+                "alt": "Tailored office trousers for men and women"
+              }
+            },
+            {
+              "id": "pencil-skirt",
+              "name": "Corporate Pencil Skirt",
+              "description": "Stretch crepe pencil skirt, knee length, hidden zip.",
+              "price": {
+                "amount": 15000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/pencil-skirt/1200/800",
+                "alt": "Stretch crepe corporate pencil skirt"
+              }
+            },
+            {
+              "id": "blazer-suit",
+              "name": "Two-piece Blazer Suit",
+              "description": "Single-breasted blazer with matching trousers, fully lined.",
+              "price": {
+                "amount": 78000,
+                "currency": "NGN"
+              },
+              "image": {
+                "src": "https://picsum.photos/seed/blazer-suit/1200/800",
+                "alt": "Two-piece single-breasted blazer suit"
+              }
+            }
+          ],
+          "itemAction": "whatsapp",
+          "itemActionLabel": "Order"
+        },
+        {
+          "id": "shop-cta-banner",
+          "tone": "primary",
+          "type": "cta_banner",
+          "variant": "split",
+          "heading": "Can't find your size or style?",
+          "body": "Chat with us for sizing questions or place your order on WhatsApp.",
+          "cta": {
+            "label": "Order on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi, I want to order from Adebayo Fashion House."
+            }
+          },
+          "secondaryCta": {
+            "label": "Ask about sizing",
+            "action": {
+              "kind": "chat",
+              "prompt": "I have questions about sizes and availability."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "slug": "contact",
+      "title": "Contact",
+      "description": "Visit us or get in touch by phone, email or WhatsApp.",
+      "sections": [
+        {
+          "id": "contact-main",
+          "tone": "surface",
+          "eyebrow": "Contact Adebayo Fashion House",
+          "type": "contact",
+          "variant": "split",
+          "heading": "Find us in Surulere Lagos",
+          "body": "Open Mon-Sat 9am-7pm, Sun 1pm-5pm. Reach out any time by WhatsApp or phone.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    }
+  ]
+}

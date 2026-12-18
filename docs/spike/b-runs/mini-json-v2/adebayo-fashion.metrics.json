@@ -1,0 +1,167 @@
+[
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": false,
+    "repairs": 1,
+    "lint_repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 2,
+    "input_tokens": 22705,
+    "output_tokens": 10199,
+    "reasoning_tokens": 0,
+    "seconds": 194.44,
+    "usd": 0.0254,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 3,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 3,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "pages.0.sections.6.variant: 'primary' is not one of ['centered', 'split']"
+      ],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.33:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.33:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": false,
+    "repairs": 1,
+    "lint_repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 2,
+    "input_tokens": 22698,
+    "output_tokens": 10169,
+    "reasoning_tokens": 0,
+    "seconds": 161.92,
+    "usd": 0.02535,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "pages.0.sections.6.variant: 'primary' is not one of ['centered', 'split']"
+      ],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.28:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.28:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-4.1-mini",
+    "mode": "json",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": false,
+    "repairs": 1,
+    "lint_repairs": 0,
+    "strict_level": null,
+    "schema_fallbacks": 0,
+    "calls": 2,
+    "input_tokens": 22797,
+    "output_tokens": 10367,
+    "reasoning_tokens": 0,
+    "seconds": 169.26,
+    "usd": 0.025706,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      [
+        "pages.0.sections.6.variant: 'primary' is not one of ['centered', 'split']"
+      ],
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  }
+]

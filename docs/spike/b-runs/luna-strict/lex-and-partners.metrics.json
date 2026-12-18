@@ -1,0 +1,115 @@
+[
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11137,
+    "output_tokens": 3195,
+    "reasoning_tokens": 273,
+    "seconds": 19.58,
+    "usd": 0.002711,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11141,
+    "output_tokens": 2966,
+    "reasoning_tokens": 188,
+    "seconds": 15.29,
+    "usd": 0.002597,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 2,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 2,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.1",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11129,
+    "output_tokens": 3012,
+    "reasoning_tokens": 423,
+    "seconds": 18.26,
+    "usd": 0.002619,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  }
+]

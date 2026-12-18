@@ -1,0 +1,123 @@
+[
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11267,
+    "output_tokens": 3288,
+    "reasoning_tokens": 293,
+    "seconds": 19.95,
+    "usd": 0.002771,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 0,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 0,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [],
+    "findings_raw": [],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11259,
+    "output_tokens": 3209,
+    "reasoning_tokens": 223,
+    "seconds": 18.62,
+    "usd": 0.00273,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "duplicate_heading",
+        "severity": "warn",
+        "path": "pages.2.sections.0.heading",
+        "message": "same heading as pages.0.sections.4"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "duplicate_heading",
+        "severity": "warn",
+        "path": "pages.2.sections.0.heading",
+        "message": "same heading as pages.0.sections.4"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Lex & Partners",
+    "blueprint": "professional_services",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "lint_repairs": 0,
+    "effort_downgrades": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 11259,
+    "output_tokens": 3195,
+    "reasoning_tokens": 263,
+    "seconds": 19.7,
+    "usd": 0.002723,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.3",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.3",
+        "message": "two 'feature_list' sections in a row on page 'services'"
+      }
+    ],
+    "error": null
+  }
+]

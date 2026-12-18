@@ -1,0 +1,155 @@
+[
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 12324,
+    "output_tokens": 5787,
+    "reasoning_tokens": 267,
+    "seconds": 32.45,
+    "usd": 0.004126,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 1,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 1,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 12316,
+    "output_tokens": 6009,
+    "reasoning_tokens": 247,
+    "seconds": 27.45,
+    "usd": 0.004236,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 2,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 2,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.24:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.2",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "error": null
+  },
+  {
+    "brief": "Adebayo Fashion House",
+    "blueprint": "retail_store",
+    "model": "gpt-6-luna",
+    "mode": "strict",
+    "effort": "low",
+    "valid": true,
+    "first_pass_valid": true,
+    "repairs": 0,
+    "strict_level": 0,
+    "schema_fallbacks": 0,
+    "calls": 1,
+    "input_tokens": 12312,
+    "output_tokens": 6027,
+    "reasoning_tokens": 231,
+    "seconds": 33.14,
+    "usd": 0.004245,
+    "lint_errors_raw": 0,
+    "lint_warnings_raw": 2,
+    "lint_errors_final": 0,
+    "lint_warnings_final": 2,
+    "fixes": [],
+    "attempt_errors": [
+      []
+    ],
+    "findings_final": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.26:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.4",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "findings_raw": [
+      {
+        "code": "contrast_accent",
+        "severity": "warn",
+        "path": "theme.palette.accent",
+        "message": "accent #c9a24b on background is 2.26:1 (decorative use only, needs 3.0:1 to be safe for large text)"
+      },
+      {
+        "code": "adjacent_duplicate_section",
+        "severity": "warn",
+        "path": "pages.1.sections.4",
+        "message": "two 'product_grid' sections in a row on page 'shop'"
+      }
+    ],
+    "error": null
+  }
+]
