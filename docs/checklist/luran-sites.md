@@ -62,7 +62,7 @@ SOP: `docs/sop/qa-loop.md`. Reports: `docs/qa/seeded-defect-report.md`, `docs/qa
 - [x] Q4 publish smoke module (tested) and resource measurement on the host and in Docker (1536m / 2 CPU)
 - [x] Queue limit (429) and browser recycling in the worker
 - [x] Docker measurement at `--memory=1536m --cpus=2` (`docs/qa/resource-report.md`)
-- [ ] Claude in the critique comparison (needs `ANTHROPIC_API_KEY`)
+- [x] Claude in the critique comparison: `claude-sonnet-5-5` on a 5-case subset, about $0.34 total (`docs/qa/critique-report.md`, `docs/qa/spend.md`)
 - [ ] Network-level egress deny for the production worker
 - [ ] Detection and critique re-measured on the 20 benchmark briefs; human raters on a sample
 - [ ] Contrast over photos/gradients (currently `QA_CONTRAST_UNVERIFIABLE`, never blocks)

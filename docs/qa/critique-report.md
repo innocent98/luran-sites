@@ -4,7 +4,7 @@
 
 ## What it does
 `src/qa/critique/loop.ts` (`runCritiqueLoop`): render -> deterministic QA (Q1) -> tile the 360px and 1280px home-page screenshots (`images.ts`, labelled with page range and section ids) -> one vision call carrying the findings, the screenshots and the rubric (`rubric.ts`, condensed from `docs/rubric.md` v1 on `feature/site-benchmark`) -> the reply goes through the SAME `proposeEdit` pipeline as the chat editor (`src/edit/propose.ts`, now accepting `images`, `extraSystem`, `fullContext`): zod validation, `applyEditOps`, markup/`javascript:` filter, bulk-link-rewrite guard, mass-delete question -> re-render. **At most 2 rounds**; round 2 runs only if actionable findings remain. A round that introduces a NEW error-level finding is **reverted and the loop stops** (regression guard). Every round (ops, summary, usage, new errors, findings after) is recorded in the result. The model sees only findings a spec edit can fix (`ACTIONABLE`): not the 8px body margin, tap sizes, axe, perf or oversized thumbnails.
-Provider interface: `provider.ts` (`CritiqueProvider`). OpenAI is wired and tested. **Claude is a stub that refuses (`tested: false`)**: no Anthropic key existed. The lead says the env var will be `ANTHROPIC_API_KEY`; wiring is described in the stub (reuse the validate/apply tail of `proposeEdit`, add image blocks, add a price).
+Provider interface: `provider.ts` (`CritiqueProvider`). OpenAI is wired and tested. **Claude is wired through `anthropic.ts` and was run on a 5-case subset only (see "Claude addendum" at the end)**. The lead says the env var will be `ANTHROPIC_API_KEY`; wiring is described in the stub (reuse the validate/apply tail of `proposeEdit`, add image blocks, add a price).
 
 ## Which models accept images (probed, not assumed)
 `scripts/qa-vision-probe.ts`, results in `docs/qa/vision-probe.json`: **all 11 probed models accepted an image and answered a simple colour question correctly** (gpt-4o-mini, gpt-4o, gpt-4.1-mini, gpt-4.1, gpt-5.4-nano, gpt-5.4-mini, gpt-5.5, gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol, gpt-6.3-astra); latency 1.2 to 3.9 s on a tiny image. Accepting an image says nothing about quality, so two were compared on real work.
@@ -41,7 +41,7 @@ What the numbers mean:
 3. **The rubric score is one LLM judge.** No human rater, no variance estimate, one run per case, a model from the same vendor as the critics. Treat deltas under about 0.3 as noise. The rubric itself (`docs/rubric.md`) is meant for two human raters; this is a proxy, not that.
 4. **No-defect controls were still edited (2 of 3 for both models)**, with no measurable harm but no benefit. A production gate should skip the loop entirely when QA finds no error-level finding.
 5. **Fix rate counts "the expected code is gone", not "the result is good".** Spot checks of the ops looked sensible (alt text describing the image, link retargeted or button removed, heading shortened), but I did not review every op by eye, and a fix can change copy (a shortened product name).
-6. **Claude is untested.** Nothing here says anything about Claude models.
+6. **Claude is only sampled**: 5 cases, one model, one run each (addendum below). It says almost nothing about Claude's real fix rate.
 7. **Cost excludes the second render and the QA run** (compute, see `resource-report.md`), and excludes retries on network errors (the OpenAI endpoint dropped connections several times; the eval retries up to 4 times).
 
 ## Recommendation
@@ -52,3 +52,18 @@ Run the loop **only when the deterministic QA reports at least one error-level f
 export OPENAI_API_KEY=...   # from the backend .env, never printed
 QA_RENDER_PORT=3117 npx tsx scripts/qa-critique-eval.ts --models gpt-6-luna,gpt-4.1   # resumable; --report only summarises
 ```
+
+## Claude addendum (5 cases, one model)
+Run 2026-12-18 under a hard cap of $1 (spend guard `--max-usd`, estimated spend stayed at about $0.34). Model **`claude-sonnet-5-5`**: the id comes from `GET /v1/models` on our key (the list also had Opus 5.5, Haiku 5.5, Fable 5.2 and older ones), the price from the Anthropic pricing page on the same day: **$2 in / $10 out per 1M tokens (real, not an estimate)**. One model only, because a second would not fit the cap in a way that means anything on five cases. Same pipeline, same prompt (v2), same blind `gpt-5.5` judge, same 2-round limit and revert guard; images go in as base64. The five cases are the ones where both OpenAI models had a clear before/after: three seeded defects the loops fix (`overflow-hero-heading`, `image-broken`, `link-404`), the hard surface-tone contrast case, and one real generated site. `gpt-6-luna` was re-run on the same five for a like-for-like comparison. Raw: `docs/qa/critique/addendum/`.
+
+| | claude-sonnet-5-5 | gpt-6-luna (same 5 cases) |
+|---|---|---|
+| Defect fixed (QA error gone) | 4 of 4 seeded | 4 of 4 seeded |
+| Surface-tone contrast case | fixed in 1 round, by recolouring the **theme surface** to a light warm grey | fixed in 2 rounds, by switching the section tone to inverted |
+| Judge delta (mean of 5) | +0.73 | +0.50 |
+| Real site (`glow-salon.run1`) | one edit (darker brand colour), judge 3.5 to 3.5 | one edit (section tone), judge 3.5 to 3.5 |
+| Cost for the 5 loops | **$0.219 (about $0.044 per loop)** | $0.008 ($0.0016 per loop) |
+| LLM time, 5 loops | 34 s | 61 s |
+| Input tokens per round | about 19k | about 12k |
+
+What it shows and what it does not: on these five Claude Sonnet fixed everything luna fixed, faster per call, and in one round where luna needed two on the hardest case, but it changed the theme surface colour of a whole dark site to light grey to do it, which fixes the contrast finding and also changes the look of every dark section (the judge scored +0.17 for it; a human might not like it). It costs about **28x** more per loop than `gpt-6-luna` at these prices. Five cases are far too few to rank models: the two are not distinguishable here on quality, and the cost difference is what separates them. The recommendation stays `gpt-6-luna`, with Claude as the fallback if luna's reverted-round rate turns out to matter in production.

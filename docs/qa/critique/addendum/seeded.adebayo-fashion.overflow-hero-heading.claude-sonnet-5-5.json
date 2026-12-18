@@ -1,0 +1,87 @@
+{
+ "case": "seeded.adebayo-fashion.overflow-hero-heading",
+ "set": "seeded",
+ "defect": "overflow-hero-heading",
+ "expect": [
+  "QA_OVERFLOW_X",
+  "QA_TEXT_OFFSCREEN"
+ ],
+ "sectionId": "hero",
+ "model": "claude-sonnet-5-5",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Replaced the unbreakable hero heading with the site's tagline so it wraps on phones, and changed the hero image description to match the fabric swatches and tape measure it shows.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "hero",
+     "props": {
+      "heading": "Made-to-measure and ready-to-wear, cut in Lagos",
+      "image": {
+       "src": "/assets/adebayo-fashion/hero.webp",
+       "alt": "Swatches of pinstripe, striped, adire and ankara cloth with a yellow tape measure"
+      }
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 16039,
+    "outputTokens": 612,
+    "ms": 6978,
+    "calls": 1,
+    "usd": 0.038198,
+    "model": "claude-sonnet-5-5",
+    "repaired": false
+   },
+   "renderMs": 7242
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_TEXT_OFFSCREEN",
+   "severity": "error",
+   "sectionId": "hero",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.038198,
+ "llmMs": 6978,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 1,
+   "spacing": 2,
+   "imagery": 3,
+   "copy": 1,
+   "brand_fit": 3,
+   "mobile": 2
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 4,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 2,
+  "meanAfter": 4,
+  "preferred": "after",
+  "inTokens": 7865,
+  "outTokens": 103,
+  "ms": 6234,
+  "model": "gpt-5.5"
+ }
+}

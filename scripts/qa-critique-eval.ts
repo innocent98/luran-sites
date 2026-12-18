@@ -8,14 +8,23 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from "node:path";
 import OpenAI from "openai";
 import { SiteSpec } from "../src/spec";
+import { migrateToLatest } from "../src/spec/migrate";
+
+/** Older generator output (`version: 1`) is migrated to the current contract before parsing. */
+function load(raw: unknown): SiteSpec {
+  const m = migrateToLatest(raw);
+  if (!m.ok) throw new Error(`cannot migrate: ${m.error.message}`);
+  return SiteSpec.parse(m.doc);
+}
 import { launchBrowser } from "../src/qa/browser";
 import { judgePair } from "../src/qa/critique/judge";
 import { runCritiqueLoop, renderSnap } from "../src/qa/critique/loop";
-import { openAiProvider } from "../src/qa/critique/provider";
+import { claudeProvider, openAiProvider } from "../src/qa/critique/provider";
 import { DEFECTS } from "../src/qa/seed/defects";
 import { mockFixtureHost } from "../src/qa/seed/fixtures";
 
-const OUT = path.resolve("docs/qa/critique");
+const argv = (n: string) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : undefined; };
+const OUT = path.resolve(argv("--out") ?? "docs/qa/critique");
 const JUDGE = process.env.QA_JUDGE_MODEL ?? "gpt-5.5";
 const arg = (n: string) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : undefined; };
 const SEEDED = ["overflow-hero-heading", "overflow-product-name", "contrast-body-text", "contrast-surface-tone", "alt-filename", "link-404", "image-broken", "image-huge-original"];
@@ -34,15 +43,17 @@ function cases(): Case[] {
         const d = DEFECTS.find((x) => x.id === id)!;
         const a = d.apply!(clean);
         if (!a) continue;
-        out.push({ id: `seeded.${site}.${id}`, set: "seeded", spec: SiteSpec.parse(a.spec), defect: id, expect: d.expect, sectionId: a.sectionId });
+        out.push({ id: `seeded.${site}.${id}`, set: "seeded", spec: load(a.spec), defect: id, expect: d.expect, sectionId: a.sectionId });
       }
     }
   }
   if (!set || set === "real") {
-    for (const r of REAL) out.push({ id: `real.${r}`, set: "real", spec: SiteSpec.parse(JSON.parse(readFileSync(`docs/spike/b-runs/luna-strict-v4/${r}.json`, "utf8"))) });
+    for (const r of REAL) out.push({ id: `real.${r}`, set: "real", spec: load(JSON.parse(readFileSync(`docs/spike/b-runs/luna-strict-v4/${r}.json`, "utf8"))) });
   }
   const only = arg("--only");
-  return only ? out.filter((c) => c.id.includes(only)) : out;
+  const exact = arg("--cases")?.split(",");
+  const list = only ? out.filter((c) => c.id.includes(only)) : out;
+  return exact ? list.filter((c) => exact.includes(c.id)) : list;
 }
 
 async function main() {
@@ -52,15 +63,18 @@ async function main() {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 120_000, maxRetries: 4 });
   const browser = await launchBrowser();
   const cache = path.resolve(".qa-cache/images");
+  const maxUsd = Number(arg("--max-usd") ?? "Infinity"); // hard stop for this invocation (critic + judge estimates)
+  let spent = 0;
   try {
     for (const c of cases()) {
+      if (spent >= maxUsd) { console.log(`STOP: estimated spend ${spent.toFixed(3)} reached --max-usd ${maxUsd}`); break; }
       const todo = models.filter((m) => !existsSync(path.join(OUT, `${c.id}.${m}.json`)));
       if (!todo.length) continue;
       const shots = path.resolve("qa-out/critique", c.id);
       const initial = await renderSnap(c.spec, { browser, outDir: path.join(shots, "initial"), imageCacheDir: cache, prepare: mockFixtureHost });
       await Promise.all(todo.map(async (m) => {
         try {
-          const r = await runCritiqueLoop({ spec: c.spec, provider: openAiProvider(m, client), browser, outDir: path.join(shots, m), imageCacheDir: cache, initial, prepare: mockFixtureHost });
+          const r = await runCritiqueLoop({ spec: c.spec, provider: m.startsWith("claude") ? claudeProvider(process.env.ANTHROPIC_API_KEY ?? "", m) : openAiProvider(m, client), browser, outDir: path.join(shots, m), imageCacheDir: cache, initial, prepare: mockFixtureHost });
           const changed = JSON.stringify(r.finalSpec) !== JSON.stringify(c.spec);
           let judge = null;
           if (changed) {
@@ -74,6 +88,7 @@ async function main() {
             before: slim(r.before.findings), after: slim(r.after.findings),
             llmUsd: r.llmUsd, llmMs: r.llmMs, regressionsIntroduced: r.regressionsIntroduced, judge,
           };
+          spent += (r.llmUsd ?? 0) + (judge && "inTokens" in judge ? (judge.inTokens * 1.25 + judge.outTokens * 10) / 1e6 : 0); // judge price is a guess, see docs/qa/spend.md
           writeFileSync(path.join(OUT, `${c.id}.${m}.json`), JSON.stringify(row, null, 1));
           console.log(`${c.id} ${m}: rounds=${r.rounds.map((x) => x.kind + (x.reverted ? "(reverted)" : "")).join(",")} before=${row.before.length} after=${row.after.length} usd=${r.llmUsd?.toFixed(5)} judge=${judge && "meanBefore" in judge ? `${judge.meanBefore}->${judge.meanAfter}` : judge ? "err" : "-"}`);
         } catch (e) {

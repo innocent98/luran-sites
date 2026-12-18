@@ -1,0 +1,77 @@
+{
+ "case": "real.glow-salon.run1",
+ "set": "real",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Changed the testimonials section from the primary tone to the surface tone to address its reported text contrast issue.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "home-reviews",
+     "props": {
+      "tone": "surface"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 12026,
+    "outputTokens": 431,
+    "ms": 12532,
+    "calls": 1,
+    "usd": 0.0014181,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7497
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.0014181,
+ "llmMs": 12532,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.5,
+  "meanAfter": 3.5,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 207,
+  "ms": 7572,
+  "model": "gpt-5.5"
+ }
+}

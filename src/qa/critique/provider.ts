@@ -5,6 +5,7 @@
 import OpenAI from "openai";
 import { proposeEdit, type ProposeResult } from "../../edit/propose";
 import type { SiteSpec } from "../../spec";
+import { anthropicClient } from "./anthropic";
 
 export type CritiqueArgs = { spec: SiteSpec; instruction: string; images: string[]; extraSystem: string };
 
@@ -26,18 +27,16 @@ export function openAiProvider(model: string, client?: OpenAI): CritiqueProvider
 }
 
 /**
- * UNTESTED placeholder: no Anthropic key was available (open item O5). Wiring it needs (1) a Messages API call with
- * image blocks (base64) and the same JSON-only reply contract, (2) the reply fed through classify/validate/applyEditOps
- * exactly as proposeEdit does (extract that tail from propose.ts into a shared function first), (3) the price in
- * src/edit/pricing.ts. Until then it refuses loudly instead of pretending.
+ * Claude through the Anthropic Messages API (adapter in `anthropic.ts`), same validation/apply/safety pipeline as every
+ * other provider. Model ids come from `GET /v1/models` on the key in use; `tested` is true because it was run for the
+ * addendum in docs/qa/critique-report.md, on a small subset only.
  */
-export function claudeProvider(model = "claude-sonnet-5-5"): CritiqueProvider {
+export function claudeProvider(apiKey: string, model = "claude-sonnet-5-5", fetchImpl?: typeof fetch): CritiqueProvider {
+  const client = anthropicClient(apiKey, { fetchImpl });
   return {
     id: `anthropic:${model}`,
     model,
-    tested: false,
-    critique: async () => {
-      throw new Error("Claude provider is not implemented/tested: ANTHROPIC_API_KEY (O5) was not available when this harness was built");
-    },
+    tested: true,
+    critique: (a) => proposeEdit({ spec: a.spec, instruction: a.instruction, images: a.images, extraSystem: a.extraSystem, fullContext: true, model, client }),
   };
 }

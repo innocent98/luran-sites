@@ -14,7 +14,7 @@ Generated sites can be broken in ways a schema cannot see (overflowing headings,
 | Worker | small Node service (`src/qa/server.ts`: `POST /qa`, bearer token, host allow-list, FIFO queue, 429 when full, browser recycle) plus CLI `scripts/qa.ts` | Python-side Playwright (second runtime, and the renderer is Node) |
 | SSRF | `src/qa/net-policy.ts`: browser context route, DNS-pinned prober, IPv6 embedded-IPv4 decoding, renderer port pinning. Residual: browser DNS rebinding, so the network must also deny private ranges (see `docs/qa/resource-report.md`) | Allow-list only (tenant pages load third-party images) |
 | Benchmark | Defects are spec-level (a real generator/editor mistake) or SYNTHETIC DOM; an in-browser `oracle` proves a defect reached the DOM, otherwise `not-manifest`, not counted either way | Counting every injection (would credit the checker for things the renderer already prevents, or blame it for things that never happened) |
-| Critique | Same `proposeEdit` pipeline as the chat editor (all safety filters), 2 rounds max, revert guard on any new error, every round recorded; OpenAI wired, Claude stub marked untested | Free-form model output applied directly |
+| Critique | Same `proposeEdit` pipeline as the chat editor (all safety filters), 2 rounds max, revert guard on any new error, every round recorded; OpenAI and Claude (`claude-sonnet-5-5`, sampled on 5 cases) wired marked untested | Free-form model output applied directly |
 | Critique scope | Model sees only spec-fixable findings; may not remove sections or clear working images (v1 did exactly that) | Showing it every finding |
 | Publish smoke | `src/qa/smoke.ts` with injected network deps; unwired checks report `skipped / NOT verified`, never pass | Hard-coding backend calls that do not exist yet |
 
@@ -38,7 +38,6 @@ Generated sites can be broken in ways a schema cannot see (overflowing headings,
 - Do NOT deploy without the network egress deny rule in the resource report.
 
 ## Follow-ups
-- Wire `ANTHROPIC_API_KEY` for Claude and add it to the critique comparison.
 - Re-measure detection on the 20 benchmark briefs (unseen sites) and critique with two human raters.
 - Contrast over photos and gradients is unverifiable today; add a hero-overlay check in the renderer or sample background images.
 - Wire `widget_config` and `form_submit` smoke checks when the backend collections exist; run the smoke check against a real public URL.

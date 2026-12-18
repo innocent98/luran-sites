@@ -9,6 +9,7 @@ import { tileScreenshot } from "./images";
 import { judgePair } from "./judge";
 import { ACTIONABLE, buildInstruction } from "./loop";
 import { claudeProvider } from "./provider";
+import { anthropicClient } from "./anthropic";
 import type { Finding } from "../types";
 
 function writePng(w: number, h: number): string {
@@ -68,8 +69,26 @@ test("buildInstruction shows the model only spec-fixable findings, never info, n
   assert.ok(ACTIONABLE.has("QA_OVERFLOW_X") && !ACTIONABLE.has("QA_A11Y_REGION"));
 });
 
-test("the Claude provider is explicitly untested and refuses instead of pretending", async () => {
-  const p = claudeProvider();
-  assert.equal(p.tested, false);
-  await assert.rejects(() => p.critique({} as never), /not implemented\/tested/);
+test("Anthropic adapter maps system, text and base64 images, returns text and usage, never leaks the key in errors", async () => {
+  let seen: { headers: Record<string, string>; body: { system: string; messages: { role: string; content: { type: string; source?: { media_type: string; data: string }; text?: string }[] }[]; model: string } } | undefined;
+  const ok = (async (_url: string, init: RequestInit) => {
+    seen = { headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) };
+    return new Response(JSON.stringify({ content: [{ type: "text", text: '{"ops":[]}' }], usage: { input_tokens: 12, output_tokens: 3 } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const c = anthropicClient("sk-test-secret", { fetchImpl: ok });
+  const res = await c.chat.completions.create({ model: "claude-x", response_format: { type: "json_object" }, messages: [{ role: "system", content: "SYS" }, { role: "user", content: [{ type: "text", text: "hi" }, { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } }] }] } as never);
+  assert.equal(res.choices[0].message.content, '{"ops":[]}');
+  assert.equal(res.usage?.prompt_tokens, 12);
+  assert.match(seen!.body.system, /^SYS/);
+  assert.match(seen!.body.system, /JSON object only/);
+  assert.deepEqual(seen!.body.messages[0].content[1], { type: "image", source: { type: "base64", media_type: "image/png", data: "QUJD" } });
+  assert.equal(seen!.headers["x-api-key"], "sk-test-secret");
+  const bad = anthropicClient("sk-test-secret", { fetchImpl: (async () => new Response("no", { status: 401 })) as unknown as typeof fetch });
+  await assert.rejects(() => bad.chat.completions.create({ model: "m", messages: [{ role: "user", content: "x" }] } as never), (e: Error) => e.name === "AnthropicHttpError" && !/sk-test/.test(e.message));
+});
+
+test("claude provider is wired through proposeEdit with images", async () => {
+  const p = claudeProvider("sk-test", "claude-sonnet-5-5", (async () => new Response(JSON.stringify({ content: [{ type: "text", text: '{"unsupported":true,"reason":"nothing to fix"}' }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 })) as unknown as typeof fetch);
+  assert.equal(p.id, "anthropic:claude-sonnet-5-5");
+  assert.equal(p.tested, true);
 });

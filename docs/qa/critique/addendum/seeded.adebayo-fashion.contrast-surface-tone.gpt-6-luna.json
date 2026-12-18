@@ -1,0 +1,109 @@
+{
+ "case": "seeded.adebayo-fashion.contrast-surface-tone",
+ "set": "seeded",
+ "defect": "contrast-surface-tone",
+ "expect": [
+  "QA_CONTRAST_LOW",
+  "QA_CONTRAST_AA"
+ ],
+ "sectionId": "new-in",
+ "model": "gpt-6-luna",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "I lightened the muted text colour to improve the studio address contrast.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "muted": "#c3c3c3"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11768,
+    "outputTokens": 307,
+    "ms": 6231,
+    "calls": 1,
+    "usd": 0.0013303,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7160
+  },
+  {
+   "round": 2,
+   "kind": "edit",
+   "summary": "Changed the visit section to inverted tone to improve the address text contrast.",
+   "ops": [
+    {
+     "op": "update_section",
+     "sectionId": "visit",
+     "props": {
+      "tone": "inverted"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 11770,
+    "outputTokens": 411,
+    "ms": 13108,
+    "calls": 1,
+    "usd": 0.0013825,
+    "model": "gpt-6-luna",
+    "repaired": false
+   },
+   "renderMs": 7401
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_LOW",
+   "severity": "error",
+   "sectionId": "visit",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.0027128,
+ "llmMs": 19339,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 4,
+   "imagery": 5,
+   "copy": 5,
+   "brand_fit": 5,
+   "mobile": 4
+  },
+  "meanBefore": 4.5,
+  "meanAfter": 4.5,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 98,
+  "ms": 5140,
+  "model": "gpt-5.5"
+ }
+}

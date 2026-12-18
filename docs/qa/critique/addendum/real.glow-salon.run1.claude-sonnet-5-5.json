@@ -1,0 +1,76 @@
+{
+ "case": "real.glow-salon.run1",
+ "set": "real",
+ "model": "claude-sonnet-5-5",
+ "tested": true,
+ "changed": true,
+ "rounds": [
+  {
+   "round": 1,
+   "kind": "edit",
+   "summary": "Darkened the primary brand colour slightly, keeping the same berry hue, so the small \"Client\" text on the reviews section's primary background reaches the 4.5:1 contrast level.",
+   "ops": [
+    {
+     "op": "set_theme_palette",
+     "palette": {
+      "primary": "#702B41"
+     }
+    }
+   ],
+   "applied": true,
+   "reverted": false,
+   "newErrors": [],
+   "usage": {
+    "inputTokens": 16527,
+    "outputTokens": 711,
+    "ms": 8658,
+    "calls": 1,
+    "usd": 0.040164,
+    "model": "claude-sonnet-5-5",
+    "repaired": false
+   },
+   "renderMs": 7558
+  }
+ ],
+ "before": [
+  {
+   "code": "QA_CONTRAST_AA",
+   "severity": "warning",
+   "sectionId": "home-reviews",
+   "viewports": [
+    360,
+    768,
+    1280
+   ]
+  }
+ ],
+ "after": [],
+ "llmUsd": 0.040164,
+ "llmMs": 8658,
+ "regressionsIntroduced": 0,
+ "judge": {
+  "before": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "after": {
+   "hierarchy": 4,
+   "spacing": 3,
+   "imagery": 2,
+   "copy": 4,
+   "brand_fit": 4,
+   "mobile": 4
+  },
+  "meanBefore": 3.5,
+  "meanAfter": 3.5,
+  "preferred": "tie",
+  "inTokens": 7865,
+  "outTokens": 253,
+  "ms": 7040,
+  "model": "gpt-5.5"
+ }
+}
