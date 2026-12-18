@@ -2,8 +2,15 @@
  * SiteSpec v1: THE CONTRACT.
  *
  * One schema, four consumers: the AI generator, the visual/chat editor, the renderer and
- * (later) the code exporter. Change it only with the lead's say-so: every stream builds
- * against it. Additive changes are fine if you tell the lead; breaking ones are not.
+ * (later) the code exporter. Contract v1 is FROZEN (see docs/public-api.md and fixtures/contract):
+ * additive changes need a new `schema_version` plus a migrator in `migrate.ts`.
+ *
+ * Three layers, each exported so other languages can reimplement them:
+ *   1. structure   - this zod schema, exported as JSON Schema in `schema/site-spec.schema.json`
+ *                    (URL rules travel as regex `pattern`s, objects are closed: unknown keys fail);
+ *   2. cross rules - `crossRuleIssues()` below: things JSON Schema cannot say (unique page slugs,
+ *                    home page exists, nav targets exist, section ids unique site-wide);
+ *   3. edit engine - `src/edit/apply.ts` + `src/spec/safety.ts`, tested on fixtures/contract/ops.
  *
  * Safety rules baked in (do not weaken):
  *  - No HTML, no scripts, no raw CSS anywhere. All text is plain text; React escapes it.
@@ -12,36 +19,29 @@
  *  - Every section has a stable `id` so edits address it by id, never by array index.
  */
 import { z } from "zod";
+import { SAFE_IMAGE_PATTERN, SAFE_URL_PATTERN, URL_MAX_LENGTH } from "./url-rules";
 
 // ---------- primitives ----------
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "hex colour like #1a2b3c");
 const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,47}$/, "lowercase slug id");
 
-/** Links the site may render. No `javascript:`, `data:` or protocol-relative URLs. */
+/**
+ * Links the site may render. No `javascript:`, `data:` or protocol-relative URLs.
+ * The rule is a regex (see url-rules.ts) so it survives JSON Schema export.
+ */
 export const SafeUrl = z
   .string()
-  .max(1000)
-  .refine(
-    (u) =>
-      /^https:\/\/[^\s]+$/i.test(u) ||
-      /^\/(?!\/)[^\s]*$/.test(u) ||
-      /^#[a-z0-9_-]+$/i.test(u) ||
-      /^mailto:[^\s]+$/i.test(u) ||
-      /^tel:\+?[0-9 ()-]{5,24}$/.test(u),
-    "must be an https URL, a /relative path, an #anchor, mailto: or tel:",
-  );
+  .max(URL_MAX_LENGTH)
+  .regex(new RegExp(SAFE_URL_PATTERN), "must be an https URL, a /relative path, an #anchor, mailto: or tel:");
 
-/** Images the site may render: https or a relative path under /assets. */
+/** Images the site may render: https or a relative path. */
 export const SafeImageSrc = z
   .string()
-  .max(1000)
-  .refine(
-    (u) => /^https:\/\/[^\s]+$/i.test(u) || /^\/(?!\/)[^\s]*$/.test(u),
-    "must be an https URL or a /relative path",
-  );
+  .max(URL_MAX_LENGTH)
+  .regex(new RegExp(SAFE_IMAGE_PATTERN), "must be an https URL or a /relative path");
 
-export const ImageRef = z.object({
+export const ImageRef = z.strictObject({
   src: SafeImageSrc,
   alt: z.string().min(1).max(160),
 });
@@ -56,15 +56,15 @@ export type ImageRef = z.infer<typeof ImageRef>;
  *  - anchor:   scrolls to a section id on the same page
  */
 export const Action = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("link"), href: SafeUrl }),
-  z.object({ kind: z.literal("whatsapp"), message: z.string().max(300).optional() }),
-  z.object({ kind: z.literal("chat"), prompt: z.string().max(300).optional() }),
-  z.object({ kind: z.literal("anchor"), sectionId: id }),
-  z.object({ kind: z.literal("call") }),
+  z.strictObject({ kind: z.literal("link"), href: SafeUrl }),
+  z.strictObject({ kind: z.literal("whatsapp"), message: z.string().max(300).optional() }),
+  z.strictObject({ kind: z.literal("chat"), prompt: z.string().max(300).optional() }),
+  z.strictObject({ kind: z.literal("anchor"), sectionId: id }),
+  z.strictObject({ kind: z.literal("call") }),
 ]);
 export type Action = z.infer<typeof Action>;
 
-export const Cta = z.object({
+export const Cta = z.strictObject({
   label: z.string().min(1).max(32),
   action: Action,
 });
@@ -89,10 +89,10 @@ export const FontPairing = z.enum([
  */
 export const StyleFamily = z.enum(["atelier", "pulse", "bloom", "slate"]);
 
-export const Theme = z.object({
+export const Theme = z.strictObject({
   style: StyleFamily,
   fonts: FontPairing,
-  palette: z.object({
+  palette: z.strictObject({
     primary: hex,
     accent: hex,
     background: hex,
@@ -123,7 +123,7 @@ const sectionBase = {
   eyebrow: z.string().max(40).optional(),
 };
 
-export const Hero = z.object({
+export const Hero = z.strictObject({
   ...sectionBase,
   type: z.literal("hero"),
   variant: z.enum(["split", "centered", "fullbleed", "editorial"]),
@@ -136,13 +136,13 @@ export const Hero = z.object({
   badges: z.array(z.string().max(40)).max(4).default([]),
 });
 
-const Price = z.object({
+const Price = z.strictObject({
   amount: z.number().nonnegative(),
   /** ISO 4217, e.g. NGN, USD. */
   currency: z.string().length(3),
 });
 
-export const ProductItem = z.object({
+export const ProductItem = z.strictObject({
   id,
   name: z.string().min(1).max(80),
   description: z.string().max(240).optional(),
@@ -153,7 +153,7 @@ export const ProductItem = z.object({
   offeringId: z.string().max(64).optional(),
 });
 
-export const ProductGrid = z.object({
+export const ProductGrid = z.strictObject({
   ...sectionBase,
   type: z.literal("product_grid"),
   variant: z.enum(["cards", "editorial", "compact"]),
@@ -166,29 +166,29 @@ export const ProductGrid = z.object({
   itemActionLabel: z.string().max(24).default("Order"),
 });
 
-export const FeatureList = z.object({
+export const FeatureList = z.strictObject({
   ...sectionBase,
   type: z.literal("feature_list"),
   variant: z.enum(["cards", "icons", "list"]),
   heading: z.string().min(1).max(90),
   subheading: z.string().max(220).optional(),
   items: z
-    .array(z.object({ icon: IconName, title: z.string().min(1).max(60), body: z.string().max(200) }))
+    .array(z.strictObject({ icon: IconName, title: z.string().min(1).max(60), body: z.string().max(200) }))
     .min(2)
     .max(8),
 });
 
-export const About = z.object({
+export const About = z.strictObject({
   ...sectionBase,
   type: z.literal("about"),
   variant: z.enum(["split", "centered"]),
   heading: z.string().min(1).max(90),
   paragraphs: z.array(z.string().min(1).max(600)).min(1).max(4),
   image: ImageRef.optional(),
-  stats: z.array(z.object({ value: z.string().max(16), label: z.string().max(40) })).max(4).default([]),
+  stats: z.array(z.strictObject({ value: z.string().max(16), label: z.string().max(40) })).max(4).default([]),
 });
 
-export const Gallery = z.object({
+export const Gallery = z.strictObject({
   ...sectionBase,
   type: z.literal("gallery"),
   variant: z.enum(["grid", "masonry", "strip"]),
@@ -196,14 +196,14 @@ export const Gallery = z.object({
   images: z.array(ImageRef.extend({ caption: z.string().max(120).optional() })).min(3).max(12),
 });
 
-export const Testimonials = z.object({
+export const Testimonials = z.strictObject({
   ...sectionBase,
   type: z.literal("testimonials"),
   variant: z.enum(["cards", "quote", "wall"]),
   heading: z.string().min(1).max(90),
   items: z
     .array(
-      z.object({
+      z.strictObject({
         quote: z.string().min(1).max(300),
         author: z.string().min(1).max(60),
         role: z.string().max(60).optional(),
@@ -214,15 +214,15 @@ export const Testimonials = z.object({
     .max(8),
 });
 
-export const Faq = z.object({
+export const Faq = z.strictObject({
   ...sectionBase,
   type: z.literal("faq"),
   variant: z.enum(["accordion", "two_column"]),
   heading: z.string().min(1).max(90),
-  items: z.array(z.object({ q: z.string().min(1).max(160), a: z.string().min(1).max(500) })).min(2).max(12),
+  items: z.array(z.strictObject({ q: z.string().min(1).max(160), a: z.string().min(1).max(500) })).min(2).max(12),
 });
 
-export const CtaBanner = z.object({
+export const CtaBanner = z.strictObject({
   ...sectionBase,
   type: z.literal("cta_banner"),
   variant: z.enum(["centered", "split"]),
@@ -232,7 +232,7 @@ export const CtaBanner = z.object({
   secondaryCta: Cta.optional(),
 });
 
-export const Contact = z.object({
+export const Contact = z.strictObject({
   ...sectionBase,
   type: z.literal("contact"),
   variant: z.enum(["split", "card"]),
@@ -246,18 +246,18 @@ export const Contact = z.object({
 });
 
 /** Restaurant menu, salon services, price list, class timetable. */
-export const PriceList = z.object({
+export const PriceList = z.strictObject({
   ...sectionBase,
   type: z.literal("price_list"),
   variant: z.enum(["columns", "list", "cards"]),
   heading: z.string().min(1).max(90),
   groups: z
     .array(
-      z.object({
+      z.strictObject({
         title: z.string().min(1).max(60),
         items: z
           .array(
-            z.object({
+            z.strictObject({
               name: z.string().min(1).max(80),
               description: z.string().max(200).optional(),
               price: Price.optional(),
@@ -274,12 +274,12 @@ export const PriceList = z.object({
   cta: Cta.optional(),
 });
 
-export const Stats = z.object({
+export const Stats = z.strictObject({
   ...sectionBase,
   type: z.literal("stats"),
   variant: z.enum(["row", "cards"]),
   heading: z.string().max(90).optional(),
-  items: z.array(z.object({ value: z.string().min(1).max(16), label: z.string().min(1).max(40) })).min(2).max(4),
+  items: z.array(z.strictObject({ value: z.string().min(1).max(16), label: z.string().min(1).max(40) })).min(2).max(4),
 });
 
 export const Section = z.discriminatedUnion("type", [
@@ -300,7 +300,7 @@ export type SectionType = Section["type"];
 
 // ---------- pages and site ----------
 
-export const Page = z.object({
+export const Page = z.strictObject({
   id,
   /** "" is the home page; otherwise a single path segment like "menu". */
   slug: z.string().regex(/^[a-z0-9-]{0,40}$/),
@@ -310,12 +310,54 @@ export const Page = z.object({
 });
 export type Page = z.infer<typeof Page>;
 
+export type CrossRuleCode = "duplicate_page_id" | "duplicate_page_slug" | "missing_home_page" | "nav_target_missing" | "duplicate_section_id";
+export type CrossRuleIssue = { code: CrossRuleCode; path: (string | number)[]; message: string };
+
+/**
+ * Cross-field rules JSON Schema cannot express. Run AFTER the structure validates.
+ * Backends reimplement exactly this; `fixtures/contract/invalid` pins every code and path.
+ *
+ *  duplicate_page_id     two pages share an `id`                      path pages.<i>.id
+ *  duplicate_page_slug   two pages share a `slug`                     path pages.<i>.slug
+ *  missing_home_page     no page has slug ""                          path pages
+ *  nav_target_missing    nav[i].pageSlug matches no page              path nav.<i>.pageSlug
+ *  duplicate_section_id  a section id repeats anywhere in the site    path pages.<p>.sections.<s>.id
+ * The SECOND and later occurrence is the one reported.
+ */
+export function crossRuleIssues(site: {
+  nav: { pageSlug: string }[];
+  pages: { id: string; slug: string; sections: { id: string }[] }[];
+}): CrossRuleIssue[] {
+  const out: CrossRuleIssue[] = [];
+  const pageIds = new Set<string>();
+  const slugs = new Set<string>();
+  site.pages.forEach((p, i) => {
+    if (pageIds.has(p.id)) out.push({ code: "duplicate_page_id", path: ["pages", i, "id"], message: "duplicate page id" });
+    pageIds.add(p.id);
+    if (slugs.has(p.slug)) out.push({ code: "duplicate_page_slug", path: ["pages", i, "slug"], message: "duplicate page slug" });
+    slugs.add(p.slug);
+  });
+  if (!slugs.has("")) out.push({ code: "missing_home_page", path: ["pages"], message: 'a home page (slug "") is required' });
+  site.nav.forEach((n, i) => {
+    if (!slugs.has(n.pageSlug)) out.push({ code: "nav_target_missing", path: ["nav", i, "pageSlug"], message: "nav points to a missing page" });
+  });
+  const ids = new Set<string>();
+  site.pages.forEach((p, pi) =>
+    p.sections.forEach((s, si) => {
+      if (ids.has(s.id)) out.push({ code: "duplicate_section_id", path: ["pages", pi, "sections", si, "id"], message: "section ids must be unique across the site" });
+      ids.add(s.id);
+    }),
+  );
+  return out;
+}
+
 export const SiteSpec = z
-  .object({
-    version: z.literal(1),
+  .strictObject({
+    /** Contract version of THIS document. Old documents are upgraded by `migrateToLatest` (migrate.ts). */
+    schema_version: z.literal(1),
     /** Subdomain label: `<slug>.<sites-domain>`. */
     slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/),
-    meta: z.object({
+    meta: z.strictObject({
       name: z.string().min(1).max(80),
       tagline: z.string().max(120).optional(),
       description: z.string().max(200).optional(),
@@ -326,21 +368,21 @@ export const SiteSpec = z
     }),
     theme: Theme,
     nav: z
-      .array(z.object({ label: z.string().min(1).max(24), pageSlug: z.string().regex(/^[a-z0-9-]{0,40}$/) }))
+      .array(z.strictObject({ label: z.string().min(1).max(24), pageSlug: z.string().regex(/^[a-z0-9-]{0,40}$/) }))
       .max(7),
     /** Header call to action. */
     headerCta: Cta.optional(),
-    contact: z.object({
+    contact: z.strictObject({
       /** Digits with country code, no plus, e.g. 2348012345678. */
       whatsapp: z.string().regex(/^[0-9]{8,15}$/).optional(),
       phone: z.string().max(24).optional(),
       email: z.string().email().max(120).optional(),
       address: z.string().max(200).optional(),
-      hours: z.array(z.object({ days: z.string().max(40), hours: z.string().max(40) })).max(7).default([]),
-      social: z.array(z.object({ network: z.enum(["instagram", "facebook", "x", "tiktok", "youtube", "linkedin"]), url: SafeUrl })).max(6).default([]),
+      hours: z.array(z.strictObject({ days: z.string().max(40), hours: z.string().max(40) })).max(7).default([]),
+      social: z.array(z.strictObject({ network: z.enum(["instagram", "facebook", "x", "tiktok", "youtube", "linkedin"]), url: SafeUrl })).max(6).default([]),
     }),
     /** Luran chat widget: every generated site gets it. */
-    chat: z.object({
+    chat: z.strictObject({
       enabled: z.boolean().default(true),
       tenantId: z.string().max(64).optional(),
       /** Public widget key (pk_...). Public by design; never a secret. */
@@ -348,26 +390,13 @@ export const SiteSpec = z
       greeting: z.string().max(160).optional(),
     }),
     /** Reserved for phase 3 (Paystack checkout). Nothing in the spike reads this. */
-    commerce: z.object({ checkout: z.boolean().default(false) }).default({ checkout: false }),
-    footer: z.object({ note: z.string().max(160).optional(), showPoweredBy: z.boolean().default(true) }).default({ showPoweredBy: true }),
+    commerce: z.strictObject({ checkout: z.boolean().default(false) }).default({ checkout: false }),
+    footer: z.strictObject({ note: z.string().max(160).optional(), showPoweredBy: z.boolean().default(true) }).default({ showPoweredBy: true }),
     pages: z.array(Page).min(1).max(8),
   })
   .superRefine((site, ctx) => {
-    const slugs = new Set<string>();
-    site.pages.forEach((p, i) => {
-      if (slugs.has(p.slug)) ctx.addIssue({ code: "custom", path: ["pages", i, "slug"], message: "duplicate page slug" });
-      slugs.add(p.slug);
-    });
-    if (!slugs.has("")) ctx.addIssue({ code: "custom", path: ["pages"], message: "a home page (slug \"\") is required" });
-    for (const [i, n] of site.nav.entries()) {
-      if (!slugs.has(n.pageSlug)) ctx.addIssue({ code: "custom", path: ["nav", i, "pageSlug"], message: "nav points to a missing page" });
+    for (const issue of crossRuleIssues(site)) {
+      ctx.addIssue({ code: "custom", path: issue.path, message: issue.message, params: { code: issue.code } });
     }
-    const ids = new Set<string>();
-    site.pages.forEach((p, pi) =>
-      p.sections.forEach((s, si) => {
-        if (ids.has(s.id)) ctx.addIssue({ code: "custom", path: ["pages", pi, "sections", si, "id"], message: "section ids must be unique across the site" });
-        ids.add(s.id);
-      }),
-    );
   });
 export type SiteSpec = z.infer<typeof SiteSpec>;

@@ -16,9 +16,17 @@
  *
  * Relative imports only so this file also runs under plain `tsx`/node:test.
  */
-import { EditOp, Section, SiteSpec } from "../spec";
+import { EditOp, Section, validateSiteSpec, type SiteSpec } from "../spec";
 
+/**
+ * Stable error codes (pinned by fixtures/contract/ops; backends reimplement them):
+ *  no_ops, malformed_op, unknown_field, section_not_found, page_not_found, after_section_not_found,
+ *  immutable_field, invalid_section, last_section, self_move, home_page_protected, dangling_anchor,
+ * plus every contract code from `src/spec/errors.ts` for whole-spec failures after the ops ran
+ * (e.g. nav_target_missing, duplicate_section_id, unsafe_url).
+ */
 export type ApplyError = {
+  code: string;
   /** Index into the ops array, or null for a whole-spec validation failure after all ops ran. */
   opIndex: number | null;
   message: string;
@@ -30,9 +38,16 @@ export type ApplyResult = { ok: true; spec: SiteSpec } | { ok: false; errors: Ap
 
 type Json = Record<string, unknown>;
 
-class OpError extends Error {}
-const fail = (msg: string): never => {
-  throw new OpError(msg);
+class OpError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+const fail = (code: string, msg: string): never => {
+  throw new OpError(code, msg);
 };
 
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -50,7 +65,7 @@ const CHAT_KEYS = new Set(["enabled", "tenantId", "publicKey", "greeting"]);
 
 function assertKnown(obj: Json, allowed: Set<string>, what: string) {
   const bad = Object.keys(obj).filter((k) => !allowed.has(k));
-  if (bad.length) fail(`${what}: unknown field(s) ${bad.map((b) => `"${b}"`).join(", ")}. Allowed: ${[...allowed].join(", ")}`);
+  if (bad.length) fail("unknown_field", `${what}: unknown field(s) ${bad.map((b) => `"${b}"`).join(", ")}. Allowed: ${[...allowed].join(", ")}`);
 }
 
 /** Shallow-merge `patch` onto `target`; `null` deletes the key. */
@@ -70,19 +85,19 @@ function locate(draft: Json, sectionId: string): Located {
     const si = secs.findIndex((s) => s.id === sectionId);
     if (si >= 0) return { pageIndex: pi, sectionIndex: si };
   }
-  return fail(`no section with id "${sectionId}"`);
+  return fail("section_not_found", `no section with id "${sectionId}"`);
 }
 
 function findPage(draft: Json, pageId: string): Json {
   const p = (draft.pages as Json[]).find((x) => x.id === pageId);
-  return p ?? fail(`no page with id "${pageId}"`);
+  return p ?? fail("page_not_found", `no page with id "${pageId}"`);
 }
 
 /** Insert index inside `secs` for "after <id>" (null = at the start). */
 function insertIndex(secs: Json[], afterSectionId: string | null): number {
   if (afterSectionId === null) return 0;
   const i = secs.findIndex((s) => s.id === afterSectionId);
-  if (i < 0) fail(`afterSectionId "${afterSectionId}" is not on that page`);
+  if (i < 0) fail("after_section_not_found", `afterSectionId "${afterSectionId}" is not on that page`);
   return i + 1;
 }
 
@@ -94,7 +109,7 @@ function applyOne(draft: Json, op: EditOp) {
       const props = { ...op.props };
       for (const k of ["id", "type"] as const) {
         if (k in props) {
-          if (props[k] !== sec[k]) fail(`"${k}" of a section can never be changed (section "${op.sectionId}")`);
+          if (props[k] !== sec[k]) fail("immutable_field", `"${k}" of a section can never be changed (section "${op.sectionId}")`);
           delete props[k];
         }
       }
@@ -103,7 +118,7 @@ function applyOne(draft: Json, op: EditOp) {
       mergeInto(merged, props);
       const parsed = Section.safeParse(merged);
       if (!parsed.success) {
-        fail(`section "${op.sectionId}" would be invalid: ${parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")}`);
+        fail("invalid_section", `section "${op.sectionId}" would be invalid: ${parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ")}`);
       } else {
         ((draft.pages as Json[])[pageIndex].sections as Json[])[sectionIndex] = parsed.data as unknown as Json;
       }
@@ -119,13 +134,13 @@ function applyOne(draft: Json, op: EditOp) {
     case "remove_section": {
       const { pageIndex, sectionIndex } = locate(draft, op.sectionId);
       const secs = (draft.pages as Json[])[pageIndex].sections as Json[];
-      if (secs.length === 1) fail(`cannot remove "${op.sectionId}": a page needs at least one section`);
+      if (secs.length === 1) fail("last_section", `cannot remove "${op.sectionId}": a page needs at least one section`);
       secs.splice(sectionIndex, 1);
       return;
     }
     case "move_section": {
       const from = locate(draft, op.sectionId);
-      if (op.afterSectionId === op.sectionId) fail("a section cannot be moved after itself");
+      if (op.afterSectionId === op.sectionId) fail("self_move", "a section cannot be moved after itself");
       const fromSecs = (draft.pages as Json[])[from.pageIndex].sections as Json[];
       const [sec] = fromSecs.splice(from.sectionIndex, 1);
       if (op.afterSectionId === null) {
@@ -186,8 +201,8 @@ function applyOne(draft: Json, op: EditOp) {
     case "remove_page": {
       const pages = draft.pages as Json[];
       const i = pages.findIndex((p) => p.id === op.pageId);
-      if (i < 0) fail(`no page with id "${op.pageId}"`);
-      if (pages[i].slug === "") fail("the home page cannot be removed");
+      if (i < 0) fail("page_not_found", `no page with id "${op.pageId}"`);
+      if (pages[i].slug === "") fail("home_page_protected", "the home page cannot be removed");
       const [removed] = pages.splice(i, 1);
       // Keep nav consistent: drop entries that pointed at the removed page.
       draft.nav = (draft.nav as Json[]).filter((n) => n.pageSlug !== removed.slug);
@@ -214,7 +229,7 @@ export function applyEditOps(spec: SiteSpec, ops: readonly unknown[]): ApplyResu
   const draft = structuredClone(spec) as unknown as Json;
   const errors: ApplyError[] = [];
 
-  if (ops.length === 0) return { ok: false, errors: [{ opIndex: null, message: "no ops given" }] };
+  if (ops.length === 0) return { ok: false, errors: [{ code: "no_ops", opIndex: null, message: "no ops given" }] };
 
   for (let i = 0; i < ops.length; i++) {
     // Zod strips unknown keys, so reject typos in theme keys on the RAW op first.
@@ -227,7 +242,7 @@ export function applyEditOps(spec: SiteSpec, ops: readonly unknown[]): ApplyResu
         }
         if (raw.op === "set_theme_palette" && isObj(raw.palette)) assertKnown(raw.palette, PALETTE_KEYS, "palette");
       } catch (e) {
-        if (e instanceof OpError) return { ok: false, errors: [{ opIndex: i, message: `${String(raw.op)}: ${e.message}` }] };
+        if (e instanceof OpError) return { ok: false, errors: [{ code: e.code, opIndex: i, message: `${String(raw.op)}: ${e.message}` }] };
         throw e;
       }
     }
@@ -235,6 +250,7 @@ export function applyEditOps(spec: SiteSpec, ops: readonly unknown[]): ApplyResu
     if (!parsed.success) {
       const opName = isObj(ops[i]) ? String((ops[i] as Json).op) : "?";
       errors.push({
+        code: "malformed_op",
         opIndex: i,
         message: `malformed "${opName}" op: ${parsed.error.issues.map((x) => `${x.path.join(".") || "(root)"}: ${x.message}`).join("; ")}`,
       });
@@ -244,34 +260,31 @@ export function applyEditOps(spec: SiteSpec, ops: readonly unknown[]): ApplyResu
       applyOne(draft, parsed.data);
     } catch (e) {
       if (e instanceof OpError) {
-        errors.push({ opIndex: i, message: `${parsed.data.op}: ${e.message}` });
+        errors.push({ code: e.code, opIndex: i, message: `${parsed.data.op}: ${e.message}` });
         return { ok: false, errors };
       }
       throw e;
     }
   }
 
-  const result = SiteSpec.safeParse(draft);
-  if (!result.success) {
-    return {
-      ok: false,
-      errors: result.error.issues.map((x) => ({ opIndex: null, message: x.message, path: x.path.join(".") })),
-    };
+  const result = validateSiteSpec(draft);
+  if (!result.ok) {
+    return { ok: false, errors: result.errors.map((x) => ({ code: x.code, opIndex: null, message: x.message, path: x.path })) };
   }
 
   // No op may introduce a NEW dangling anchor (pre-existing ones are not our problem).
   const before = anchorTargets(spec);
   const idsBefore = sectionIds(spec);
-  const idsAfter = sectionIds(result.data);
-  const dangling = [...anchorTargets(result.data)].filter((t) => !idsAfter.has(t) && (!before.has(t) || idsBefore.has(t)));
+  const idsAfter = sectionIds(result.spec);
+  const dangling = [...anchorTargets(result.spec)].filter((t) => !idsAfter.has(t) && (!before.has(t) || idsBefore.has(t)));
   if (dangling.length) {
     return {
       ok: false,
-      errors: [{ opIndex: null, message: `anchor action(s) would point at missing section(s): ${dangling.join(", ")}` }],
+      errors: [{ code: "dangling_anchor", opIndex: null, message: `anchor action(s) would point at missing section(s): ${dangling.join(", ")}` }],
     };
   }
 
-  return { ok: true, spec: result.data };
+  return { ok: true, spec: result.spec };
 }
 
 export function formatApplyErrors(errors: ApplyError[]): string {

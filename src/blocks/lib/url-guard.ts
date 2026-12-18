@@ -8,15 +8,11 @@
  * Allowed image srcs: https URL or /relative path.
  * Never: javascript:, data:, http:, protocol-relative (//host), backslash tricks, whitespace.
  */
+import { SAFE_IMAGE_RE, SAFE_URL_RE } from "../../spec/url-rules";
 
-const HREF_PATTERNS = [
-  /^https:\/\/[^\s]+$/i,
-  /^\/(?!\/)[^\s\\]*$/,
-  /^#[a-z0-9_-]+$/i,
-  /^mailto:[^\s]+$/i,
-  /^tel:\+?[0-9 ()-]{5,24}$/,
-];
-const IMG_PATTERNS = [/^https:\/\/[^\s]+$/i, /^\/(?!\/)[^\s\\]*$/];
+// The SAME rules the schema uses (src/spec/url-rules.ts): one definition, no drift.
+const HREF_PATTERNS = [SAFE_URL_RE];
+const IMG_PATTERNS = [SAFE_IMAGE_RE];
 
 // Control characters and unicode line separators are never legitimate in a URL.
 const BAD_CHARS = /[\u0000-\u001f\u007f\u2028\u2029]/;
