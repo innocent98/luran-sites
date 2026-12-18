@@ -118,7 +118,7 @@
        }
       },
       "image": {
-       "src": "/assets/adebayo-fashion/hero.svg",
+       "src": "/assets/adebayo-fashion/hero.webp",
        "alt": "A tailored indigo agbada hanging in the Lekki studio"
       },
       "badges": [
@@ -148,7 +148,7 @@
         },
         "badge": "New",
         "image": {
-         "src": "/assets/adebayo-fashion/agbada.svg",
+         "src": "/assets/adebayo-fashion/agbada.webp",
          "alt": "Indigo adire agbada"
         },
         "offeringId": "off_agbada"
@@ -372,7 +372,7 @@
         },
         "badge": "New",
         "image": {
-         "src": "/assets/adebayo-fashion/agbada.svg",
+         "src": "/assets/adebayo-fashion/agbada.webp",
          "alt": "Indigo adire agbada"
         },
         "offeringId": "off_agbada"
@@ -425,7 +425,7 @@
         },
         "badge": "Only 3 left",
         "image": {
-         "src": "/assets/adebayo-fashion/gele.svg",
+         "src": "/assets/adebayo-fashion/gele.webp",
          "alt": "Aso oke gele and fila"
         },
         "offeringId": "off_gele"
@@ -483,7 +483,7 @@
        }
       },
       "image": {
-       "src": "/assets/adebayo-fashion/rolls.svg",
+       "src": "/assets/adebayo-fashion/rolls.webp",
        "alt": "Tailor marking a pattern on aso oke cloth"
       }
      },

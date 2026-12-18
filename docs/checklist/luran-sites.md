@@ -14,16 +14,21 @@ M1 contract freeze (branch `feature/site-contract-v1`, 2026-12-18):
 - [x] `docs/public-api.md` (draft contract for BE)
 - [ ] Tag `contract-v1` (lead, on merge); CI green on a runner (Actions may be billing-blocked)
 
-M2 renderer production (branch `feature/site-renderer-production`):
-- [ ] Host routing against the public API mock; ISR + tag revalidation; 404 / suspended / unpublished pages
-- [ ] Data-bound blocks (offerings, reviews, hours, contact)
-- [ ] 20 font pairings via next/font; 3+ variants per section; new blocks (menu, price list, team, process, logo strip, location)
-- [ ] Pulse showcase; Bloom stat baseline; Slate illustration contrast
-- [ ] SEO (metadata, OG, sitemap, robots, JSON-LD); images; performance budget
-- [ ] Accessibility pass (axe, keyboard, focus, reduced motion)
-- [ ] CSP + signed preview token + frame-ancestors
-- [ ] G2 evidence: Playwright screenshots (4 families x 3 widths), Lighthouse mobile, no `dangerouslySetInnerHTML`
-
+M2 renderer production (PR #4 `feature/site-renderer-production` QA fixes; PR #5 `feature/site-host-routing`, 2026-12-18):
+- [x] Host routing against the public API mock; ISR + tag revalidation; 404 / suspended / unpublished pages (`docs/sop/renderer-hosting-isr-binding.md`, 29/29 live checks)
+- [x] Data-bound blocks (offerings, reviews, hours, contact) + live reviews on testimonials
+- [x] 20 self-hosted font pairings (`docs/sop/renderer-fonts.md`; `next/font` measured and rejected)
+- [x] Variants (11 new) + new blocks `team`, `process_steps`, `logo_strip`, `location`; services list with per-item booking (`docs/sop/renderer-blocks-variants-pulse.md`)
+- [x] Pulse showcase (Danfo Strength Club); Bloom stat baseline; Slate illustration contrast
+- [x] SEO: metadata, canonical, OG + generated OG image, sitemap, robots, JSON-LD LocalBusiness / Product with live price (`docs/sop/renderer-seo-csp.md`)
+- [x] Signed preview token + `frame-ancestors` trust model; tenant CSP (production); no console violations in 33 pages x 3 widths
+- [x] Accessibility pass: axe 0 violations (99 runs), keyboard, focus, reduced motion (`docs/sop/renderer-g2-evidence.md`)
+- [x] G2 evidence committed under `docs/evidence/g2/`: screenshots (4 families x 3 widths), Lighthouse mobile, safety grep
+- [ ] Lighthouse performance >= 90 is stable on the 4 showcases (92-96); the generated blueprint site with remote stock images is borderline (78-90 across runs), see `docs/evidence/g2/lighthouse.md`
+- [ ] CSP `script-src` without `'unsafe-inline'` (blocked by ISR; see SOP)
+- [ ] Form submission route `/_luran/forms/{key}` (contract revision 2)
+- [ ] Shared ISR cache handler before running more than one instance; pin GitHub Actions SHAs
+- [ ] Real photography for the showcases (all art is generated)
 
 ## Module: Edit loop (stream C): spike DONE, productisation open
 Report: `docs/spike/c-report.md`. SOP: `docs/sop/edit-loop.md`. FE guide: `docs/fe-integration-guide-edit-api.md`.

@@ -1597,7 +1597,8 @@
 
 /* header: a slim instrument bar */
 .lsite[data-style="slate"] .hdr {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  /* 96%: at 82% the muted nav links measured 3.9:1 over a tinted first section (AA needs 4.5) */
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
 }
 .lsite[data-style="slate"] .hdr__in {
   min-height: 60px;
@@ -2156,4 +2157,15 @@
 .lsite[data-style="bloom"] .faq--cards .faq__item {
   color: var(--fg);
   --muted: var(--tm);
+}
+
+/* slate: the image-less placeholder. The coral disc and teal disc stay; the arch was surface-on-dark (nearly invisible),
+   now an outlined arch in the text colour on a tinted ground. */
+.lsite[data-style="slate"] .art {
+  background: color-mix(in srgb, var(--c-primary) 12%, var(--c-bg));
+}
+.lsite[data-style="slate"] .art__c {
+  background: var(--c-bg);
+  border: 2px solid var(--fg);
+  border-bottom: 0;
 }

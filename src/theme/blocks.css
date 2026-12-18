@@ -435,8 +435,13 @@
 }
 .lsite .about__stats > div {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 4px;
+}
+/* the number sits above its label (DOM order is label first, for the dt/dd pairing); with a column-reverse the
+   number floated up or down depending on how many lines the label wrapped to: a ragged baseline across the row */
+.lsite .about__stats dd {
+  order: -1;
 }
 .lsite .about__stats dd {
   font-family: var(--font-display);
@@ -952,8 +957,11 @@
 }
 .lsite .stats__item {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 8px;
+}
+.lsite .stats__item dd {
+  order: -1;
 }
 .lsite .stats__item dd {
   font-family: var(--font-display);

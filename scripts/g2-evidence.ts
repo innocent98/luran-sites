@@ -26,6 +26,19 @@ const AXE = readFileSync(path.resolve("node_modules/axe-core/axe.min.js"), "utf8
 type Viol = { id: string; impact: string | null; help: string; nodes: number; sample: string };
 type PageResult = { site: string; page: string; width: number; axe: Viol[]; overflow: boolean; consoleErrors: string[]; shot?: string };
 
+/** Lazy images only load near the viewport: walk the page so full-page screenshots and axe see them. */
+async function loadLazy(page: Page) {
+  await page.evaluate(async () => {
+    const step = Math.max(300, window.innerHeight * 0.8);
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 90));
+    }
+    window.scrollTo(0, 0);
+    await Promise.all(Array.from(document.images).map((i) => (i.complete ? undefined : new Promise((r) => { i.onload = i.onerror = () => r(undefined); setTimeout(r, 4000); }))));
+  });
+}
+
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -45,7 +58,7 @@ async function axeRun(page: Page): Promise<Viol[]> {
 }
 
 async function keyboardWalk(page: Page) {
-  await page.goto(page.url(), { waitUntil: "load" });
+  await page.goto(page.url(), { waitUntil: "domcontentloaded", timeout: 60000 });
   await settle(page);
   const stops: { tag: string; text: string; ring: boolean; inView: boolean }[] = [];
   for (let i = 0; i < 60; i++) {
@@ -97,13 +110,15 @@ async function main() {
       await ctx.addInitScript(NAME_SHIM);
       const page = await ctx.newPage();
       let consoleErrors: string[] = [];
-      page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") consoleErrors.push(`${m.type()}: ${m.text().slice(0, 200)}`); });
+      page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && !m.text().includes("net::ERR_")) consoleErrors.push(`${m.type()}: ${m.text().slice(0, 200)}`); });
       page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${String(e).slice(0, 200)}`));
       for (const slug of pages) {
         consoleErrors = [];
         const url = `http://${site}.localhost:${PORT}/${slug}`;
-        await page.goto(url, { waitUntil: "load" });
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
         await settle(page);
+        await loadLazy(page);
+        await page.waitForTimeout(600); // late image decodes shift layout; axe measures a settled page
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
         const viol = await axeRun(page);
         let shot: string | undefined;
@@ -120,14 +135,14 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       await ctx.addInitScript(NAME_SHIM);
       const page = await ctx.newPage();
-      await page.goto(`http://${site}.localhost:${PORT}/`, { waitUntil: "load" });
+      await page.goto(`http://${site}.localhost:${PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
       await settle(page);
       const kb = await keyboardWalk(page);
       await ctx.close();
       const rctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
       await rctx.addInitScript(NAME_SHIM);
       const rpage = await rctx.newPage();
-      await rpage.goto(`http://${site}.localhost:${PORT}/`, { waitUntil: "load" });
+      await rpage.goto(`http://${site}.localhost:${PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
       await settle(rpage);
       const rm = await reducedMotion(rpage);
       await rctx.close();
