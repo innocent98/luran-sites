@@ -3,6 +3,7 @@
  * no dangerouslySetInnerHTML anywhere in the renderer, every URL re-checked by the guard.
  */
 import type { ReactNode } from "react";
+import type { Bound } from "@/api/schema";
 import type { Cta, ImageRef, Page, Section, SiteSpec } from "@/spec";
 import { resolveAction, type ActionContext } from "./lib/actions";
 import { cx } from "./lib/format";
@@ -15,6 +16,8 @@ export interface Ctx {
   site: SiteSpec;
   page: Page;
   preview: boolean;
+  /** Live tenant data (offerings, reviews, hours); EMPTY_BOUND when there is none. */
+  bound: Bound;
 }
 
 export function actionCtx(ctx: Ctx): ActionContext {
@@ -110,6 +113,7 @@ export function Img({
       src={src}
       alt={image.alt}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       decoding="async"
       srcSet={srcSet}
       sizes={srcSet ? (sizes ?? "100vw") : undefined}
@@ -142,6 +146,7 @@ export function ActionBtn({
   kind = "primary",
   className,
   icon,
+  ariaLabel,
 }: {
   label: string;
   action: Cta["action"];
@@ -149,6 +154,8 @@ export function ActionBtn({
   kind?: "primary" | "secondary" | "ghost";
   className?: string;
   icon?: ReactNode;
+  /** When several buttons share a label ("Book"), say which one. */
+  ariaLabel?: string;
 }) {
   const resolved = resolveAction(action, actionCtx(ctx));
   if (!resolved) return null;
@@ -164,7 +171,7 @@ export function ActionBtn({
       ? whatsappHref(ctx.site.contact.whatsapp, resolved.prompt) ?? undefined
       : undefined;
     return (
-      <ChatButton className={cls} prompt={resolved.prompt} fallbackHref={wa}>
+      <ChatButton className={cls} prompt={resolved.prompt} fallbackHref={wa} ariaLabel={ariaLabel}>
         {inner}
       </ChatButton>
     );
@@ -173,6 +180,7 @@ export function ActionBtn({
     <a
       className={cls}
       href={resolved.href}
+      aria-label={ariaLabel}
       {...(resolved.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {inner}

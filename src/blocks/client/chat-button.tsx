@@ -11,11 +11,13 @@ export function ChatButton({
   className,
   prompt,
   fallbackHref,
+  ariaLabel,
   children,
 }: {
   className?: string;
   prompt?: string;
   fallbackHref?: string;
+  ariaLabel?: string;
   children: ReactNode;
 }) {
   return (
@@ -23,6 +25,7 @@ export function ChatButton({
       type="button"
       className={className}
       data-action="chat"
+      aria-label={ariaLabel}
       onClick={() => {
         if (openLuranChat(prompt)) return;
         if (fallbackHref) window.open(fallbackHref, "_blank", "noopener,noreferrer");

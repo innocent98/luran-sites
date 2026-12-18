@@ -80,6 +80,21 @@ export const FontPairing = z.enum([
   "bold-grotesk", // heavy grotesk headings + sans body
   "classic-serif", // serif headings + serif body
   "tech-mono", // mono accents + sans body
+  // added in contract v1.1 (additive; see src/theme/pairings.ts for the actual fonts)
+  "luxe-display", // light garamond display + geometric sans: fashion, beauty
+  "warm-humanist", // soft serif + friendly sans: food, craft
+  "geometric-clean", // geometric display + neutral sans
+  "soft-serif", // calligraphic serif + rounded sans: wellness, education
+  "condensed-impact", // condensed display: fitness, events
+  "magazine-serif", // heavy display serif
+  "swiss-neutral", // tight neutral grotesk: agencies, professional
+  "space-tech", // quirky grotesk: tech, creative
+  "market-poppins", // Poppins throughout: the familiar small-business look
+  "market-montserrat", // Montserrat + Open Sans: familiar, legible
+  "didone-fashion", // high-contrast didone: boutiques, tailors
+  "zine-mono", // typewriter display
+  "sturdy-slab", // slab serif: trades, logistics
+  "humanist-trust", // readable serif + humanist sans: legal, finance, clinics
 ]);
 
 /**
@@ -149,7 +164,7 @@ export const ProductItem = z.strictObject({
   price: Price.optional(),
   image: ImageRef.optional(),
   badge: z.string().max(24).optional(),
-  /** Later: binds to a Luran offering by id so the catalogue stays live. */
+  /** Binds the card to a Luran offering (`bound.offerings[].id`): name, price, image and availability stay live. */
   offeringId: z.string().max(64).optional(),
 });
 
@@ -181,7 +196,7 @@ export const FeatureList = z.strictObject({
 export const About = z.strictObject({
   ...sectionBase,
   type: z.literal("about"),
-  variant: z.enum(["split", "centered"]),
+  variant: z.enum(["split", "centered", "reversed", "banner"]),
   heading: z.string().min(1).max(90),
   paragraphs: z.array(z.string().min(1).max(600)).min(1).max(4),
   image: ImageRef.optional(),
@@ -201,6 +216,8 @@ export const Testimonials = z.strictObject({
   type: z.literal("testimonials"),
   variant: z.enum(["cards", "quote", "wall"]),
   heading: z.string().min(1).max(90),
+  /** When true and the tenant has approved reviews, show those (newest first) instead of `items`. */
+  liveReviews: z.boolean().optional(),
   items: z
     .array(
       z.strictObject({
@@ -217,7 +234,7 @@ export const Testimonials = z.strictObject({
 export const Faq = z.strictObject({
   ...sectionBase,
   type: z.literal("faq"),
-  variant: z.enum(["accordion", "two_column"]),
+  variant: z.enum(["accordion", "two_column", "cards"]),
   heading: z.string().min(1).max(90),
   items: z.array(z.strictObject({ q: z.string().min(1).max(160), a: z.string().min(1).max(500) })).min(2).max(12),
 });
@@ -225,7 +242,7 @@ export const Faq = z.strictObject({
 export const CtaBanner = z.strictObject({
   ...sectionBase,
   type: z.literal("cta_banner"),
-  variant: z.enum(["centered", "split"]),
+  variant: z.enum(["centered", "split", "bar"]),
   heading: z.string().min(1).max(90),
   body: z.string().max(220).optional(),
   cta: Cta,
@@ -235,7 +252,7 @@ export const CtaBanner = z.strictObject({
 export const Contact = z.strictObject({
   ...sectionBase,
   type: z.literal("contact"),
-  variant: z.enum(["split", "card"]),
+  variant: z.enum(["split", "card", "minimal"]),
   heading: z.string().min(1).max(90),
   body: z.string().max(220).optional(),
   showMap: z.boolean().default(false),
@@ -249,7 +266,7 @@ export const Contact = z.strictObject({
 export const PriceList = z.strictObject({
   ...sectionBase,
   type: z.literal("price_list"),
-  variant: z.enum(["columns", "list", "cards"]),
+  variant: z.enum(["columns", "list", "cards", "menu", "services"]),
   heading: z.string().min(1).max(90),
   groups: z
     .array(
@@ -272,14 +289,80 @@ export const PriceList = z.strictObject({
     .min(1)
     .max(8),
   cta: Cta.optional(),
+  /**
+   * Per-item button (e.g. "Book"). The item name is appended to a whatsapp message or chat prompt,
+   * so the owner gets "Hi, I'd like to book Box braids". Other actions are used as they are.
+   */
+  itemCta: Cta.optional(),
 });
 
 export const Stats = z.strictObject({
   ...sectionBase,
   type: z.literal("stats"),
-  variant: z.enum(["row", "cards"]),
+  variant: z.enum(["row", "cards", "centered"]),
   heading: z.string().max(90).optional(),
   items: z.array(z.strictObject({ value: z.string().min(1).max(16), label: z.string().min(1).max(40) })).min(2).max(4),
+});
+
+/** People: founders, stylists, lawyers, coaches. Initials are drawn when there is no photo. */
+export const Team = z.strictObject({
+  ...sectionBase,
+  type: z.literal("team"),
+  variant: z.enum(["cards", "list", "portraits"]),
+  heading: z.string().min(1).max(90),
+  subheading: z.string().max(220).optional(),
+  members: z
+    .array(
+      z.strictObject({
+        name: z.string().min(1).max(60),
+        role: z.string().min(1).max(60),
+        bio: z.string().max(240).optional(),
+        image: ImageRef.optional(),
+      }),
+    )
+    .min(1)
+    .max(12),
+});
+
+/** A real sequence ("how it works", "how we work"); the renderer numbers the steps. */
+export const ProcessSteps = z.strictObject({
+  ...sectionBase,
+  type: z.literal("process_steps"),
+  variant: z.enum(["horizontal", "vertical", "cards"]),
+  heading: z.string().min(1).max(90),
+  subheading: z.string().max(220).optional(),
+  steps: z.array(z.strictObject({ title: z.string().min(1).max(60), body: z.string().max(220) })).min(2).max(8),
+  cta: Cta.optional(),
+});
+
+/** Clients, partners, press, brands stocked. Text names are shown when there is no logo image. */
+export const LogoStrip = z.strictObject({
+  ...sectionBase,
+  type: z.literal("logo_strip"),
+  variant: z.enum(["row", "grid"]),
+  /** Short lead-in, e.g. "Trusted by". */
+  heading: z.string().max(90).optional(),
+  items: z.array(z.strictObject({ name: z.string().min(1).max(60), image: ImageRef.optional() })).min(3).max(12),
+});
+
+/**
+ * Directions without a map embed (no third-party iframe, no tracking): the address from `site.contact`,
+ * landmark and step-by-step directions the owner writes, opening hours, and a Maps link.
+ */
+export const Location = z.strictObject({
+  ...sectionBase,
+  type: z.literal("location"),
+  variant: z.enum(["split", "card"]),
+  heading: z.string().min(1).max(90),
+  body: z.string().max(220).optional(),
+  /** e.g. "Opposite First Bank, 2nd floor". */
+  landmark: z.string().max(120).optional(),
+  /** Ordered directions, e.g. "Take the Lekki-Epe expressway to Ajah". Numbered by the renderer. */
+  directions: z.array(z.string().min(1).max(200)).max(6).default([]),
+  parking: z.string().max(160).optional(),
+  showHours: z.boolean().default(true),
+  showMapsLink: z.boolean().default(true),
+  cta: Cta.optional(),
 });
 
 export const Section = z.discriminatedUnion("type", [
@@ -294,6 +377,10 @@ export const Section = z.discriminatedUnion("type", [
   Contact,
   PriceList,
   Stats,
+  Team,
+  ProcessSteps,
+  LogoStrip,
+  Location,
 ]);
 export type Section = z.infer<typeof Section>;
 export type SectionType = Section["type"];

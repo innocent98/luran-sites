@@ -16,7 +16,8 @@ export function Gallery({ s }: { s: S; ctx: Ctx }) {
           <li key={i} className="gal__item">
             <figure>
               <div className="gal__frame">
-                <Img image={im} sizes="(max-width: 760px) 50vw, 33vw" />
+                {/* when the caption repeats the alt text, a screen reader would say it twice: the caption carries it */}
+                <Img image={im.caption && im.caption.trim().toLowerCase() === im.alt.trim().toLowerCase() ? { ...im, alt: "" } : im} sizes="(max-width: 760px) 50vw, 33vw" />
               </div>
               {im.caption ? <figcaption>{im.caption}</figcaption> : null}
             </figure>

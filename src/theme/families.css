@@ -923,7 +923,7 @@
   color: var(--fg);
   border: var(--bw) solid var(--fg);
   box-shadow: var(--shadow);
-  --muted: var(--t-default-muted);
+  --muted: var(--tm);
 }
 
 /* stats: giant numerals */
@@ -1189,7 +1189,7 @@
 
 /* products: soft cards that bounce */
 .lsite[data-style="bloom"] .pcard {
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   color: var(--fg);
   border-radius: var(--card-r);
   padding: 12px 12px 18px;
@@ -1240,7 +1240,7 @@
 
 /* features */
 .lsite[data-style="bloom"] .fl--cards .fl__item {
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   color: var(--fg);
   box-shadow: var(--soft);
   border-radius: var(--card-r);
@@ -1321,7 +1321,7 @@
 
 /* testimonials */
 .lsite[data-style="bloom"] .quote {
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   color: var(--fg);
   box-shadow: var(--soft);
   border-radius: var(--card-r);
@@ -1340,7 +1340,7 @@
 }
 .lsite[data-style="bloom"] .tm--quote .quote:first-child {
   padding: clamp(24px, 4vw, 48px);
-  background: var(--c-surface);
+  background: var(--card-alt);
   border-radius: var(--card-r);
   max-width: none;
 }
@@ -1359,7 +1359,7 @@
 .lsite[data-style="bloom"] .faq__item {
   border: 0;
   margin-bottom: 12px;
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   border-radius: 26px;
   padding-inline: 24px;
   box-shadow: var(--soft);
@@ -1427,7 +1427,7 @@
 /* contact */
 .lsite[data-style="bloom"] .contact__card {
   box-shadow: var(--soft);
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   color: var(--fg);
 }
 .lsite[data-style="bloom"] [data-tone="default"].contact .contact__card {
@@ -1454,10 +1454,10 @@
   font-size: 1.25rem;
 }
 .lsite[data-style="bloom"] .pl--cards .pl__group {
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   box-shadow: var(--soft);
   color: var(--fg);
-  --muted: var(--t-default-muted);
+  --muted: var(--tm);
 }
 .lsite[data-style="bloom"] [data-tone="default"].pl--cards .pl__group {
   background: var(--c-surface);
@@ -1482,7 +1482,7 @@
   border-radius: var(--card-r);
 }
 .lsite[data-style="bloom"] .stats--cards .stats__item {
-  background: color-mix(in srgb, var(--bg) 55%, #fff);
+  background: var(--card-bg);
   box-shadow: var(--soft);
   color: var(--fg);
 }
@@ -1597,7 +1597,8 @@
 
 /* header: a slim instrument bar */
 .lsite[data-style="slate"] .hdr {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  /* 96%: at 82% the muted nav links measured 3.9:1 over a tinted first section (AA needs 4.5) */
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
 }
 .lsite[data-style="slate"] .hdr__in {
   min-height: 60px;
@@ -1979,7 +1980,7 @@
   background: color-mix(in srgb, var(--fg) 4%, transparent);
   border: 1px solid var(--line);
   color: var(--fg);
-  --muted: var(--t-default-muted);
+  --muted: var(--tm);
 }
 .lsite[data-style="slate"] .pl--cards .pl__title {
   margin-bottom: 4px;
@@ -2092,4 +2093,79 @@
     min-height: 44px;
     min-width: 44px;
   }
+}
+
+/* ---------------------------------------------------------------- v1.1 blocks: family skins */
+.lsite[data-style="pulse"] .team__photo {
+  background: var(--fg);
+  border: var(--bw) solid var(--fg);
+}
+.lsite[data-style="pulse"] .team__initials {
+  color: var(--bg);
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  font-weight: 900;
+}
+.lsite[data-style="pulse"] .steps__n {
+  border-radius: 0;
+  border: var(--bw) solid var(--fg);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  box-shadow: 3px 3px 0 var(--fg);
+}
+.lsite[data-style="pulse"] .loc__card,
+.lsite[data-style="pulse"] .faq--cards .faq__item,
+.lsite[data-style="pulse"] .steps--cards .steps__item {
+  border: var(--bw) solid var(--fg);
+}
+.lsite[data-style="atelier"] .team__initials,
+.lsite[data-style="atelier"] .steps__n {
+  font-weight: 400;
+}
+.lsite[data-style="atelier"] .steps__n {
+  background: none;
+  color: var(--fg);
+  border: 1px solid var(--fg);
+}
+.lsite[data-style="bloom"] .team--portraits .team__photo {
+  border-radius: 999px 999px var(--img-r) var(--img-r);
+}
+.lsite[data-style="slate"] .steps__n {
+  border-radius: var(--r-sm);
+  font-family: var(--font-label);
+}
+
+/* ---------------------------------------------------------------- tone/colour pairing guards
+   blocks.css pairs a card's surface background with the surface text colours. Where a family
+   re-colours the card from the section's own tone, the muted text must follow the tone too.
+   (Found by axe across every variant x tone x family: docs/evidence/g2/.) */
+.lsite[data-style="atelier"] .stats--cards .stats__item,
+.lsite[data-style="atelier"] .pl--cards .pl__group,
+.lsite[data-style="bloom"] .stats--cards .stats__item,
+.lsite[data-style="slate"] .stats__item,
+.lsite[data-style="pulse"] .stats__item:nth-child(even),
+.lsite[data-style="pulse"] .faq--cards .faq__item,
+.lsite[data-style="pulse"] .steps--cards .steps__item,
+.lsite[data-style="pulse"] .team--cards .team__member {
+  --muted: var(--tm);
+}
+.lsite[data-style="pulse"] .faq--cards .faq__item,
+.lsite[data-style="pulse"] .steps--cards .steps__item,
+.lsite[data-style="pulse"] .team--cards .team__member {
+  background: var(--bg);
+  color: var(--fg);
+}
+.lsite[data-style="bloom"] .faq--cards .faq__item {
+  color: var(--fg);
+  --muted: var(--tm);
+}
+
+/* slate: the image-less placeholder. The coral disc and teal disc stay; the arch was surface-on-dark (nearly invisible),
+   now an outlined arch in the text colour on a tinted ground. */
+.lsite[data-style="slate"] .art {
+  background: color-mix(in srgb, var(--c-primary) 12%, var(--c-bg));
+}
+.lsite[data-style="slate"] .art__c {
+  background: var(--c-bg);
+  border: 2px solid var(--fg);
+  border-bottom: 0;
 }

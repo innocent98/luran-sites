@@ -1,0 +1,77 @@
+{
+ "offerings": [],
+ "reviews": {
+  "summary": {
+   "count": 58,
+   "average": 5.0
+  },
+  "items": [
+   {
+    "id": "rev_01",
+    "author": "Folake A.",
+    "text": "Best lash set I have had in Lagos. They took their time.",
+    "rating": 5,
+    "date": "2026-12-16T00:00:00Z",
+    "source": "luran"
+   },
+   {
+    "id": "rev_02",
+    "author": "Chioma E.",
+    "text": "Booked bridal trial and the day-of makeup. Calm, punctual, lovely.",
+    "rating": 5,
+    "date": "2026-12-12T00:00:00Z",
+    "source": "luran"
+   }
+  ]
+ },
+ "hours": {
+  "timezone": "Africa/Lagos",
+  "weekly": [
+   {
+    "day": "mon",
+    "opens": null,
+    "closes": null
+   },
+   {
+    "day": "tue",
+    "opens": "09:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "wed",
+    "opens": "09:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "thu",
+    "opens": "09:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "fri",
+    "opens": "09:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "sat",
+    "opens": "09:00",
+    "closes": "19:00"
+   },
+   {
+    "day": "sun",
+    "opens": "12:00",
+    "closes": "17:00"
+   }
+  ],
+  "display": []
+ },
+ "contact": {
+  "whatsapp": null,
+  "phone": null,
+  "email": null,
+  "address": null,
+  "geo": null,
+  "social": []
+ },
+ "collections": []
+}

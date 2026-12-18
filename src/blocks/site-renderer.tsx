@@ -6,7 +6,9 @@
  * style are `data-*` attributes that the stylesheets key off. Blocks never hard-code colours.
  */
 import type { CSSProperties } from "react";
+import type { Bound } from "@/api/schema";
 import type { Section, SiteSpec } from "@/spec";
+import { EMPTY_BOUND, withBoundContact } from "./lib/bound";
 import { LuranWidget } from "./client/luran-widget";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import { About } from "./sections/about";
@@ -20,8 +22,11 @@ import { PriceList } from "./sections/price-list";
 import { ProductGrid } from "./sections/product-grid";
 import { Stats } from "./sections/stats";
 import { Testimonials } from "./sections/testimonials";
+import { Team } from "./sections/team";
+import { ProcessSteps } from "./sections/process-steps";
+import { LogoStrip } from "./sections/logo-strip";
+import { Location } from "./sections/location";
 import type { Ctx } from "./ui";
-import { fontVariableClasses } from "@/theme/fonts";
 import { themeStyle } from "@/theme/tokens";
 
 function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
@@ -37,23 +42,29 @@ function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
     case "contact": return <Contact s={s} ctx={ctx} />;
     case "price_list": return <PriceList s={s} ctx={ctx} />;
     case "stats": return <Stats s={s} ctx={ctx} />;
+    case "team": return <Team s={s} ctx={ctx} />;
+    case "process_steps": return <ProcessSteps s={s} ctx={ctx} />;
+    case "logo_strip": return <LogoStrip s={s} ctx={ctx} />;
+    case "location": return <Location s={s} ctx={ctx} />;
   }
 }
 
-export function SiteRenderer({ spec, pageSlug, preview = false }: { spec: SiteSpec; pageSlug: string; preview?: boolean }) {
+export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound = EMPTY_BOUND }: { spec: SiteSpec; pageSlug: string; preview?: boolean; bound?: Bound }) {
+  const spec = withBoundContact(rawSpec, bound);
   const page = spec.pages.find((p) => p.slug === pageSlug) ?? spec.pages.find((p) => p.slug === "") ?? spec.pages[0];
-  const ctx: Ctx = { site: spec, page, preview };
+  const ctx: Ctx = { site: spec, page, preview, bound };
   const t = spec.theme;
   const demo = {
     tenantId: process.env.NEXT_PUBLIC_LURAN_DEMO_TENANT_ID,
     publicKey: process.env.NEXT_PUBLIC_LURAN_DEMO_PUBLIC_KEY,
   };
-  const tenantId = spec.chat.tenantId || demo.tenantId;
-  const publicKey = spec.chat.publicKey || demo.publicKey;
+  const allowDemo = process.env.NODE_ENV !== "production" || process.env.LURAN_ALLOW_DEMO_WIDGET === "1";
+  const tenantId = spec.chat.tenantId || (allowDemo ? demo.tenantId : undefined);
+  const publicKey = spec.chat.publicKey || (allowDemo ? demo.publicKey : undefined);
 
   return (
     <div
-      className={`lsite ${fontVariableClasses}`}
+      className="lsite"
       data-style={t.style}
       data-motion={t.motion}
       data-density={t.density}
@@ -65,6 +76,8 @@ export function SiteRenderer({ spec, pageSlug, preview = false }: { spec: SiteSp
       <a className="skip" href="#main">Skip to content</a>
       <SiteHeader ctx={ctx} />
       <main id="main">
+        {/* every page needs exactly one h1: the hero supplies it, otherwise the page title does */}
+        {page.sections.some((s) => s.type === "hero") ? null : <h1 className="sr-only">{page.title}</h1>}
         {page.sections.map((s) => (
           <Block key={s.id} s={s} ctx={ctx} />
         ))}

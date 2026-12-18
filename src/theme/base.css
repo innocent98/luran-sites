@@ -77,6 +77,9 @@ html:has(.lsite) {
 /* ---- tones: every section sets data-tone; these map to the precomputed token sets ---- */
 .lsite,
 .lsite [data-tone="default"] {
+  --tm: var(--t-default-muted); /* the tone's own muted text: card skins restore it when a card re-colours its background */
+  --card-bg: color-mix(in srgb, var(--bg) 55%, #fff);
+  --card-alt: var(--c-surface);
   --bg: var(--t-default-bg);
   --fg: var(--t-default-fg);
   --muted: var(--t-default-muted);
@@ -86,6 +89,9 @@ html:has(.lsite) {
   --btn-fg: var(--t-default-on-btn);
 }
 .lsite [data-tone="surface"] {
+  --tm: var(--t-surface-muted);
+  --card-bg: color-mix(in srgb, var(--bg) 55%, #fff);
+  --card-alt: var(--c-surface);
   --bg: var(--t-surface-bg);
   --fg: var(--t-surface-fg);
   --muted: var(--t-surface-muted);
@@ -95,6 +101,9 @@ html:has(.lsite) {
   --btn-fg: var(--t-surface-on-btn);
 }
 .lsite [data-tone="primary"] {
+  --tm: var(--t-primary-muted);
+  --card-bg: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --card-alt: color-mix(in srgb, var(--fg) 12%, var(--bg));
   --bg: var(--t-primary-bg);
   --fg: var(--t-primary-fg);
   --muted: var(--t-primary-muted);
@@ -104,6 +113,9 @@ html:has(.lsite) {
   --btn-fg: var(--t-primary-on-btn);
 }
 .lsite [data-tone="inverted"] {
+  --tm: var(--t-inverted-muted);
+  --card-bg: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --card-alt: color-mix(in srgb, var(--fg) 12%, var(--bg));
   --bg: var(--t-inverted-bg);
   --fg: var(--t-inverted-fg);
   --muted: var(--t-inverted-muted);
@@ -725,12 +737,28 @@ html:has(.lsite) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html:has(.lsite) {
+    scroll-behavior: auto;
+  }
   .lsite,
   .lsite * {
     scroll-behavior: auto !important;
     animation: none !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* visually hidden, still announced: used for the page <h1> when no hero provides one */
+.lsite .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* the footer credit is a link: give it a 44px target */

@@ -1,0 +1,112 @@
+# G2 safety grep proof
+# 'exit 1' on a grep means: no matches.
+
+$ grep -rnE 'dangerouslySetInnerHTML *[=:]' src --include='*.ts' --include='*.tsx' | grep -v '\.test\.'
+(exit 1)
+
+$ grep -rnE 'innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function' src --include='*.ts' --include='*.tsx' | grep -v '\.test\.'
+(exit 1)
+
+# Every spec-derived URL is produced by a guard (src/blocks/lib/url-guard.ts) before it reaches an href/src:
+
+$ grep -rnE '(href|src)=\{' src/blocks src/app --include='*.tsx' | grep -v '__editor\|%5F%5Feditor'
+src/blocks/sections/contact.tsx:26:              <a className="link" href={mapHref} target="_blank" rel="noopener noreferrer">
+src/blocks/sections/contact.tsx:38:            <a className="link" href={tel}>{c.phone}</a>
+src/blocks/sections/contact.tsx:47:            <a className="link" href={mail}>{c.email}</a>
+src/blocks/sections/location.tsx:39:                  <a className="link" href={mapHref} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+src/blocks/site-chrome.tsx:18:        <a className="brand" href={pageHref("", preview)}>
+src/blocks/site-chrome.tsx:29:            <a key={n.pageSlug} href={pageHref(n.pageSlug, preview)} aria-current={n.pageSlug === page.slug ? "page" : undefined}>
+src/blocks/site-chrome.tsx:63:                      <a href={s.safe!} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[s.network]}>
+src/blocks/site-chrome.tsx:78:                    <a href={pageHref(n.pageSlug, preview)}>{n.label}</a>
+src/blocks/site-chrome.tsx:89:                  <a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+src/blocks/site-chrome.tsx:94:                  <a href={tel}>{c.phone}</a>
+src/blocks/site-chrome.tsx:99:                  <a href={mail}>{c.email}</a>
+src/blocks/font-assets.tsx:31:        <style key={name} href={FAMILIES[name].css} precedence="fonts">
+src/blocks/client/luran-widget.tsx:31:  return <Script id="luran-widget" src={SRC} strategy="afterInteractive" onLoad={start} onReady={start} />;
+src/blocks/ui.tsx:113:      src={src}
+src/blocks/ui.tsx:182:      href={resolved.href}
+src/app/system-pages.tsx:80:              href={`http://${s}.${base}${port}`}
+(exit 0)
+
+# ...and where each variable comes from:
+
+$ grep -rnE 'const (wa|tel|mail|mapHref|waLink|src|hrefs?) *=|safeHref\(|safeImageSrc\(|telHref\(|whatsappHref\(' src/blocks src/app --include='*.tsx' --include='*.ts' | grep -v '\.test\.'
+src/blocks/sections/contact.tsx:12:  const tel = telHref(c.phone);
+src/blocks/sections/contact.tsx:13:  const mail = c.email ? safeHref(`mailto:${c.email}`) : null;
+src/blocks/sections/contact.tsx:14:  const waLink = c.whatsapp ? whatsappHref(c.whatsapp, `Hi ${ctx.site.meta.name}, `) : null;
+src/blocks/sections/contact.tsx:15:  const mapHref = c.address ? safeHref(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`) : null;
+src/blocks/sections/location.tsx:12:  const mapHref = c.address ? safeHref(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`) : null;
+src/blocks/site-chrome.tsx:45:  const tel = telHref(c.phone);
+src/blocks/site-chrome.tsx:46:  const mail = c.email ? safeHref(`mailto:${c.email}`) : null;
+src/blocks/site-chrome.tsx:47:  const wa = c.whatsapp ? whatsappHref(c.whatsapp) : null;
+src/blocks/site-chrome.tsx:49:  const socials = c.social.map((s) => ({ ...s, safe: safeHref(s.url) })).filter((s) => s.safe);
+src/blocks/lib/bound.ts:74:  const src = o.imageUrl ? safeImageSrc(o.imageUrl) : null;
+src/blocks/lib/url-guard.ts:28:export function safeHref(value: unknown): string | null {
+src/blocks/lib/url-guard.ts:33:export function safeImageSrc(value: unknown): string | null {
+src/blocks/lib/url-guard.ts:48:export function telHref(phone: unknown): string | null {
+src/blocks/lib/url-guard.ts:52:  return safeHref(`tel:${cleaned}`);
+src/blocks/lib/actions.ts:42:export function whatsappHref(number: string, message?: string): string | null {
+src/blocks/lib/actions.ts:52:      const href = safeHref(action.href);
+src/blocks/lib/actions.ts:57:      const href = ctx.site.contact.whatsapp ? whatsappHref(ctx.site.contact.whatsapp, action.message) : null;
+src/blocks/lib/actions.ts:61:      const href = telHref(ctx.site.contact.phone);
+src/blocks/lib/actions.ts:67:      const href = owner.slug === ctx.pageSlug ? `#${action.sectionId}` : `${owner.slug ? `/${owner.slug}` : "/"}#${action.sectionId}`;
+src/blocks/lib/actions.ts:68:      const safe = safeHref(href);
+src/blocks/ui.tsx:106:  const src = image ? safeImageSrc(image.src) : null;
+src/blocks/ui.tsx:170:    const wa = ctx.site.contact.whatsapp
+src/blocks/ui.tsx:171:      ? whatsappHref(ctx.site.contact.whatsapp, resolved.prompt) ?? undefined
+src/app/t/[host]/[[...path]]/page.tsx:37:  const heroSrc = safeImageSrc(hero?.image?.src);
+src/app/seo.ts:20:  const ok = safeImageSrc(src);
+src/app/seo.ts:54:  const sameAs = c.social.map((s) => safeHref(s.url)).filter((u): u is string => !!u && u.startsWith("https://"));
+(exit 0)
+
+# The guards themselves are covered by the shared contract corpus (hostile URLs rejected at validation AND at render):
+
+$ ls fixtures/contract/invalid | grep -E 'url|src' | head -40
+url-anchor-empty.json
+url-anchor-space.json
+url-backslash-after-slash.json
+url-backslash-leading.json
+url-blob.json
+url-data-html-base64.json
+url-data-html.json
+url-empty-string.json
+url-file.json
+url-ftp.json
+url-http-plain.json
+url-https-c1-control.json
+url-https-crlf-injection.json
+url-https-leading-space.json
+url-https-line-separator.json
+url-https-nbsp.json
+url-https-no-host.json
+url-https-null-byte.json
+url-https-space-after-scheme.json
+url-https-space-in-host.json
+url-https-space-in-path.json
+url-https-trailing-newline.json
+url-https-trailing-space.json
+url-https-trailing-tab.json
+url-https-zero-width-space.json
+url-itemcta.json
+url-javascript-entity.json
+url-javascript-leading-space.json
+url-javascript-lower.json
+url-javascript-mixed.json
+url-javascript-newline-inside.json
+url-javascript-tab-inside.json
+url-javascript-upper.json
+url-logo-image.json
+url-mailto-empty.json
+url-mailto-space.json
+url-protocol-relative-triple.json
+url-protocol-relative.json
+url-relative-newline.json
+url-relative-space.json
+(exit 0)
+
+# The only <script> children are JSON-LD, escaped by safeJson (no raw '<'):
+
+$ grep -rn '<script' src --include='*.tsx' | grep -v '\.test\.'
+src/app/json-ld.tsx:3:/** Structured data as a text child of <script>: no dangerouslySetInnerHTML (React neutralises `</script`, and safeJson removes every `<`). */
+src/app/json-ld.tsx:8:        <script key={i} type="application/ld+json">
+(exit 0)

@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "slug": "danfo-strength",
+  "meta": {
+    "name": "Danfo Strength Club",
+    "tagline": "Strength training in Yaba. First class free.",
+    "description": "Small-group strength and conditioning in Yaba, Lagos. Coached classes from 5am, monthly passes from ₦25,000, and a free first class.",
+    "locale": "en",
+    "currency": "NGN"
+  },
+  "theme": {
+    "style": "pulse",
+    "fonts": "condensed-impact",
+    "palette": {
+      "primary": "#111111",
+      "accent": "#e4261b",
+      "background": "#ffd60a",
+      "surface": "#fff2a8",
+      "text": "#111111",
+      "muted": "#3d3a1f"
+    },
+    "radius": "sm",
+    "density": "comfortable",
+    "buttons": "solid",
+    "motion": "lively"
+  },
+  "nav": [
+    {
+      "label": "Classes",
+      "pageSlug": ""
+    },
+    {
+      "label": "Passes",
+      "pageSlug": "passes"
+    }
+  ],
+  "headerCta": {
+    "label": "Book free class",
+    "action": {
+      "kind": "whatsapp",
+      "message": "Hi Danfo, I would like to book my free first class."
+    }
+  },
+  "contact": {
+    "whatsapp": "2348100000004",
+    "phone": "+234 810 000 0004",
+    "email": "coach@danfostrength.example",
+    "address": "14 Herbert Macaulay Way, Yaba, Lagos",
+    "hours": [
+      {
+        "days": "Monday to Friday",
+        "hours": "5am to 9pm"
+      },
+      {
+        "days": "Saturday",
+        "hours": "7am to 2pm"
+      },
+      {
+        "days": "Sunday",
+        "hours": "Closed"
+      }
+    ],
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.com/danfostrength"
+      },
+      {
+        "network": "tiktok",
+        "url": "https://tiktok.com/@danfostrength"
+      }
+    ]
+  },
+  "chat": {
+    "enabled": true,
+    "greeting": "Hi, I am the Danfo assistant. Ask about class times, passes or your first visit."
+  },
+  "commerce": {
+    "checkout": false
+  },
+  "footer": {
+    "note": "Small groups, real coaches. No lock-in contracts.",
+    "showPoweredBy": true
+  },
+  "pages": [
+    {
+      "id": "home",
+      "slug": "",
+      "title": "Classes",
+      "description": "Coached strength and conditioning classes in Yaba, Lagos. Book your free first class on WhatsApp.",
+      "sections": [
+        {
+          "id": "hero",
+          "type": "hero",
+          "variant": "split",
+          "tone": "default",
+          "eyebrow": "Yaba, Lagos",
+          "heading": "Get strong. Get on the bus.",
+          "subheading": "Coached strength and conditioning in groups of eight. Walk in nervous, leave in 50 minutes knowing exactly what to do next.",
+          "primaryCta": {
+            "label": "Book free class",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Danfo, I would like to book my free first class on "
+            }
+          },
+          "secondaryCta": {
+            "label": "See passes",
+            "action": {
+              "kind": "link",
+              "href": "/passes"
+            }
+          },
+          "image": {
+            "src": "/assets/danfo-strength/hero.svg",
+            "alt": "A black kettlebell on stacked weight plates against a yellow wall"
+          },
+          "badges": [
+            "First class free",
+            "Groups of eight",
+            "Classes from 5am"
+          ]
+        },
+        {
+          "id": "numbers",
+          "type": "stats",
+          "variant": "centered",
+          "tone": "inverted",
+          "items": [
+            {
+              "value": "340",
+              "label": "active members"
+            },
+            {
+              "value": "6",
+              "label": "certified coaches"
+            },
+            {
+              "value": "5am",
+              "label": "first class of the day"
+            },
+            {
+              "value": "4.9",
+              "label": "average rating"
+            }
+          ]
+        },
+        {
+          "id": "classes",
+          "type": "price_list",
+          "variant": "services",
+          "tone": "default",
+          "eyebrow": "This week",
+          "heading": "Pick a class, hold a spot",
+          "groups": [
+            {
+              "title": "Strength",
+              "items": [
+                {
+                  "name": "Barbell Basics",
+                  "description": "Squat, press, deadlift. Coach corrects every rep. Best for your first month.",
+                  "price": {
+                    "amount": 5000,
+                    "currency": "NGN"
+                  },
+                  "detail": "50 min"
+                },
+                {
+                  "name": "Heavy Day",
+                  "description": "Progressive lifting for members who already know the lifts.",
+                  "price": {
+                    "amount": 6000,
+                    "currency": "NGN"
+                  },
+                  "detail": "60 min"
+                }
+              ]
+            },
+            {
+              "title": "Conditioning",
+              "items": [
+                {
+                  "name": "Kettlebell Circuit",
+                  "description": "Swings, carries and sprints. Sweaty, fast, scalable to anyone.",
+                  "price": {
+                    "amount": 5000,
+                    "currency": "NGN"
+                  },
+                  "detail": "45 min"
+                },
+                {
+                  "name": "Mobility and Core",
+                  "description": "Slow work on hips, shoulders and trunk. Good for sore Mondays.",
+                  "price": {
+                    "amount": 4000,
+                    "currency": "NGN"
+                  },
+                  "detail": "40 min"
+                }
+              ]
+            }
+          ],
+          "itemCta": {
+            "label": "Book",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Danfo, I would like to book"
+            }
+          }
+        },
+        {
+          "id": "first-week",
+          "type": "process_steps",
+          "variant": "horizontal",
+          "tone": "surface",
+          "eyebrow": "Your first week",
+          "heading": "Nobody walks in alone",
+          "subheading": "We plan your first seven days so you never wonder what to do next.",
+          "steps": [
+            {
+              "title": "Book the free class",
+              "body": "Message us on WhatsApp. We hold your spot and send the address."
+            },
+            {
+              "title": "Meet your coach",
+              "body": "Ten minutes before class, your coach checks injuries and sets a starting weight."
+            },
+            {
+              "title": "Train three times",
+              "body": "Any three classes in seven days. Your coach texts you after each one."
+            },
+            {
+              "title": "Choose a pass",
+              "body": "Only when you are sure. No pressure, no signing on the day."
+            }
+          ],
+          "cta": {
+            "label": "Start with the free class",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Danfo, I would like to book my free first class on "
+            }
+          }
+        },
+        {
+          "id": "coaches",
+          "type": "team",
+          "variant": "portraits",
+          "tone": "default",
+          "heading": "Meet the coaches",
+          "subheading": "Every coach holds a certificate and has trained at least 200 beginners.",
+          "members": [
+            {
+              "name": "Tunde Bakare",
+              "role": "Head coach, strength",
+              "bio": "Former national weightlifter. Fixes your squat in one session."
+            },
+            {
+              "name": "Ngozi Eze",
+              "role": "Conditioning coach",
+              "bio": "Runs the kettlebell circuits. Makes hard work feel like a party."
+            },
+            {
+              "name": "Femi Adeyemi",
+              "role": "Mobility and rehab",
+              "bio": "Physiotherapy background. The person to see about a sore back."
+            }
+          ]
+        },
+        {
+          "id": "reviews",
+          "type": "testimonials",
+          "variant": "wall",
+          "tone": "inverted",
+          "heading": "What members say",
+          "items": [
+            {
+              "quote": "I could not do one push-up in January. In June I did twenty with the whole class cheering.",
+              "author": "Chiamaka O.",
+              "role": "Member since January",
+              "rating": 5
+            },
+            {
+              "quote": "Early class at 5am means I am at my desk in Ikoyi by nine and already won the day.",
+              "author": "Segun A.",
+              "role": "Member for 8 months",
+              "rating": 5
+            },
+            {
+              "quote": "The coaches correct you without making you feel small. That matters when you are new.",
+              "author": "Halima B.",
+              "role": "Member for 3 months",
+              "rating": 5
+            }
+          ]
+        },
+        {
+          "id": "find-us",
+          "type": "location",
+          "variant": "split",
+          "tone": "default",
+          "eyebrow": "Find us",
+          "heading": "Right by the yellow bus stop",
+          "body": "Ground floor, behind the pharmacy. Look for the black door with the kettlebell sign.",
+          "landmark": "Behind Alpha Pharmacy, opposite Yaba Tech gate",
+          "directions": [
+            "From Third Mainland Bridge, exit at Adekunle and follow Herbert Macaulay Way.",
+            "Pass Yaba Market on your left. We are 200 metres after the pharmacy.",
+            "Turn right into the compound at the gate with the yellow stripe."
+          ],
+          "parking": "Free parking for 20 cars inside the compound.",
+          "showHours": true,
+          "showMapsLink": true,
+          "cta": {
+            "label": "Call the front desk",
+            "action": {
+              "kind": "call"
+            }
+          }
+        },
+        {
+          "id": "questions",
+          "type": "faq",
+          "variant": "cards",
+          "tone": "surface",
+          "heading": "Before your first class",
+          "items": [
+            {
+              "q": "I have never lifted. Is that fine?",
+              "a": "Yes. Barbell Basics and Kettlebell Circuit are built for beginners, and every move has an easier version."
+            },
+            {
+              "q": "What should I bring?",
+              "a": "Water, a small towel and flat shoes. We lend belts and chalk."
+            },
+            {
+              "q": "Can I really try for free?",
+              "a": "Your first class is free, once. Message us on WhatsApp to hold a spot."
+            },
+            {
+              "q": "What if I miss a class?",
+              "a": "Cancel up to 3 hours before and your credit stays. Later than that, the class is used."
+            }
+          ]
+        },
+        {
+          "id": "book",
+          "type": "cta_banner",
+          "variant": "bar",
+          "tone": "primary",
+          "heading": "Your first class is on us",
+          "body": "Spots go quickly for the 5am and 6pm classes.",
+          "cta": {
+            "label": "Book on WhatsApp",
+            "action": {
+              "kind": "whatsapp",
+              "message": "Hi Danfo, I would like to book my free first class on "
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "passes",
+      "slug": "passes",
+      "title": "Passes",
+      "description": "Monthly passes from ₦25,000. No lock-in contract.",
+      "sections": [
+        {
+          "id": "passes-hero",
+          "type": "about",
+          "variant": "banner",
+          "tone": "default",
+          "eyebrow": "Passes",
+          "heading": "Train as much as you like, or as little",
+          "paragraphs": [
+            "Pay monthly, cancel any month. Every pass includes coaching, a starter programme and access to the open gym between classes.",
+            "Corporate teams of ten or more get a shared pass and a private class once a week."
+          ],
+          "image": {
+            "src": "/assets/danfo-strength/wide.svg",
+            "alt": "Weight plates and a red kettlebell lined up on a black floor"
+          },
+          "stats": [
+            {
+              "value": "₦25k",
+              "label": "entry pass, 8 classes"
+            },
+            {
+              "value": "0",
+              "label": "joining fee"
+            }
+          ]
+        },
+        {
+          "id": "plans",
+          "type": "price_list",
+          "variant": "cards",
+          "tone": "surface",
+          "heading": "Pick a pass",
+          "groups": [
+            {
+              "title": "Starter",
+              "items": [
+                {
+                  "name": "8 classes a month",
+                  "description": "Two classes a week. Most new members start here.",
+                  "price": {
+                    "amount": 25000,
+                    "currency": "NGN"
+                  },
+                  "detail": "per month"
+                }
+              ]
+            },
+            {
+              "title": "Regular",
+              "items": [
+                {
+                  "name": "16 classes a month",
+                  "description": "Four a week plus open gym between classes.",
+                  "price": {
+                    "amount": 40000,
+                    "currency": "NGN"
+                  },
+                  "detail": "per month"
+                }
+              ]
+            },
+            {
+              "title": "Unlimited",
+              "items": [
+                {
+                  "name": "Every class, every day",
+                  "description": "Plus one session with a coach to plan your quarter.",
+                  "price": {
+                    "amount": 55000,
+                    "currency": "NGN"
+                  },
+                  "detail": "per month"
+                }
+              ]
+            }
+          ],
+          "cta": {
+            "label": "Ask which pass fits",
+            "action": {
+              "kind": "chat",
+              "prompt": "Which pass is right for me?"
+            }
+          }
+        },
+        {
+          "id": "partners",
+          "type": "logo_strip",
+          "variant": "row",
+          "tone": "default",
+          "heading": "Teams that train with us",
+          "items": [
+            {
+              "name": "Yaba Tech Hub"
+            },
+            {
+              "name": "Eko Courier"
+            },
+            {
+              "name": "Sabo Traders Union"
+            },
+            {
+              "name": "Unilag Alumni"
+            },
+            {
+              "name": "Herbert & Co"
+            }
+          ]
+        },
+        {
+          "id": "visit",
+          "type": "contact",
+          "variant": "minimal",
+          "tone": "inverted",
+          "heading": "Questions about passes?",
+          "body": "Message us. A coach replies, not a bot, between 5am and 9pm.",
+          "showMap": true,
+          "showHours": true,
+          "showWhatsappButton": true,
+          "showChatButton": true
+        }
+      ]
+    }
+  ]
+}

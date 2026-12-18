@@ -8,7 +8,7 @@
  */
 import type { CSSProperties } from "react";
 import type { Theme } from "@/spec";
-import { PAIRINGS } from "./fonts";
+import { PAIRINGS } from "./pairings";
 import { contrast, ensureContrast, mix, readableOn } from "./color";
 
 const RADIUS_PX = { none: 0, sm: 4, md: 10, lg: 18, full: 28 } as const;

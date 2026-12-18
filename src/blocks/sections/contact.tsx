@@ -2,6 +2,7 @@ import type { Section } from "@/spec";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { whatsappHref } from "../lib/actions";
 import { safeHref, telHref } from "../lib/url-guard";
+import { OpenNow } from "../client/open-now";
 import { ActionBtn, Head, SectionShell, type Ctx } from "../ui";
 
 type S = Extract<Section, { type: "contact" }>;
@@ -52,6 +53,7 @@ export function Contact({ s, ctx }: { s: S; ctx: Ctx }) {
           <Clock size={19} strokeWidth={1.6} aria-hidden="true" />
           <div>
             <p className="contact__label">Hours</p>
+            {ctx.bound.hours && ctx.bound.hours.weekly.length ? <OpenNow hours={ctx.bound.hours} /> : null}
             <dl className="hours">
               {c.hours.map((h, i) => (
                 <div key={i}>

@@ -1,0 +1,1042 @@
+{
+  "at": "2026-12-18T19:39:05.318Z",
+  "results": [
+    {
+      "site": "danfo-strength",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/danfo-strength-home-375.jpg"
+    },
+    {
+      "site": "danfo-strength",
+      "page": "/passes",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/danfo-strength-passes-375.jpg"
+    },
+    {
+      "site": "danfo-strength",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/danfo-strength-home-768.jpg"
+    },
+    {
+      "site": "danfo-strength",
+      "page": "/passes",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/danfo-strength-passes-768.jpg"
+    },
+    {
+      "site": "danfo-strength",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/danfo-strength-home-1280.jpg"
+    },
+    {
+      "site": "danfo-strength",
+      "page": "/passes",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/danfo-strength-passes-1280.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-home-375.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/shop",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-shop-375.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/bespoke",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-bespoke-375.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-home-768.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/shop",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-shop-768.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/bespoke",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-bespoke-768.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-home-1280.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/shop",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-shop-1280.jpg"
+    },
+    {
+      "site": "adebayo-fashion",
+      "page": "/bespoke",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/adebayo-fashion-bespoke-1280.jpg"
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/mama-nkechi-kitchen-home-375.jpg"
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "page": "/menu",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/mama-nkechi-kitchen-menu-375.jpg"
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/mama-nkechi-kitchen-home-768.jpg"
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "page": "/menu",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/mama-nkechi-kitchen-menu-768.jpg"
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/mama-nkechi-kitchen-home-1280.jpg"
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "page": "/menu",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/mama-nkechi-kitchen-menu-1280.jpg"
+    },
+    {
+      "site": "glow-salon",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/glow-salon-home-375.jpg"
+    },
+    {
+      "site": "glow-salon",
+      "page": "/services",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/glow-salon-services-375.jpg"
+    },
+    {
+      "site": "glow-salon",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/glow-salon-home-768.jpg"
+    },
+    {
+      "site": "glow-salon",
+      "page": "/services",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/glow-salon-services-768.jpg"
+    },
+    {
+      "site": "glow-salon",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/glow-salon-home-1280.jpg"
+    },
+    {
+      "site": "glow-salon",
+      "page": "/services",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/glow-salon-services-1280.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-home-375.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/services",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-services-375.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/contact",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-contact-375.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-home-768.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/services",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-services-768.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/contact",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-contact-768.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-home-1280.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/services",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-services-1280.jpg"
+    },
+    {
+      "site": "gen-lex-and-partners",
+      "page": "/contact",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-lex-and-partners-contact-1280.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-home-375.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/services",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-services-375.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/bridal",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-bridal-375.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-home-768.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/services",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-services-768.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/bridal",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-bridal-768.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-home-1280.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/services",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-services-1280.jpg"
+    },
+    {
+      "site": "gen-glow-salon",
+      "page": "/bridal",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-glow-salon-bridal-1280.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-home-375.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/shop",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-shop-375.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/contact",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-contact-375.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-home-768.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/shop",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-shop-768.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/contact",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-contact-768.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-home-1280.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/shop",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-shop-1280.jpg"
+    },
+    {
+      "site": "gen-adebayo-fashion",
+      "page": "/contact",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-adebayo-fashion-contact-1280.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-home-375.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/menu",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-menu-375.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/catering",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-catering-375.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-home-768.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/menu",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-menu-768.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/catering",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-catering-768.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-home-1280.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/menu",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-menu-1280.jpg"
+    },
+    {
+      "site": "gen-mama-nkechi-kitchen",
+      "page": "/catering",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/gen-mama-nkechi-kitchen-catering-1280.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-home-375.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/about",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-about-375.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/more",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-more-375.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-home-768.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/about",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-about-768.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/more",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-more-768.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-home-1280.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/about",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-about-1280.jpg"
+    },
+    {
+      "site": "variants-atelier",
+      "page": "/more",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-atelier-more-1280.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-home-375.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/about",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-about-375.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/more",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-more-375.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-home-768.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/about",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-about-768.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/more",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-more-768.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-home-1280.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/about",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-about-1280.jpg"
+    },
+    {
+      "site": "variants-pulse",
+      "page": "/more",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-pulse-more-1280.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-home-375.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/about",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-about-375.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/more",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-more-375.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-home-768.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/about",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-about-768.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/more",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-more-768.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-home-1280.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/about",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-about-1280.jpg"
+    },
+    {
+      "site": "variants-bloom",
+      "page": "/more",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-bloom-more-1280.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-home-375.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/about",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-about-375.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/more",
+      "width": 375,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-more-375.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-home-768.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/about",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-about-768.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/more",
+      "width": 768,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-more-768.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-home-1280.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/about",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-about-1280.jpg"
+    },
+    {
+      "site": "variants-slate",
+      "page": "/more",
+      "width": 1280,
+      "axe": [],
+      "overflow": false,
+      "consoleErrors": [],
+      "shot": "screens/variants-slate-more-1280.jpg"
+    }
+  ],
+  "extra": {
+    "danfo-strength": {
+      "keyboard": {
+        "stops": 23,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "adebayo-fashion": {
+      "keyboard": {
+        "stops": 31,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "mama-nkechi-kitchen": {
+      "keyboard": {
+        "stops": 25,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "glow-salon": {
+      "keyboard": {
+        "stops": 28,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "gen-lex-and-partners": {
+      "keyboard": {
+        "stops": 24,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "gen-glow-salon": {
+      "keyboard": {
+        "stops": 26,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "gen-adebayo-fashion": {
+      "keyboard": {
+        "stops": 32,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "gen-mama-nkechi-kitchen": {
+      "keyboard": {
+        "stops": 28,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "variants-atelier": {
+      "keyboard": {
+        "stops": 23,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "variants-pulse": {
+      "keyboard": {
+        "stops": 23,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "variants-bloom": {
+      "keyboard": {
+        "stops": 23,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    },
+    "variants-slate": {
+      "keyboard": {
+        "stops": 23,
+        "withoutFocusRing": [],
+        "invisibleStops": [],
+        "firstStop": "Skip to content"
+      },
+      "reducedMotion": {
+        "offenders": 0,
+        "sample": []
+      }
+    }
+  }
+}

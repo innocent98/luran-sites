@@ -102,19 +102,24 @@ function allBlocksSpec(): J {
   for (const v of ["split", "centered", "fullbleed", "editorial"]) sec.push({ id: id("hero"), type: "hero", variant: v, heading: `Hero ${v}`, image: img("h"), badges: [] });
   for (const v of ["cards", "editorial", "compact"]) sec.push({ id: id("grid"), type: "product_grid", variant: v, heading: `Grid ${v}`, columns: 2, items: items(3), itemAction: "chat", itemActionLabel: "Ask" });
   for (const v of ["cards", "icons", "list"]) sec.push({ id: id("features"), type: "feature_list", variant: v, heading: `Features ${v}`, items: [{ icon: "star", title: "One", body: "Body" }, { icon: "heart", title: "Two", body: "Body" }] });
-  for (const v of ["split", "centered"]) sec.push({ id: id("about"), type: "about", variant: v, heading: `About ${v}`, paragraphs: ["Text"], stats: [] });
+  for (const v of ["split", "centered", "reversed", "banner"]) sec.push({ id: id("about"), type: "about", variant: v, heading: `About ${v}`, paragraphs: ["Text"], stats: [] });
   for (const v of ["grid", "masonry", "strip"]) sec.push({ id: id("gallery"), type: "gallery", variant: v, images: [img("a"), img("b"), img("c")] });
   for (const v of ["cards", "quote", "wall"]) sec.push({ id: id("reviews"), type: "testimonials", variant: v, heading: `Reviews ${v}`, items: [{ quote: "Great", author: "A. Buyer", rating: 5 }] });
-  for (const v of ["accordion", "two_column"]) sec.push({ id: id("faq"), type: "faq", variant: v, heading: `FAQ ${v}`, items: [{ q: "Q1?", a: "A1" }, { q: "Q2?", a: "A2" }] });
-  for (const v of ["centered", "split"]) sec.push({ id: id("cta"), type: "cta_banner", variant: v, heading: `CTA ${v}`, cta: cta("Go", { kind: "call" }) });
-  for (const v of ["split", "card"]) sec.push({ id: id("contact"), type: "contact", variant: v, heading: `Contact ${v}`, showMap: true, showHours: true, showWhatsappButton: true, showChatButton: false });
-  for (const v of ["columns", "list", "cards"]) sec.push({ id: id("prices"), type: "price_list", variant: v, heading: `Prices ${v}`, groups: [{ title: "Group", items: [{ name: "Service", price: { amount: 5000, currency: "NGN" }, detail: "45 min" }] }] });
+  for (const v of ["accordion", "two_column", "cards"]) sec.push({ id: id("faq"), type: "faq", variant: v, heading: `FAQ ${v}`, items: [{ q: "Q1?", a: "A1" }, { q: "Q2?", a: "A2" }] });
+  for (const v of ["centered", "split", "bar"]) sec.push({ id: id("cta"), type: "cta_banner", variant: v, heading: `CTA ${v}`, cta: cta("Go", { kind: "call" }) });
+  for (const v of ["split", "card", "minimal"]) sec.push({ id: id("contact"), type: "contact", variant: v, heading: `Contact ${v}`, showMap: true, showHours: true, showWhatsappButton: true, showChatButton: false });
+  for (const v of ["columns", "list", "cards", "menu", "services"]) sec.push({ id: id("prices"), type: "price_list", variant: v, heading: `Prices ${v}`, groups: [{ title: "Group", items: [{ name: "Service", price: { amount: 5000, currency: "NGN" }, detail: "45 min" }] }] });
   for (const v of ["row", "cards"]) sec.push({ id: id("stats"), type: "stats", variant: v, items: [{ value: "1", label: "one" }, { value: "2", label: "two" }] });
+  for (const v of ["cards", "list", "portraits"]) sec.push({ id: id("team"), type: "team", variant: v, heading: `Team ${v}`, members: [{ name: "Ada Obi", role: "Founder", bio: "Started it.", image: img("m1") }, { name: "Tunde Bello", role: "Stylist" }] });
+  for (const v of ["horizontal", "vertical", "cards"]) sec.push({ id: id("steps"), type: "process_steps", variant: v, heading: `Steps ${v}`, steps: [{ title: "Tell us", body: "What you need." }, { title: "We make it", body: "In five days." }, { title: "You collect", body: "Or we deliver." }], cta: cta("Start") });
+  for (const v of ["row", "grid"]) sec.push({ id: id("logos"), type: "logo_strip", variant: v, heading: "Trusted by", items: [{ name: "Alpha" }, { name: "Beta", image: img("logo") }, { name: "Gamma" }] });
+  for (const v of ["split", "card"]) sec.push({ id: id("location"), type: "location", variant: v, heading: `Find us ${v}`, landmark: "Opposite the bank", directions: ["Take the expressway", "Turn left at the market"], parking: "Free parking behind the shop", showHours: true, showMapsLink: true, cta: cta("Call us", { kind: "call" }) });
   const tones = ["default", "surface", "primary", "inverted"];
   sec.forEach((x, i) => (x.tone = tones[i % 4]));
-  s.pages[0].sections = sec.slice(0, 15);
-  s.pages[1].sections = sec.slice(15);
-  s.nav = [{ label: "Home", pageSlug: "" }, { label: "About", pageSlug: "about" }];
+  s.pages[0].sections = sec.slice(0, 16);
+  s.pages[1].sections = sec.slice(16, 32);
+  s.pages.push({ id: "p-more", slug: "more", title: "More", sections: sec.slice(32) });
+  s.nav = [{ label: "Home", pageSlug: "" }, { label: "About", pageSlug: "about" }, { label: "More", pageSlug: "more" }];
   return SiteSpec.parse(s) as unknown as J;
 }
 
@@ -164,7 +169,15 @@ for (const [i, style] of (["pulse", "bloom", "slate"] as const).entries()) {
   s.meta.name = "Ìyá Oníṣẹ́ọ̀nà ✂️ 裁缝";
   s.pages[0].sections[0].heading = "Aṣọ àtàtà fún ọ — made to measure";
   s.contact.address = "Plot 5, Ọ̀kọ́ Street, Ìkeja";
-  addValid("unicode-text", "Non-ASCII text (Yoruba diacritics, emoji, CJK) is plain text and valid.", s);
+  {
+  const FONTS = ["editorial-serif", "modern-sans", "friendly-rounded", "bold-grotesk", "classic-serif", "tech-mono", "luxe-display", "warm-humanist", "geometric-clean", "soft-serif", "condensed-impact", "magazine-serif", "swiss-neutral", "space-tech", "market-poppins", "market-montserrat", "didone-fashion", "zine-mono", "sturdy-slab", "humanist-trust"];
+  FONTS.forEach((f) => {
+    const s = clone(BASE);
+    s.theme.fonts = f;
+    addValid(`fonts-${f}`, `Font pairing ${f} is a valid theme.fonts value.`, s);
+  });
+}
+addValid("unicode-text", "Non-ASCII text (Yoruba diacritics, emoji, CJK) is plain text and valid.", s);
 }
 {
   const s = clone(BASE);
@@ -255,6 +268,13 @@ inv("range-sections-empty", "A page needs at least one section.", (s) => (s.page
 inv("range-nav-eight", "At most 7 nav entries.", (s) => (s.nav = Array.from({ length: 8 }, () => ({ label: "L", pageSlug: "" }))), [E("too_many", "nav")]);
 inv("range-rating-high", "rating above 5.", (s) => { s.pages[0].sections.push({ id: "t", type: "testimonials", variant: "cards", heading: "T", items: [{ quote: "q", author: "a", rating: 6 }] }); }, [E("too_large", "pages.0.sections.4.items.0.rating")]);
 inv("range-rating-low", "rating below 1.", (s) => { s.pages[0].sections.push({ id: "t", type: "testimonials", variant: "cards", heading: "T", items: [{ quote: "q", author: "a", rating: 0 }] }); }, [E("too_small", "pages.0.sections.4.items.0.rating")]);
+inv("range-team-empty", "team needs at least one member.", (s) => { s.pages[0].sections.push({ id: "tm", type: "team", variant: "cards", heading: "T", members: [] }); }, [E("too_few", "pages.0.sections.4.members")]);
+inv("range-steps-one", "process_steps needs at least 2 steps.", (s) => { s.pages[0].sections.push({ id: "ps", type: "process_steps", variant: "vertical", heading: "H", steps: [{ title: "T", body: "B" }] }); }, [E("too_few", "pages.0.sections.4.steps")]);
+inv("range-logos-two", "logo_strip needs at least 3 items.", (s) => { s.pages[0].sections.push({ id: "lg", type: "logo_strip", variant: "row", items: [{ name: "A" }, { name: "B" }] }); }, [E("too_few", "pages.0.sections.4.items")]);
+inv("range-directions-seven", "location allows at most 6 directions.", (s) => { s.pages[0].sections.push({ id: "lc", type: "location", variant: "split", heading: "H", directions: Array.from({ length: 7 }, () => "Turn left") }); }, [E("too_many", "pages.0.sections.4.directions")]);
+inv("enum-team-variant", "Unknown team variant.", (s) => { s.pages[0].sections.push({ id: "tm", type: "team", variant: "grid", heading: "T", members: [{ name: "A", role: "B" }] }); }, [E("invalid_value", "pages.0.sections.4.variant")]);
+inv("url-itemcta", "price_list itemCta with a javascript: link.", (s) => { s.pages[0].sections.push({ id: "pl", type: "price_list", variant: "services", heading: "H", groups: [{ title: "G", items: [{ name: "N" }] }], itemCta: cta("Book", { kind: "link", href: "javascript:alert(1)" }) }); }, [E("unsafe_url", "pages.0.sections.4.itemCta.action.href")]);
+inv("url-logo-image", "logo_strip image with a data: URL.", (s) => { s.pages[0].sections.push({ id: "lg", type: "logo_strip", variant: "row", items: [{ name: "A", image: { src: "data:image/png;base64,AAAA", alt: "A" } }, { name: "B" }, { name: "C" }] }); }, [E("unsafe_image_src", "pages.0.sections.4.items.0.image.src")]);
 inv("range-price-negative", "Negative price.", (s) => (s.pages[0].sections[1].items[0].price.amount = -1), [E("too_small", "pages.0.sections.1.items.0.price.amount")]);
 inv("range-currency-short", "Currency code of 2 letters.", (s) => (s.meta.currency = "NG"), [E("too_short", "meta.currency")]);
 inv("range-currency-long", "Currency code of 4 letters.", (s) => (s.meta.currency = "NGNN"), [E("too_long", "meta.currency")]);

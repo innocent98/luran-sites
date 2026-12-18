@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { SiteSpec, BusinessBrief, EditOps, LATEST_SCHEMA_VERSION } from "../src/spec";
+import { Bound, ByHostResponse, RevalidateBody } from "../src/api/schema";
 
 const CROSS_RULES_NOTE =
   "STRUCTURE ONLY. JSON Schema cannot express the cross-field rules: duplicate_page_id, duplicate_page_slug, missing_home_page, " +
@@ -11,7 +12,7 @@ const CROSS_RULES_NOTE =
   "`format: email` is advisory in most validators; enforce it explicitly.";
 
 export function buildSchemas() {
-  const out = { "site-spec": SiteSpec, brief: BusinessBrief, "edit-ops": EditOps } as const;
+  const out = { "site-spec": SiteSpec, brief: BusinessBrief, "edit-ops": EditOps, "public-api-by-host": ByHostResponse, "public-api-bound": Bound, "public-api-revalidate": RevalidateBody } as const;
   return Object.fromEntries(
     Object.entries(out).map(([name, schema]) => {
       const js = z.toJSONSchema(schema, { target: "draft-7", unrepresentable: "any", io: "input" }) as Record<string, unknown>;
