@@ -27,11 +27,12 @@ const Body = z
   })
   .refine((b) => !!b.renderUrl !== !!b.spec, "give exactly one of renderUrl or spec");
 
-export type ServerConfig = { port: number; token?: string; concurrency: number; jobTimeoutMs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
+export type ServerConfig = { port: number; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
 
 export function configFromEnv(): ServerConfig {
   return {
     port: Number(process.env.QA_PORT ?? 3120),
+    allowedLocalPorts: (process.env.QA_ALLOWED_LOCAL_PORTS ?? process.env.QA_RENDER_PORT ?? "3110").split(",").map(Number),
     token: process.env.QA_TOKEN,
     concurrency: Number(process.env.QA_CONCURRENCY ?? 1),
     jobTimeoutMs: Number(process.env.QA_JOB_TIMEOUT_MS ?? 120_000),
@@ -41,7 +42,7 @@ export function configFromEnv(): ServerConfig {
   };
 }
 
-export function hostAllowed(url: string, suffixes: string[]): boolean {
+export function hostAllowed(url: string, suffixes: string[], localPorts?: number[]): boolean {
   let u: URL;
   try {
     u = new URL(url);
@@ -50,6 +51,8 @@ export function hostAllowed(url: string, suffixes: string[]): boolean {
   }
   if (u.protocol !== "http:" && u.protocol !== "https:") return false;
   if (u.username || u.password) return false;
+  // a loopback render URL may only target the renderer's own port, never another local service
+  if (localPorts && (u.hostname === "localhost" || u.hostname.endsWith(".localhost")) && !localPorts.includes(Number(u.port || (u.protocol === "https:" ? 443 : 80)))) return false;
   return suffixes.some((s) => (s.startsWith(".") ? u.hostname.endsWith(s) : u.hostname === s));
 }
 
@@ -121,7 +124,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       const parsed = Body.safeParse(await readJson(req));
       if (!parsed.success) return send(res, 400, { error: "invalid request", issues: parsed.error.issues.slice(0, 5).map((i) => i.message) });
       const body = parsed.data;
-      if (body.renderUrl && !hostAllowed(body.renderUrl, cfg.allowedHostSuffixes)) return send(res, 400, { error: "renderUrl host is not allowed" });
+      if (body.renderUrl && !hostAllowed(body.renderUrl, cfg.allowedHostSuffixes, cfg.allowedLocalPorts)) return send(res, 400, { error: "renderUrl host is not allowed" });
 
       const id = `qa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       const viewports = body.viewports ? DEFAULT_VIEWPORTS.filter((v) => body.viewports!.includes(v.width)) : undefined;

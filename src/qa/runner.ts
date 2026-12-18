@@ -12,6 +12,7 @@ import { launchBrowser } from "./browser";
 import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
 import { probeAll } from "./link-probe";
+import { NetPolicy } from "./net-policy";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
 import type { Rgba } from "./color";
@@ -34,6 +35,8 @@ export type QaOptions = {
   browser?: Browser;
   /** Record/replay third-party images on disk so runs are deterministic and offline-safe. */
   imageCacheDir?: string;
+  /** Runs on each new page before navigation (e.g. to mock a fixture host with page.route). Benchmark only. */
+  prepare?: (page: Page) => Promise<void>;
   /** Seeded-defect hook: mutate the live DOM before measuring (benchmark only, never in production). */
   mutateDom?: (page: Page) => Promise<void>;
   /** Skip the pixel-sampling contrast pass (faster; DOM-only contrast). */
@@ -55,13 +58,14 @@ const INIT_SCRIPT = `(() => {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') q.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
 })();`;
 
-async function installImageCache(page: Page, origin: string, dir: string) {
+async function installImageCache(page: Page, origin: string, dir: string, policy: NetPolicy) {
   mkdirSync(dir, { recursive: true });
   await page.route(
     (u) => u.origin !== origin && !/^(data|blob):/.test(u.href),
     async (route) => {
       const req = route.request();
-      if (req.resourceType() !== "image" && req.resourceType() !== "font") return route.continue();
+      if (req.resourceType() !== "image" && req.resourceType() !== "font") return route.fallback();
+      if (!(await policy.allows(req.url()))) return route.abort("blockedbyclient"); // route.fetch() runs in Node, outside the context policy
       const key = createHash("sha1").update(req.url()).digest("hex");
       const meta = path.join(dir, key + ".json");
       const body = path.join(dir, key + ".bin");
@@ -107,6 +111,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   const viewports = opts.viewports ?? DEFAULT_VIEWPORTS;
   const budget: Budget = { ...DEFAULT_BUDGET, ...opts.budget };
   const base = new URL(opts.baseUrl);
+  const policy = new NetPolicy([base.origin]);
   const ownBrowser = !opts.browser;
   const browser = opts.browser ?? (await launchBrowser());
   const axeSource = readFileSync(require_.resolve("axe-core/axe.min.js"), "utf8");
@@ -127,6 +132,8 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         reducedMotion: "reduce",
         ignoreHTTPSErrors: true,
       });
+      // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Redirect hops are routed too.
+      await ctx.route("**/*", async (route) => ((await policy.allows(route.request().url())) ? route.fallback() : route.abort("blockedbyclient")));
       const vpReport: ViewportReport = { viewport: vp, pages: [] };
       try {
         for (let pi = 0; pi < pagePaths.length && pi < (opts.maxPages ?? 6); pi++) {
@@ -140,7 +147,8 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           page.on("response", (r) => records.push({ req: r.request(), status: r.status(), type: r.request().resourceType() }));
           page.on("requestfailed", (r) => records.push({ req: r, status: 0, type: r.resourceType(), failed: r.failure()?.errorText ?? "failed" }));
           await page.addInitScript(INIT_SCRIPT);
-          if (opts.imageCacheDir) await installImageCache(page, base.origin, opts.imageCacheDir);
+          if (opts.prepare) await opts.prepare(page);
+          if (opts.imageCacheDir) await installImageCache(page, base.origin, opts.imageCacheDir, policy);
 
           const t0 = Date.now();
           let navStatus = 0;
@@ -225,8 +233,8 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const toProbe = [...new Set(raw.links.filter((l) => /^https?:/i.test(l.href) && (l.internal || opts.checkExternalLinks)).map((l) => l.href.split("#")[0]))].filter((u) => !statusCache.has(u));
           const internal = toProbe.filter((u) => new URL(u).origin === base.origin);
           const external = toProbe.filter((u) => new URL(u).origin !== base.origin);
-          for (const [u, s] of await probeAll(internal)) statusCache.set(u, s);
-          for (const [u, s] of await probeAll(external, { external: true })) statusCache.set(u, s);
+          for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin })) statusCache.set(u, s);
+          for (const [u, s] of await probeAll(external, { external: true, trustedOrigin: base.origin })) statusCache.set(u, s);
 
           tick("links", t0);
           const findings = analyzePage({ raw, net, console: consoleRecords, metrics, axe, samples, linkStatuses: statusCache, budget });

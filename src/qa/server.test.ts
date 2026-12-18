@@ -14,6 +14,12 @@ test("hostAllowed: only allow-listed suffixes over http(s), no credentials", () 
   assert.equal(hostAllowed("not a url", s), false);
 });
 
+test("hostAllowed: a loopback render URL may only use the renderer's port", () => {
+  assert.equal(hostAllowed("http://qa-1.localhost:3110/", [".localhost"], [3110]), true);
+  assert.equal(hostAllowed("http://qa-1.localhost:5432/", [".localhost"], [3110]), false);
+  assert.equal(hostAllowed("http://qa-1.localhost/", [".localhost"], [3110]), false);
+});
+
 test("JobQueue runs at most `limit` jobs at once, in order", async () => {
   const q = new JobQueue(1);
   const order: string[] = [];

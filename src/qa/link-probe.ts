@@ -1,8 +1,13 @@
 import http from "node:http";
 import https from "node:https";
+import { publicOnlyLookup } from "./net-policy";
 
-/** Status of a URL, or 0 when nothing answered. `*.localhost` is connected to 127.0.0.1 with the Host header kept. */
-export function probe(url: string, opts: { timeoutMs?: number; method?: "GET" | "HEAD" } = {}): Promise<number> {
+/**
+ * Status of a URL, or 0 when nothing answered (or the destination is not allowed).
+ * `trustedOrigin` is the site under test: only it may be a loopback/`*.localhost` address (connected to 127.0.0.1 with
+ * the Host header kept). Every other host must resolve to a public address (checked on the socket's own lookup).
+ */
+export function probe(url: string, opts: { timeoutMs?: number; method?: "GET" | "HEAD"; trustedOrigin?: string } = {}): Promise<number> {
   return new Promise((resolve) => {
     let u: URL;
     try {
@@ -10,10 +15,11 @@ export function probe(url: string, opts: { timeoutMs?: number; method?: "GET" | 
     } catch {
       return resolve(0);
     }
-    const local = u.hostname === "localhost" || u.hostname.endsWith(".localhost");
+    const local = opts.trustedOrigin === u.origin && (u.hostname === "localhost" || u.hostname.endsWith(".localhost"));
+    if (!local && opts.trustedOrigin !== u.origin && (u.hostname === "localhost" || u.hostname.endsWith(".localhost"))) return resolve(0);
     const lib = u.protocol === "https:" ? https : http;
     const req = lib.request(
-      { hostname: local ? "127.0.0.1" : u.hostname, port: u.port || undefined, path: u.pathname + u.search, method: opts.method ?? "GET", headers: { host: u.host, "user-agent": "luran-qa/1.0" }, timeout: opts.timeoutMs ?? 6000 },
+      { hostname: local ? "127.0.0.1" : u.hostname, port: u.port || undefined, path: u.pathname + u.search, method: opts.method ?? "GET", headers: { host: u.host, "user-agent": "luran-qa/1.0" }, timeout: opts.timeoutMs ?? 6000, ...(local ? {} : { lookup: publicOnlyLookup }) },
       (res) => {
         res.destroy();
         resolve(res.statusCode ?? 0);
@@ -29,13 +35,13 @@ export function probe(url: string, opts: { timeoutMs?: number; method?: "GET" | 
 }
 
 /** Probe many URLs with bounded concurrency. External hosts try HEAD then GET (some servers reject HEAD). */
-export async function probeAll(urls: string[], opts: { concurrency?: number; external?: boolean } = {}): Promise<Map<string, number>> {
+export async function probeAll(urls: string[], opts: { concurrency?: number; external?: boolean; trustedOrigin?: string } = {}): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   const queue = [...new Set(urls)];
   const worker = async () => {
     for (let url = queue.pop(); url; url = queue.pop()) {
-      let st = await probe(url, { method: opts.external ? "HEAD" : "GET" });
-      if (opts.external && (st === 0 || st === 405 || st === 403 || st === 501)) st = (await probe(url, { method: "GET" })) || st;
+      let st = await probe(url, { method: opts.external ? "HEAD" : "GET", trustedOrigin: opts.trustedOrigin });
+      if (opts.external && (st === 0 || st === 405 || st === 403 || st === 501)) st = (await probe(url, { method: "GET", trustedOrigin: opts.trustedOrigin })) || st;
       out.set(url, st);
     }
   };

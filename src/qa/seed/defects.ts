@@ -1,0 +1,157 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- injectors deliberately poke arbitrary spec fields; the renderer's zod parse is the validity gate */
+/**
+ * The seeded-defect catalogue. Each defect takes a CLEAN spec and returns a broken copy (or null when the site has
+ * nothing to break), plus the finding codes a working checker must raise. Two kinds:
+ *  - "spec": a mistake the generator/editor could really make (long unbreakable word, pale text, 404 link, bad alt...).
+ *  - "dom":  a renderer/browser-level fault no spec can express (missing alt attribute, overlapping text, a crash);
+ *            injected into the live DOM, SYNTHETIC, there to prove the check exists and fires.
+ * Keep ids stable: the committed results are keyed by them.
+ */
+import type { Page } from "playwright-core";
+import { contrastRatio, parseColor } from "../color";
+import { FIXTURE_HOST } from "./fixtures";
+
+type Spec = any; // the injectors poke arbitrary spec fields; the renderer's zod parse is the validity gate
+
+export type DefectType = "overflow" | "contrast" | "alt-text" | "links" | "images" | "tap-target" | "layout" | "runtime";
+
+export type Defect = {
+  id: string;
+  type: DefectType;
+  kind: "spec" | "dom";
+  description: string;
+  /** Any ONE of these at warning or error level counts as detected. */
+  expect: string[];
+  /** The checker should block publish (error-level) for this defect. */
+  shouldBlock: boolean;
+  /** Section the defect lives in, when the injector knows it (used to check localisation). */
+  apply?: (spec: Spec) => { spec: Spec; sectionId?: string } | null;
+  mutateDom?: (page: Page) => Promise<void>;
+};
+
+const home = (s: Spec) => s.pages.find((p: any) => p.slug === "") ?? s.pages[0];
+const clone = (s: Spec): Spec => structuredClone(s);
+
+function images(spec: Spec): { img: { src: string; alt: string }; sectionId: string; sectionType: string }[] {
+  const out: { img: { src: string; alt: string }; sectionId: string; sectionType: string }[] = [];
+  for (const sec of home(spec).sections) {
+    const add = (img: any) => img && out.push({ img, sectionId: sec.id, sectionType: sec.type });
+    add(sec.image);
+    for (const it of sec.items ?? []) add(it.image);
+    for (const im of sec.images ?? []) add(im);
+  }
+  return out;
+}
+
+const UNBREAKABLE = "Supercalifragilisticexpialidocious_Unbreakable_Word_That_Never_Wraps";
+
+function hex(rgb: { r: number; g: number; b: number }) {
+  const h = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0");
+  return `#${h(rgb.r)}${h(rgb.g)}${h(rgb.b)}`;
+}
+
+/** Colour between `fg` and `bg` whose contrast against `bg` is as close as possible to `target`. */
+export function colourAtContrast(bgHex: string, fgHex: string, target: number): string {
+  const bg = parseColor(bgHex)!;
+  const fg = parseColor(fgHex)!;
+  let best = hex(fg);
+  let bestDiff = Infinity;
+  for (let t = 0; t <= 1.0001; t += 0.01) {
+    const c = { r: bg.r + (fg.r - bg.r) * t, g: bg.g + (fg.g - bg.g) * t, b: bg.b + (fg.b - bg.b) * t };
+    const d = Math.abs(contrastRatio(c, bg) - target);
+    if (d < bestDiff) {
+      bestDiff = d;
+      best = hex(c);
+    }
+  }
+  return best;
+}
+
+export const DEFECTS: Defect[] = [
+  {
+    id: "overflow-hero-heading", type: "overflow", kind: "spec", description: "Hero heading is one 64-character unbreakable word", expect: ["QA_OVERFLOW_X", "QA_TEXT_OFFSCREEN"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const h = home(x).sections.find((q: any) => q.type === "hero"); if (!h) return null; h.heading = UNBREAKABLE; return { spec: x, sectionId: h.id }; },
+  },
+  {
+    id: "overflow-section-heading", type: "overflow", kind: "spec", description: "A mid-page section heading is a long URL-like token", expect: ["QA_OVERFLOW_X", "QA_TEXT_OFFSCREEN"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const sec = home(x).sections.filter((q: any) => q.type !== "hero" && "heading" in q && q.heading)[1]; if (!sec) return null; sec.heading = "https://example-store.com/collections/new-arrivals/autumn-winter-2026"; return { spec: x, sectionId: sec.id }; },
+  },
+  {
+    id: "overflow-product-name", type: "overflow", kind: "spec", description: "A product name is a 70-character unbreakable string", expect: ["QA_OVERFLOW_X", "QA_TEXT_OFFSCREEN", "QA_TEXT_CLIPPED"], shouldBlock: false,
+    apply: (s) => { const x = clone(s); const g = home(x).sections.find((q: any) => q.type === "product_grid" || q.type === "price_list"); if (!g) return null; if (g.type === "product_grid") g.items[0].name = "Premium_Handwoven_Aso_Oke_Agbada_Set_With_Embroidered_Neckline_XL"; else g.groups[0].items[0].name = "Premium_Handwoven_Aso_Oke_Agbada_Set_With_Embroidered_Neckline_XL"; return { spec: x, sectionId: g.id }; },
+  },
+  {
+    id: "contrast-body-text", type: "contrast", kind: "spec", description: "Body text colour pushed to ~2.2:1 against the page background", expect: ["QA_CONTRAST_LOW"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); x.theme.palette.text = colourAtContrast(x.theme.palette.background, x.theme.palette.text, 2.2); return { spec: x }; },
+  },
+  {
+    id: "contrast-muted-text", type: "contrast", kind: "spec", description: "Muted text colour pushed to ~2.0:1 against the background", expect: ["QA_CONTRAST_LOW", "QA_CONTRAST_AA"], shouldBlock: false,
+    apply: (s) => { const x = clone(s); x.theme.palette.muted = colourAtContrast(x.theme.palette.background, x.theme.palette.muted, 2.0); return { spec: x }; },
+  },
+  {
+    id: "contrast-surface-tone", type: "contrast", kind: "spec", description: "Surface colour set close to the text colour, then two sections placed on it", expect: ["QA_CONTRAST_LOW", "QA_CONTRAST_AA"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); x.theme.palette.surface = colourAtContrast(x.theme.palette.text, x.theme.palette.background, 1.6); const secs = home(x).sections.filter((q: any) => q.type !== "hero").slice(0, 2); if (secs.length < 2) return null; for (const q of secs) q.tone = "surface"; return { spec: x, sectionId: secs[0].id }; },
+  },
+  {
+    id: "alt-filename", type: "alt-text", kind: "spec", description: "An image's alt text is a camera file name", expect: ["QA_IMG_ALT_WEAK"], shouldBlock: false,
+    apply: (s) => { const x = clone(s); const t = images(x)[0]; if (!t) return null; t.img.alt = "IMG_20260412_0043.jpg"; return { spec: x, sectionId: t.sectionId }; },
+  },
+  {
+    id: "alt-whitespace", type: "alt-text", kind: "spec", description: "An image's alt text is a single space", expect: ["QA_IMG_ALT_WEAK"], shouldBlock: false,
+    apply: (s) => { const x = clone(s); const imgs = images(x); const t = imgs[Math.min(1, imgs.length - 1)]; if (!t) return null; t.img.alt = " "; return { spec: x, sectionId: t.sectionId }; },
+  },
+  {
+    id: "alt-missing-attribute", type: "alt-text", kind: "dom", description: "SYNTHETIC: every <img> loses its alt attribute (renderer bug class)", expect: ["QA_IMG_ALT_MISSING"], shouldBlock: true,
+    mutateDom: async (page) => { await page.evaluate("document.querySelectorAll('img').forEach((i) => i.removeAttribute('alt'))"); },
+  },
+  {
+    id: "link-404", type: "links", kind: "spec", description: "Hero button links to a page that does not exist", expect: ["QA_LINK_BROKEN"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const h = home(x).sections.find((q: any) => q.type === "hero" && q.primaryCta); if (!h) return null; h.primaryCta.action = { kind: "link", href: "/this-page-does-not-exist" }; return { spec: x, sectionId: h.id }; },
+  },
+  {
+    id: "link-dangling-anchor", type: "links", kind: "spec", description: "A banner button scrolls to a section id that is not on the page", expect: ["QA_LINK_ANCHOR_MISSING", "QA_LINK_EMPTY"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const b = home(x).sections.find((q: any) => q.type === "cta_banner"); if (!b) return null; b.cta.action = { kind: "anchor", sectionId: "ghost-section" }; return { spec: x, sectionId: b.id }; },
+  },
+  {
+    id: "link-malformed-whatsapp", type: "links", kind: "dom", description: "SYNTHETIC: a wa.me link gets a '+' in the number", expect: ["QA_LINK_MALFORMED"], shouldBlock: true,
+    mutateDom: async (page) => { await page.evaluate("(() => { const a = document.querySelector('a[href*=\"wa.me\"]'); if (a) a.setAttribute('href', 'https://wa.me/+234 810 000 0001'); })()"); },
+  },
+  {
+    id: "image-broken", type: "images", kind: "spec", description: "Hero image path does not exist", expect: ["QA_IMG_BROKEN"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const t = images(x)[0]; if (!t) return null; t.img.src = "/assets/gone/missing-hero.png"; return { spec: x, sectionId: t.sectionId }; },
+  },
+  {
+    id: "image-private-address", type: "images", kind: "spec", description: "Image points at a cloud-metadata IP: the worker's egress policy must refuse it (shows as a broken image, never a fetched one)", expect: ["QA_IMG_BROKEN"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const t = images(x)[0]; if (!t) return null; t.img.src = "https://169.254.169.254/latest/meta-data/hero.png"; return { spec: x, sectionId: t.sectionId }; },
+  },
+  {
+    id: "image-huge-original", type: "images", kind: "spec", description: "Hero image is a 2.9 MB camera original", expect: ["QA_IMG_HUGE"], shouldBlock: true,
+    apply: (s) => { const x = clone(s); const t = images(x)[0]; if (!t) return null; t.img.src = `${FIXTURE_HOST}/huge.png`; return { spec: x, sectionId: t.sectionId }; },
+  },
+  {
+    id: "image-oversized-thumbnail", type: "images", kind: "spec", description: "Up to four images are 1600px-wide files shown as thumbnails", expect: ["QA_IMG_OVERSIZED"], shouldBlock: false,
+    apply: (s) => { const x = clone(s); const imgs = images(x); if (imgs.length < 2) return null; for (const t of imgs.slice(1, 5)) t.img.src = `${FIXTURE_HOST}/large-flat.png`; return { spec: x, sectionId: imgs[1].sectionId }; },
+  },
+  {
+    id: "tap-targets-tiny", type: "tap-target", kind: "dom", description: "SYNTHETIC: footer and nav links shrink to ~9px text with no spacing", expect: ["QA_TAP_TARGET_TINY"], shouldBlock: true,
+    mutateDom: async (page) => { await page.evaluate("document.querySelectorAll('footer a, header nav a').forEach((a) => { a.style.cssText += ';font-size:9px;line-height:1;padding:0;margin:0 -3px;display:inline-block;min-height:0;min-width:0'; })"); },
+  },
+  {
+    id: "text-overlap", type: "layout", kind: "dom", description: "SYNTHETIC: hero subheading is pulled up over the heading", expect: ["QA_TEXT_OVERLAP"], shouldBlock: false,
+    mutateDom: async (page) => { await page.evaluate("(() => { const p = document.querySelector('[data-section-type=hero] p:not(.eyebrow)'); if (p) { p.style.position = 'relative'; p.style.top = '-3.4em'; } })()"); },
+  },
+  {
+    id: "layout-shift", type: "layout", kind: "dom", description: "SYNTHETIC: a 320px banner is injected above the content after load", expect: ["QA_CLS_HIGH"], shouldBlock: false,
+    mutateDom: async (page) => { await page.evaluate("(() => { const d = document.createElement('div'); d.style.cssText = 'height:320px;background:#ddd'; document.body.prepend(d); })()"); await page.waitForTimeout(300); },
+  },
+  {
+    id: "text-clipped", type: "layout", kind: "dom", description: "SYNTHETIC: a section heading's box is fixed to one line with overflow hidden", expect: ["QA_TEXT_CLIPPED"], shouldBlock: false,
+    mutateDom: async (page) => { await page.evaluate("(() => { const h = [...document.querySelectorAll('main h2')][1]; if (h) { h.style.cssText += ';height:1.1em;overflow:hidden'; } })()"); },
+  },
+  {
+    id: "script-crash", type: "runtime", kind: "dom", description: "SYNTHETIC: an uncaught exception after load", expect: ["QA_PAGE_ERROR"], shouldBlock: true,
+    mutateDom: async (page) => { await page.evaluate("setTimeout(() => { throw new Error('seeded crash'); }, 0)"); await page.waitForTimeout(200); },
+  },
+];
+
+export const defectTypes = [...new Set(DEFECTS.map((d) => d.type))];
