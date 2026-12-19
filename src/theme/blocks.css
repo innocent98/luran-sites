@@ -1612,3 +1612,174 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- visitor form (section "form") and the footer report link ---------- */
+.lsite .form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 56px);
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.lsite .form--split .form__grid {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  max-width: none;
+  align-items: start;
+}
+.lsite .form .head {
+  margin-bottom: 0;
+}
+.lsite .form__card {
+  padding: clamp(22px, 3vw, 38px);
+  border-radius: var(--card-r);
+  background: var(--c-surface);
+  color: var(--t-surface-fg);
+  --muted: var(--t-surface-muted);
+  --accent: var(--t-surface-accent);
+  --line: var(--t-surface-line);
+}
+.lsite [data-tone="surface"].form .form__card {
+  background: var(--c-bg);
+  color: var(--t-default-fg);
+  --muted: var(--t-default-muted);
+  --accent: var(--t-default-accent);
+  --line: var(--t-default-line);
+}
+.lsite [data-tone="primary"].form .form__card,
+.lsite [data-tone="inverted"].form .form__card {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  color: var(--fg);
+  --muted: color-mix(in srgb, var(--fg) 72%, transparent);
+  --accent: var(--fg);
+}
+.lsite .lform {
+  display: grid;
+  gap: 22px;
+  position: relative;
+}
+.lsite .lform__fields {
+  display: grid;
+  gap: 18px;
+}
+.lsite .lform__field {
+  display: grid;
+  gap: 7px;
+}
+.lsite .lform__field > label {
+  font-family: var(--font-label);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.lsite .lform__opt {
+  font-weight: 400;
+  color: var(--muted);
+}
+.lsite .lform input:not([type="checkbox"]),
+.lsite .lform textarea,
+.lsite .lform select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7em 0.9em;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: var(--img-r);
+}
+.lsite .lform select option {
+  color: #1b1c1f;
+  background: #fff;
+}
+.lsite .lform textarea {
+  resize: vertical;
+  min-height: 8.5rem;
+}
+.lsite .lform input:focus-visible,
+.lsite .lform textarea:focus-visible,
+.lsite .lform select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lsite .lform__check {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.lsite .lform__check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.lsite .lform__field[data-invalid] input:not([type="checkbox"]),
+.lsite .lform__field[data-invalid] textarea,
+.lsite .lform__field[data-invalid] select {
+  border-width: 2px;
+  border-color: currentColor;
+}
+.lsite .lform__err {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.lsite .lform__err::before {
+  content: "! ";
+}
+.lsite .lform__trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.lsite .lform__foot {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.lsite .lform__foot .btn[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.lsite .lform__msg,
+.lsite .lform__note {
+  font-size: 0.95rem;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+.lsite .lform__msg:empty {
+  display: none;
+}
+.lsite .lform--sent {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.lsite .lform__done {
+  font-family: var(--font-display);
+  font-size: var(--h3);
+  line-height: 1.3;
+}
+.lsite .lform--sent .link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lsite .ftr__report {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 860px) {
+  .lsite .form--split .form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

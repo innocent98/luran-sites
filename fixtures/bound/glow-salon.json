@@ -73,5 +73,54 @@
   "geo": null,
   "social": []
  },
- "collections": []
+ "collections": [
+  {
+   "key": "booking",
+   "title": "Request an appointment",
+   "submitLabel": "Request appointment",
+   "successMessage": "Thanks, we got your request and will confirm on WhatsApp today.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Your name",
+     "required": true,
+     "maxLength": 80
+    },
+    {
+     "name": "phone",
+     "type": "phone",
+     "label": "WhatsApp number",
+     "required": true,
+     "maxLength": 30
+    },
+    {
+     "name": "service",
+     "type": "select",
+     "label": "Service",
+     "required": true,
+     "choices": [
+      "Knotless braids",
+      "Silk press",
+      "Gel nails",
+      "Lash extensions",
+      "Bridal makeup"
+     ]
+    },
+    {
+     "name": "date",
+     "type": "date",
+     "label": "Preferred date",
+     "required": true
+    },
+    {
+     "name": "message",
+     "type": "textarea",
+     "label": "Anything we should know?",
+     "required": false,
+     "maxLength": 600
+    }
+   ]
+  }
+ ]
 }

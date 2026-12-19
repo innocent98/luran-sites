@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "http://<site-host>/_luran/forms/quote",
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-key": "<per-view uuid>"
+    },
+    "body": {
+      "fields": {
+        "name": "Tunde Example",
+        "email": "tunde@example.com",
+        "phone": "0802 345 6789",
+        "details": "Agbada for a wedding on the 20th",
+        "fabric_ready": true
+      },
+      "hp": "",
+      "startedAt": "2026-12-19T01:28:29.135Z",
+      "page": "/bespoke"
+    }
+  },
+  "response": {
+    "status": 202,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex"
+    },
+    "body": {
+      "status": "received",
+      "message": "Thanks. Ada will reply with a price and a fitting slot within a day."
+    }
+  }
+}

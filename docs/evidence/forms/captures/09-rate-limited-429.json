@@ -1,0 +1,39 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "http://<site-host>/_luran/forms/order",
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-key": "<per-view uuid>"
+    },
+    "body": {
+      "fields": {
+        "name": "Chioma Example",
+        "phone": "0803 456 7890",
+        "items": "2 trays of jollof and small chops",
+        "guests": "30"
+      },
+      "hp": "",
+      "startedAt": "2026-12-19T01:28:52.386Z",
+      "page": "/menu"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "retry-after": "60",
+      "x-robots-tag": "noindex"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many submissions. Try again in a few minutes.",
+        "details": {
+          "retryAfterSeconds": 60
+        }
+      }
+    }
+  }
+}

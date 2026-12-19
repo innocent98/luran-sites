@@ -130,5 +130,48 @@
   "geo": null,
   "social": []
  },
- "collections": []
+ "collections": [
+  {
+   "key": "order",
+   "title": "Order a tray",
+   "submitLabel": "Place order",
+   "successMessage": "Thanks, we got your order and will confirm it on WhatsApp.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Your name",
+     "required": true,
+     "maxLength": 80
+    },
+    {
+     "name": "phone",
+     "type": "phone",
+     "label": "WhatsApp number",
+     "required": true,
+     "maxLength": 30
+    },
+    {
+     "name": "items",
+     "type": "textarea",
+     "label": "What would you like?",
+     "required": true,
+     "maxLength": 1500
+    },
+    {
+     "name": "guests",
+     "type": "number",
+     "label": "Number of people",
+     "required": false
+    },
+    {
+     "name": "address",
+     "type": "text",
+     "label": "Delivery address",
+     "required": false,
+     "maxLength": 300
+    }
+   ]
+  }
+ ]
 }

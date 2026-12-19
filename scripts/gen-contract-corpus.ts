@@ -114,6 +114,7 @@ function allBlocksSpec(): J {
   for (const v of ["horizontal", "vertical", "cards"]) sec.push({ id: id("steps"), type: "process_steps", variant: v, heading: `Steps ${v}`, steps: [{ title: "Tell us", body: "What you need." }, { title: "We make it", body: "In five days." }, { title: "You collect", body: "Or we deliver." }], cta: cta("Start") });
   for (const v of ["row", "grid"]) sec.push({ id: id("logos"), type: "logo_strip", variant: v, heading: "Trusted by", items: [{ name: "Alpha" }, { name: "Beta", image: img("logo") }, { name: "Gamma" }] });
   for (const v of ["split", "card"]) sec.push({ id: id("location"), type: "location", variant: v, heading: `Find us ${v}`, landmark: "Opposite the bank", directions: ["Take the expressway", "Turn left at the market"], parking: "Free parking behind the shop", showHours: true, showMapsLink: true, cta: cta("Call us", { kind: "call" }) });
+  for (const v of ["card", "split"]) sec.push({ id: id("form"), type: "form", variant: v, heading: `Write to us ${v}`, body: "We reply within a day.", collection: "enquiry" });
   const tones = ["default", "surface", "primary", "inverted"];
   sec.forEach((x, i) => (x.tone = tones[i % 4]));
   s.pages[0].sections = sec.slice(0, 16);
@@ -275,6 +276,9 @@ inv("range-directions-seven", "location allows at most 6 directions.", (s) => { 
 inv("enum-team-variant", "Unknown team variant.", (s) => { s.pages[0].sections.push({ id: "tm", type: "team", variant: "grid", heading: "T", members: [{ name: "A", role: "B" }] }); }, [E("invalid_value", "pages.0.sections.4.variant")]);
 inv("url-itemcta", "price_list itemCta with a javascript: link.", (s) => { s.pages[0].sections.push({ id: "pl", type: "price_list", variant: "services", heading: "H", groups: [{ title: "G", items: [{ name: "N" }] }], itemCta: cta("Book", { kind: "link", href: "javascript:alert(1)" }) }); }, [E("unsafe_url", "pages.0.sections.4.itemCta.action.href")]);
 inv("url-logo-image", "logo_strip image with a data: URL.", (s) => { s.pages[0].sections.push({ id: "lg", type: "logo_strip", variant: "row", items: [{ name: "A", image: { src: "data:image/png;base64,AAAA", alt: "A" } }, { name: "B" }, { name: "C" }] }); }, [E("unsafe_image_src", "pages.0.sections.4.items.0.image.src")]);
+inv("pattern-form-key-upper", "form collection key must be a lowercase form key.", (s) => { s.pages[0].sections.push({ id: "fm", type: "form", variant: "card", heading: "H", collection: "Enquiry Form" }); }, [E("pattern", "pages.0.sections.4.collection")]);
+inv("missing-form-collection", "form needs a collection.", (s) => { s.pages[0].sections.push({ id: "fm", type: "form", variant: "card", heading: "H" }); }, [E("required", "pages.0.sections.4.collection")]);
+inv("enum-form-variant", "Unknown form variant.", (s) => { s.pages[0].sections.push({ id: "fm", type: "form", variant: "wizard", heading: "H", collection: "enquiry" }); }, [E("invalid_value", "pages.0.sections.4.variant")]);
 inv("range-price-negative", "Negative price.", (s) => (s.pages[0].sections[1].items[0].price.amount = -1), [E("too_small", "pages.0.sections.1.items.0.price.amount")]);
 inv("range-currency-short", "Currency code of 2 letters.", (s) => (s.meta.currency = "NG"), [E("too_short", "meta.currency")]);
 inv("range-currency-long", "Currency code of 4 letters.", (s) => (s.meta.currency = "NGNN"), [E("too_long", "meta.currency")]);

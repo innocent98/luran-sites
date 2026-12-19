@@ -64,6 +64,7 @@ team: variant cards|list|portraits; heading; subheading?; members[1-12]{name<=60
 process_steps: variant horizontal|vertical|cards; heading; subheading?; steps[2-8]{title<=60,body<=220}; cta?   (numbered by the renderer; use only for a real sequence)
 logo_strip: variant row|grid; heading? (e.g. "Trusted by"); items[3-12]{name<=60,image?}
 location: variant split|card; heading; body?; landmark?<=120; directions[<=6 strings <=200] (numbered); parking?<=160; showHours; showMapsLink; cta?   (the address comes from site.contact; no map embed)
+form: variant card|split; heading; body?<=220; collection (the key of one of the site's Luran forms, e.g. "enquiry"; the owner makes forms in the dashboard, fields and button text come from there; shows nothing if the key is not an active form)
 Cta = {label<=32, action}; action = {kind:"link",href} | {kind:"whatsapp",message?<=300} | {kind:"chat",prompt?<=300} | {kind:"anchor",sectionId} | {kind:"call"}.
 href/src: https URL, /relative path, #anchor, mailto: or tel: only (images: https or /relative). Social networks: instagram|facebook|x|tiktok|youtube|linkedin.
 Icons: truck shield star heart clock map-pin phone mail gift sparkles leaf scissors utensils shirt credit-card message-circle check users award refresh
@@ -86,6 +87,7 @@ const TYPE_WORDS: Record<string, string[]> = {
   team: ["team", "staff", "people", "founder", "stylist", "who we are"],
   process_steps: ["step", "process", "how it works", "how we work"],
   logo_strip: ["logo", "client", "partner", "trusted by", "brands"],
+  form: ["form", "enquiry", "inquiry", "quote", "booking request", "order form", "sign up", "contact form"],
   location: ["location", "directions", "find us", "address", "map", "parking"],
 };
 

@@ -5,10 +5,12 @@
  *
  * Hosts: `<slug>.localhost` serves sites/<slug>.json. Scenario slugs override the state:
  *   unpublished-demo, suspended-abuse-demo, suspended-paused-demo, down-demo (500), moved-demo (primaryHost differs)
- * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats
+ * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats,
+ * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
+import { isIP } from "node:net";
 import path from "node:path";
 
 type State = "published" | "unpublished" | "suspended_abuse" | "suspended_paused" | "down";
@@ -37,6 +39,9 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const states = new Map<string, State>();
   const versions = new Map<string, number>();
   const stats: Record<string, number> = { byHost: 0, hosts: 0, versions: 0, entries: 0 };
+  const limits = new Map<string, number[]>();
+  const seen = new Set<string>();
+  const entries: { slug: string; key: string; fields: Record<string, unknown>; ip: string; host: string; page: string; at: string }[] = [];
 
   const slugOf = (host: string) => (host.endsWith(`.${domain}`) && !host.slice(0, -domain.length - 1).includes(".") ? host.slice(0, -domain.length - 1) : null);
   const readSite = (slug: string) => {
@@ -104,6 +109,11 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       const p = url.pathname;
       if (p.startsWith("/__mock/")) {
         if (p === "/__mock/stats") return send(res, 200, stats);
+        if (p === "/__mock/entries") return send(res, 200, entries);
+        if (p === "/__mock/reset-limits") {
+          limits.clear();
+          return send(res, 200, { ok: true });
+        }
         const b = JSON.parse((await readBody(req)) || "{}");
         if (p === "/__mock/state") states.set(b.slug, b.state);
         if (p === "/__mock/bump") versions.set(b.slug, (versions.get(b.slug) ?? 1) + 1);
@@ -151,21 +161,74 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       m = rest.match(/^sites\/([^/]+)\/collections\/([^/]+)\/entries$/);
       if (m && req.method === "POST") {
         stats.entries++;
+        const slug = m[1].replace(/^site_/, "");
+        // Order of checks follows the real endpoint (luranai-api site_public.py): body type, headers, site, host, form.
         const ct = req.headers["content-type"] ?? "";
         if (!ct.startsWith("application/json")) return error(res, 415, "unsupported_media_type", "Send application/json.");
-        let body;
+        let raw: string;
         try {
-          body = JSON.parse(await readBody(req));
+          raw = await readBody(req);
         } catch {
-          return error(res, 413, "payload_too_large", "Body too large or not JSON.");
+          return error(res, 413, "payload_too_large", "Body too large.");
         }
-        const f = body?.fields ?? {};
-        if (body?.hp) return send(res, 202, { status: "received", message: "Thanks, we got your message." });
-        const fields: Record<string, string> = {};
-        if (!f.name) fields.name = "required";
-        if (!f.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) fields.email = f.email ? "invalid_email" : "required";
-        if (Object.keys(fields).length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields });
-        return send(res, 202, { status: "received", message: "Thanks, we got your message." });
+        let body: Record<string, unknown>;
+        try {
+          body = JSON.parse(raw);
+        } catch {
+          return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: { body: "invalid_json" } });
+        }
+        const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
+        if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
+        const hostH = String(req.headers["x-luran-host"] ?? "").trim().toLowerCase();
+        if (!/^[a-z0-9.-]{1,253}$/.test(hostH)) return error(res, 400, "invalid_request", "X-Luran-Host must be the site's host.");
+        const st = states.get(slug) ?? SCENARIOS[slug] ?? "published";
+        if (!readSite(slug) || st !== "published" || hostH !== `${slug}.${domain}`) return error(res, 404, "site_not_found", "No site is mapped to this host.");
+        const col = (readBound(slug).collections as { key: string; successMessage: string; fields: { name: string; type: string; required: boolean; maxLength?: number; choices?: string[] }[] }[]).find((c) => c.key === m![2]);
+        if (!col) return error(res, 404, "collection_not_found", "That form does not exist on this site.");
+        const allowed = new Set(["fields", "hp", "startedAt", "page", "turnstileToken"]);
+        const extra = Object.keys(body).filter((k) => !allowed.has(k));
+        if (extra.length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: Object.fromEntries(extra.map((k) => [k, "unknown_field"])) });
+        const f = (body.fields && typeof body.fields === "object" ? body.fields : {}) as Record<string, unknown>;
+        const problems: Record<string, string> = {};
+        for (const k of Object.keys(f)) if (!col.fields.some((x) => x.name === k)) problems[k] = "unknown_field";
+        for (const fd of col.fields) {
+          const v = f[fd.name];
+          if (fd.type === "checkbox") {
+            if (v !== undefined && typeof v !== "boolean") problems[fd.name] = "invalid_choice";
+            else if (fd.required && v !== true) problems[fd.name] = "required";
+            continue;
+          }
+          if (v === undefined || v === null || (typeof v === "string" && !v.trim())) {
+            if (fd.required) problems[fd.name] = "required";
+            continue;
+          }
+          const t = String(v).trim();
+          if (t.length > (fd.maxLength ?? 5000)) problems[fd.name] = "too_long";
+          else if (fd.type === "email" && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(t)) problems[fd.name] = "invalid_email";
+          else if (fd.type === "phone" && !(/^[+0-9 ()\-.]+$/.test(t) && t.replace(/\D/g, "").length >= 7 && t.replace(/\D/g, "").length <= 15)) problems[fd.name] = "invalid_phone";
+          else if (fd.type === "select" && !fd.choices?.includes(t)) problems[fd.name] = "invalid_choice";
+          else if (fd.type === "date" && Number.isNaN(Date.parse(t))) problems[fd.name] = "invalid_date";
+          else if (fd.type === "number" && !Number.isFinite(Number(t))) problems[fd.name] = "invalid_number";
+        }
+        if (Object.keys(problems).length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: problems });
+        const accepted = { status: "received", message: col.successMessage };
+        // Spam signals look accepted and store nothing.
+        const started = typeof body.startedAt === "string" ? Date.parse(body.startedAt) : NaN;
+        if (body.hp || (Number.isFinite(started) && Date.now() - started < 2000)) return send(res, 202, accepted);
+        // 5 a minute per visitor per site, counted on stored entries and rejections alike.
+        const bucket = `${slug}|${ip}`;
+        const now = Date.now();
+        const hits = (limits.get(bucket) ?? []).filter((t) => now - t < 60_000);
+        if (hits.length >= 5) return error(res, 429, "rate_limited", "Too many submissions. Try again in a few minutes.", { "retry-after": "60" }, { retryAfterSeconds: 60 });
+        hits.push(now);
+        limits.set(bucket, hits);
+        const idem = String(req.headers["idempotency-key"] ?? "");
+        const dedupe = idem ? `${slug}|${m[2]}|${idem}` : "";
+        if (!dedupe || !seen.has(dedupe)) {
+          if (dedupe) seen.add(dedupe);
+          entries.push({ slug, key: m[2], fields: f, ip, host: hostH, page: typeof body.page === "string" ? body.page : "", at: new Date().toISOString() });
+        }
+        return send(res, 202, accepted);
       }
       return error(res, 404, "not_found", "Unknown route.");
     } catch (e) {

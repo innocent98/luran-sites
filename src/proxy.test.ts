@@ -98,3 +98,17 @@ test("without a token nothing changes: published pages keep their normal headers
   assert.ok(!/no-store/.test(r.headers.get("cache-control") ?? ""));
   assert.match(r.headers.get("x-middleware-rewrite") ?? "", /\/t\/danfo-strength\.sites\.test/);
 });
+
+const post = (path: string, host = "danfo-strength.sites.test") => proxy(new NextRequest(`https://${host}${path}`, { method: "POST", headers: { host } }));
+
+test("form submissions: POST /_luran/forms/<key> is rewritten to the internal handler, nothing else is", async () => {
+  const ok = await post("/_luran/forms/enquiry");
+  assert.match(ok.headers.get("x-middleware-rewrite") ?? "", /\/f\/danfo-strength\.sites\.test\/enquiry$/);
+  assert.equal(ok.headers.get("cache-control"), "no-store");
+  const get = await call("/_luran/forms/enquiry");
+  assert.equal(get.status, 405);
+  assert.equal(get.headers.get("allow"), "POST");
+  assert.doesNotMatch((await post("/_luran/forms/Bad_Key")).headers.get("x-middleware-rewrite") ?? "", /\/f\//, "a malformed key is not routed to the handler");
+  assert.equal((await post("/_luran/forms/enquiry", "nobody-here.sites.test")).status, 404, "unknown host");
+  assert.equal((await call("/f/danfo-strength.sites.test/enquiry")).status, 404, "the internal prefix is not reachable from outside");
+});

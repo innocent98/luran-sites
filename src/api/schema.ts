@@ -57,6 +57,28 @@ export const Bound = z.strictObject({
   collections: z.array(z.unknown()).max(20),
 });
 export type Bound = z.infer<typeof Bound>;
+/**
+ * One owner-defined form (docs/public-api.md section 4). Kept OUT of `Bound` (which carries `unknown[]`) so a single
+ * malformed form is dropped on its own instead of invalidating the whole by-host response.
+ */
+export const BoundFormField = z.object({
+  name: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+  type: z.enum(["text", "textarea", "email", "phone", "select", "checkbox", "number", "date"]),
+  label: z.string().min(1).max(120),
+  required: z.boolean(),
+  maxLength: z.number().int().min(1).max(5000).optional(),
+  choices: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
+});
+export const BoundCollection = z.object({
+  key: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
+  title: z.string().min(1).max(120),
+  submitLabel: z.string().min(1).max(40),
+  successMessage: z.string().min(1).max(300),
+  fields: z.array(BoundFormField).min(1).max(20),
+});
+export type BoundCollection = z.infer<typeof BoundCollection>;
+export type BoundFormField = z.infer<typeof BoundFormField>;
+
 export type BoundOffering = z.infer<typeof BoundOffering>;
 
 export const SuspensionReason = z.enum(["abuse", "plan_lapsed", "owner_paused"]);

@@ -1,0 +1,40 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "http://<site-host>/_luran/forms/order",
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-key": "<per-view uuid>"
+    },
+    "body": {
+      "fields": {
+        "name": "Chioma Example",
+        "phone": "12",
+        "items": "2 trays of jollof and small chops",
+        "guests": "30"
+      },
+      "hp": "",
+      "startedAt": "2026-12-19T01:28:49.527Z",
+      "page": "/menu"
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex"
+    },
+    "body": {
+      "error": {
+        "code": "validation_failed",
+        "message": "Please check the highlighted fields.",
+        "details": {
+          "fields": {
+            "phone": "invalid_phone"
+          }
+        }
+      }
+    }
+  }
+}
