@@ -48,7 +48,9 @@ async function previewChecks() {
   const framed = (r: { headers: { get(n: string): string | null } }) => r.headers.get("content-security-policy") ?? "";
   const plain = await hit("glow-salon.localhost", "/?preview=1");
   check("tenant pages forbid framing (frame-ancestors 'none')", framed(plain.res).includes("frame-ancestors 'none'"), framed(plain.res));
-  check("?preview=1 without a token is ignored (cached page, not preview)", plain.res.status === 200 && /s-maxage/.test(plain.res.headers.get("cache-control") ?? ""));
+  check("?preview=1 without a token shows the published page, never cached (private, no-store, noindex)", plain.res.status === 200 && plain.res.headers.get("cache-control") === "private, no-store" && /noindex/.test(plain.res.headers.get("x-robots-tag") ?? "") && plain.res.headers.get("referrer-policy") === "no-referrer", plain.res.headers.get("cache-control") ?? "");
+  const plainPage = await hit("glow-salon.localhost", "/");
+  check("the same page without ?preview=1 keeps its public ISR caching", plainPage.res.status === 200 && /s-maxage/.test(plainPage.res.headers.get("cache-control") ?? ""), plainPage.res.headers.get("cache-control") ?? "");
   const forged = await hit("glow-salon.localhost", "/", { headers: { "x-luran-preview-ver": "ver_x" } });
   check("a forged x-luran-preview-ver header changes nothing", forged.res.status === 200 && /s-maxage/.test(forged.res.headers.get("cache-control") ?? ""));
   for (const [name, tok] of [["expired", mint({ exp: Math.floor(Date.now() / 1000) - 5 })], ["other site", mint({ sub: "site_mama-nkechi-kitchen" })], ["garbage", "a.b.c"]] as const) {

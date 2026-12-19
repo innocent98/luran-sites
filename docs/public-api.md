@@ -247,6 +247,7 @@ The preview-response headers above, and the handling of the `pt` parameter, are 
 
 ### Token hygiene (the `pt` query parameter is a bearer credential)
 
+- **Every** request with `?preview=1`, with or without a token, is answered `Cache-Control: private, no-store` (plus `no-referrer`, `noindex`), also when it falls back to the published page. A request without `?preview=1` keeps its public caching.
 - **Every** request carrying a `pt` parameter, valid or not, on any host and any outcome (redirect, page, status page, 404), is answered with `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`. Such a request never reaches the ISR or any shared cache: the proxy answers it itself with a `303` and nothing is rendered for it.
 - The redirect target is the same URL **without `pt`** (all occurrences; other parameters kept). A valid token additionally sets the cookie `luran_pv` (httpOnly, `Secure`, host-only, `Path=/`, `Max-Age` = the token's remaining life, 30 minutes at most). A bad, expired, wrong-site or unflagged token sets no cookie; the visitor simply gets the normal page after the redirect, so a bad token cannot show a draft.
 - The token is never copied into a rewrite target, a render, an error or a log line by the renderer (it logs no request URLs; `next dev`'s own request log is development-only). **Edge access logs are the operator's:** configure nginx/the CDN to log `$uri` (or strip `pt=` from `$request_uri`) for the sites hosts, and the API should do the same for its own preview URLs.

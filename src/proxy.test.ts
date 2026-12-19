@@ -208,3 +208,24 @@ test("jti memory: remembered until expiry, bounded, replay refused", async () =>
   assert.equal(claimPreviewJti("n5999", 9999, 1003), false, "the newest entries are kept at the cap");
   resetPreviewJtis();
 });
+
+test("every response to ?preview=1 is private, no-store: the draft, every refusal, and the published fallback", async () => {
+  const t = mint();
+  const cases: [string, Response][] = [
+    ["draft", await call("/about?preview=1", undefined, `luran_pv=${t}`, { "sec-fetch-dest": "iframe" })],
+    ["no cookie: the published page", await call("/about?preview=1", undefined, undefined, { "sec-fetch-dest": "iframe" })],
+    ["forged cookie: the published page", await call("/about?preview=1", undefined, `luran_pv=${tamper(t)}`, { "sec-fetch-dest": "iframe" })],
+    ["cookie but a top-level load: the published page", await call("/about?preview=1", undefined, `luran_pv=${t}`, { "sec-fetch-dest": "document" })],
+    ["no iframe header at all, no cookie", await call("/?preview=1")],
+    ["unknown host", await call("/?preview=1", "nobody-here.sites.test")],
+  ];
+  for (const [label, r] of cases) {
+    assert.equal(r.headers.get("cache-control"), "private, no-store", label);
+    assert.equal(r.headers.get("referrer-policy"), "no-referrer", label);
+    assert.match(r.headers.get("x-robots-tag") ?? "", /noindex/, label);
+  }
+  const plain = await call("/about");
+  assert.notEqual(plain.headers.get("cache-control"), "private, no-store", "a normal public page keeps its own caching");
+  const lookalike = await call("/about?preview=2");
+  assert.notEqual(lookalike.headers.get("cache-control"), "private, no-store", "only preview=1 asks for a draft");
+});

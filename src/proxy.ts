@@ -34,6 +34,11 @@ const unsignedPreviewAllowed = () => sourceMode() === "disk" && (process.env.NOD
  * never cacheable (no ISR, no shared cache) and never leaked through Referer. The token is also dropped from every
  * URL the renderer builds (rewrite targets, redirects), so it cannot reach a cache key, a render, a log line or an
  * error report from inside this app. Edge access logs are outside it: see docs/public-api.md section 6.
+ *
+ * The same goes for every response to a request that asks for `?preview=1`, whatever happens to it: the signed draft,
+ * a refusal, the 303 that sets the cookie, and the published page it falls back to when the cookie is missing or the
+ * browser does not say "iframe". A shared cache must never learn that `?preview=1` URL, or serve a draft or a
+ * fallback to someone else under it.
  */
 function harden(res: Response): Response {
   res.headers.set("cache-control", "private, no-store");
@@ -52,7 +57,8 @@ function withoutToken(req: NextRequest): string {
 
 export async function proxy(req: NextRequest) {
   const res = await route(req);
-  return req.nextUrl.searchParams.has("pt") ? harden(res) : res;
+  const sp = req.nextUrl.searchParams;
+  return sp.has("pt") || sp.get("preview") === "1" ? harden(res) : res;
 }
 
 async function route(req: NextRequest): Promise<Response> {

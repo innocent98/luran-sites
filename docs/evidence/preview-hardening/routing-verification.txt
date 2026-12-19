@@ -1,5 +1,6 @@
 PASS  tenant pages forbid framing (frame-ancestors 'none')  default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.luranai.com https://api.luranai.com https://chat.luranai.com; style-src 'self' 'unsafe-inline'; img-src 'self' https:; font-src 'self'; connect-src 'self' https://cdn.luranai.com https://api.luranai.com https://chat.luranai.com; frame-src https://cdn.luranai.com https://api.luranai.com https://chat.luranai.com; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
-PASS  ?preview=1 without a token is ignored (cached page, not preview)
+PASS  ?preview=1 without a token shows the published page, never cached (private, no-store, noindex)  private, no-store
+PASS  the same page without ?preview=1 keeps its public ISR caching  s-maxage=60, stale-while-revalidate=31535940
 PASS  a forged x-luran-preview-ver header changes nothing
 PASS  expired token is ignored (303 to a clean URL, no cookie, then the normal page)
 PASS  other site token is ignored (303 to a clean URL, no cookie, then the normal page)
