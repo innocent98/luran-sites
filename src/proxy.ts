@@ -135,7 +135,11 @@ async function route(req: NextRequest): Promise<Response> {
     case "invalid_spec":
       return statusResponse("needs_attention");
     case "published": {
-      if (gate.primaryHost && gate.primaryHost !== host && normalizeHost(gate.primaryHost) === gate.primaryHost) {
+      // A preview request (`?preview=1`) or the QA worker (`X-Luran-Qa`) is never sent to the primary host: the answer is served in
+      // place. A 308 to a customer-controlled name would make a headless browser (the QA worker) follow it by itself, carrying its
+      // secret, and the draft is only ever meant to be seen on the host the token was minted for.
+      const staysHere = searchParams.get("preview") === "1" || req.headers.has(QA_HEADER);
+      if (!staysHere && gate.primaryHost && gate.primaryHost !== host && normalizeHost(gate.primaryHost) === gate.primaryHost) {
         // The primary host is a public name (no port); path and query are kept.
         return NextResponse.redirect(`${req.nextUrl.protocol}//${gate.primaryHost}${pathname}${search}`, 308);
       }

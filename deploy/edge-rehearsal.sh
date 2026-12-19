@@ -141,12 +141,12 @@ sed 's#server 127.0.0.1:3100;#server echo:3000;#' "$ROOT/deploy/edge/luran-sites
 start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
 sleep 1
 seen="$(curl -sk --connect-to ":443:127.0.0.1:$TLS_PORT" "https://shop.$DOMAIN/hello?pt=SECRETTOKEN" \
-  -H 'X-Luran-Client-Ip: 6.6.6.6' -H 'X-Luran-Host: evil.example' -H 'X-Luran-Preview-Ver: forged' -H 'X-Renderer-Key: forged' -H 'X-Editor-Token: forged' \
+  -H 'X-Luran-Client-Ip: 6.6.6.6' -H 'X-Luran-Host: evil.example' -H 'X-Luran-Preview-Ver: forged' -H 'X-Luran-Qa: forged-qa-secret-not-real-0123456789' -H 'X-Renderer-Key: forged' -H 'X-Editor-Token: forged' \
   -H 'Authorization: Bearer forged' -H 'X-Middleware-Subrequest: middleware' -H 'X-Real-IP: 6.6.6.6' -H 'X-Forwarded-For: 6.6.6.6, 7.7.7.7' -H 'Forwarded: for=6.6.6.6' \
   -H 'CF-Connecting-IP: 6.6.6.6' -H 'True-Client-IP: 6.6.6.6')"
 echo "$seen" | node -e '
 const h = JSON.parse(require("fs").readFileSync(0, "utf8")); const bad = [];
-for (const k of ["x-luran-client-ip","x-luran-host","x-luran-preview-ver","x-renderer-key","x-editor-token","authorization","x-middleware-subrequest","forwarded","cf-connecting-ip","true-client-ip"]) if (k in h) bad.push(k+" reached the renderer");
+for (const k of ["x-luran-client-ip","x-luran-host","x-luran-preview-ver","x-luran-qa","x-renderer-key","x-editor-token","authorization","x-middleware-subrequest","forwarded","cf-connecting-ip","true-client-ip"]) if (k in h) bad.push(k+" reached the renderer");
 const ip = h["x-real-ip"]; if (!ip || /6\.6\.6\.6/.test(ip)) bad.push("x-real-ip is not the real peer: "+ip);
 if (h["x-forwarded-for"] !== ip) bad.push("x-forwarded-for is not the single real address: "+h["x-forwarded-for"]);
 if (h.host !== "shop.'"$DOMAIN"'") bad.push("host not passed through: "+h.host);
