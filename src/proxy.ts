@@ -15,6 +15,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { peekHost } from "@/api/client";
 import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
+import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
 import { previewHeaders, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
@@ -34,6 +35,11 @@ const unsignedPreviewAllowed = () => sourceMode() === "disk" && (process.env.NOD
  * never cacheable (no ISR, no shared cache) and never leaked through Referer. The token is also dropped from every
  * URL the renderer builds (rewrite targets, redirects), so it cannot reach a cache key, a render, a log line or an
  * error report from inside this app. Edge access logs are outside it: see docs/public-api.md section 6.
+ *
+ * The same goes for every response to a request that asks for `?preview=1`, whatever happens to it: the signed draft,
+ * a refusal, the 303 that sets the cookie, and the published page it falls back to when the cookie is missing or the
+ * browser does not say "iframe". A shared cache must never learn that `?preview=1` URL, or serve a draft or a
+ * fallback to someone else under it.
  */
 function harden(res: Response): Response {
   res.headers.set("cache-control", "private, no-store");
@@ -52,7 +58,8 @@ function withoutToken(req: NextRequest): string {
 
 export async function proxy(req: NextRequest) {
   const res = await route(req);
-  return req.nextUrl.searchParams.has("pt") ? harden(res) : res;
+  const sp = req.nextUrl.searchParams;
+  return sp.has("pt") || sp.get("preview") === "1" ? harden(res) : res;
 }
 
 async function route(req: NextRequest): Promise<Response> {
@@ -79,9 +86,10 @@ async function route(req: NextRequest): Promise<Response> {
   if (searchParams.has("pt")) {
     const pt = searchParams.get("pt") ?? "";
     const res = NextResponse.redirect(withoutToken(req), 303);
-    if (searchParams.get("preview") === "1" && pt && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
+    if (searchParams.get("preview") === "1" && pt && framedOrUnknown(req.headers) && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
       const v = verifyPreviewToken(pt, { siteId: gate.siteId });
-      if (v.ok) {
+      // PREVIEW_SINGLE_USE=1: a token is exchanged once; reloads use the cookie, which never claims anything.
+      if (v.ok && (!singleUseEnabled() || claimPreviewJti(v.claims.jti, v.claims.exp))) {
         // Host-only, httpOnly, Secure. SameSite=None; Partitioned (not Lax) because the dashboard embeds the preview
         // in a cross-site iframe, where a Lax cookie is never sent. Lives no longer than the token (30 min at most).
         res.cookies.set(PV_COOKIE, pt, { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/", maxAge: Math.max(1, v.claims.exp - Math.floor(Date.now() / 1000)) });
@@ -91,8 +99,9 @@ async function route(req: NextRequest): Promise<Response> {
     return res;
   }
 
-  // ?preview=1 is honoured only with a signed cookie (or the local disk harness). Anything else is ignored.
-  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended") {
+  // ?preview=1 is honoured only with a signed cookie (or the local disk harness), and only inside an iframe where the
+  // browser says so (Sec-Fetch-Dest). Anything else is ignored: the normal published page renders.
+  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended" && (framedOrUnknown(req.headers) || unsignedPreviewAllowed())) {
     const rest = `${pathname === "/" ? "" : pathname}`;
     if (unsignedPreviewAllowed() && gate.kind === "published") {
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { headers: previewHeaders() });
@@ -132,7 +141,11 @@ async function route(req: NextRequest): Promise<Response> {
     case "invalid_spec":
       return statusResponse("needs_attention");
     case "published": {
-      if (gate.primaryHost && gate.primaryHost !== host && normalizeHost(gate.primaryHost) === gate.primaryHost) {
+      // A preview request (`?preview=1`) is never sent to the primary host: the answer is served in place. The draft is only ever
+      // meant to be seen on the host the token was minted for, and a client that follows a 308 (a headless browser) would be sent to a
+      // name the customer controls.
+      const staysHere = searchParams.get("preview") === "1";
+      if (!staysHere && gate.primaryHost && gate.primaryHost !== host && normalizeHost(gate.primaryHost) === gate.primaryHost) {
         // The primary host is a public name (no port); path and query are kept.
         return NextResponse.redirect(`${req.nextUrl.protocol}//${gate.primaryHost}${pathname}${search}`, 308);
       }

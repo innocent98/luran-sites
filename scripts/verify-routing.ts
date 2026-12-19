@@ -6,7 +6,7 @@
  * Prints one line per check; exit code 1 on any failure.
  */
 import http from "node:http";
-import { createPrivateKey, sign } from "node:crypto";
+import { createPrivateKey, randomUUID, sign } from "node:crypto";
 const R = process.env.RENDERER ?? "http://127.0.0.1:3120";
 const MOCK = process.env.MOCK ?? "http://127.0.0.1:4010";
 const SECRET = process.env.REVALIDATE_SECRET ?? "s3cret-test";
@@ -39,7 +39,7 @@ function mint(over: Record<string, unknown> = {}) {
   const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   const h = enc({ alg: "EdDSA", typ: "luran-preview" });
-  const c = enc({ iss: "luran-api", aud: "luran-renderer-preview", sub: "site_glow-salon", ver: "ver_glow-salon_1", iat: now - 5, exp: now + 600, jti: "j", ...over });
+  const c = enc({ iss: "luran-api", aud: "luran-renderer-preview", sub: "site_glow-salon", ver: "ver_glow-salon_1", iat: now - 5, exp: now + 600, jti: randomUUID(), ...over });
   return `${h}.${c}.${sign(null, Buffer.from(`${h}.${c}`), createPrivateKey(PRIV!)).toString("base64url")}`;
 }
 
@@ -48,18 +48,41 @@ async function previewChecks() {
   const framed = (r: { headers: { get(n: string): string | null } }) => r.headers.get("content-security-policy") ?? "";
   const plain = await hit("glow-salon.localhost", "/?preview=1");
   check("tenant pages forbid framing (frame-ancestors 'none')", framed(plain.res).includes("frame-ancestors 'none'"), framed(plain.res));
-  check("?preview=1 without a token is ignored (cached page, not preview)", plain.res.status === 200 && /s-maxage/.test(plain.res.headers.get("cache-control") ?? ""));
+  check("?preview=1 without a token shows the published page, never cached (private, no-store, noindex)", plain.res.status === 200 && plain.res.headers.get("cache-control") === "private, no-store" && /noindex/.test(plain.res.headers.get("x-robots-tag") ?? "") && plain.res.headers.get("referrer-policy") === "no-referrer", plain.res.headers.get("cache-control") ?? "");
+  const plainPage = await hit("glow-salon.localhost", "/");
+  check("the same page without ?preview=1 keeps its public ISR caching", plainPage.res.status === 200 && /s-maxage/.test(plainPage.res.headers.get("cache-control") ?? ""), plainPage.res.headers.get("cache-control") ?? "");
   const forged = await hit("glow-salon.localhost", "/", { headers: { "x-luran-preview-ver": "ver_x" } });
   check("a forged x-luran-preview-ver header changes nothing", forged.res.status === 200 && /s-maxage/.test(forged.res.headers.get("cache-control") ?? ""));
   for (const [name, tok] of [["expired", mint({ exp: Math.floor(Date.now() / 1000) - 5 })], ["other site", mint({ sub: "site_mama-nkechi-kitchen" })], ["garbage", "a.b.c"]] as const) {
+    // Since the token-hygiene change a token is always answered by a 303 to the same URL without it; a bad one sets no cookie.
     const r = await hit("glow-salon.localhost", `/?preview=1&pt=${tok}`);
-    check(`${name} token is ignored (normal page, no cookie)`, r.res.status === 200 && !r.res.headers.get("set-cookie") && framed(r.res).includes("'none'"));
+    const after = await hit("glow-salon.localhost", "/?preview=1");
+    check(`${name} token is ignored (303 to a clean URL, no cookie, then the normal page)`, r.res.status === 303 && !(r.res.headers.get("location") ?? "").includes("pt=") && !r.res.headers.get("set-cookie") && after.res.status === 200 && framed(after.res).includes("'none'"));
   }
   const ok = await hit("glow-salon.localhost", `/about?preview=1&pt=${mint()}`);
   const cookie = ok.res.headers.get("set-cookie") ?? "";
   check("valid token: 303 to the same URL without pt, httpOnly Secure SameSite=None Partitioned cookie", ok.res.status === 303 && !(ok.res.headers.get("location") ?? "").includes("pt=") && /HttpOnly/i.test(cookie) && /Secure/i.test(cookie) && /SameSite=none/i.test(cookie) && /Partitioned/i.test(cookie), ok.res.headers.get("location") ?? "");
   const pv = await hit("glow-salon.localhost", "/?preview=1", { headers: { cookie: cookie.split(";")[0] } });
   check("preview with the cookie: 200, private no-store, noindex, framable only by the dashboard origins", pv.res.status === 200 && /no-store/.test(pv.res.headers.get("cache-control") ?? "") && /noindex/.test(pv.res.headers.get("x-robots-tag") ?? "") && !framed(pv.res).includes("'none'") && pv.text.includes("Glow Beauty Studio"), framed(pv.res));
+  check("preview response: Referrer-Policy no-referrer, never in a shared cache (no public / s-maxage)", pv.res.headers.get("referrer-policy") === "no-referrer" && !/public|s-maxage/.test(pv.res.headers.get("cache-control") ?? ""), `${pv.res.headers.get("referrer-policy")} / ${pv.res.headers.get("cache-control")}`);
+  // Sec-Fetch-Dest (docs/sop/renderer-preview-hardening.md): where the browser says where the request goes, it must say iframe.
+  const IFRAME = { "sec-fetch-dest": "iframe" };
+  const viaIframe = await hit("glow-salon.localhost", `/about?preview=1&pt=${mint()}`, { headers: IFRAME });
+  check("token redeemed from an iframe: 303 and a cookie", viaIframe.res.status === 303 && !!viaIframe.res.headers.get("set-cookie"));
+  const inTab = await hit("glow-salon.localhost", `/about?preview=1&pt=${mint()}`, { headers: { "sec-fetch-dest": "document" } });
+  check("the same kind of token opened in a TAB (document): 303, no cookie", inTab.res.status === 303 && !inTab.res.headers.get("set-cookie") && !(inTab.res.headers.get("location") ?? "").includes("pt="));
+  const cookieInTab = await hit("glow-salon.localhost", "/?preview=1", { headers: { cookie: cookie.split(";")[0], "sec-fetch-dest": "document" } });
+  check("a valid cookie in a TAB shows no draft (the normal page, framing forbidden)", cookieInTab.res.status === 200 && framed(cookieInTab.res).includes("frame-ancestors 'none'"));
+  const cookieInFrame = await hit("glow-salon.localhost", "/?preview=1", { headers: { cookie: cookie.split(";")[0], ...IFRAME } });
+  check("the same cookie in an iframe still shows the draft (reload keeps working)", cookieInFrame.res.status === 200 && !framed(cookieInFrame.res).includes("'none'") && /no-store/.test(cookieInFrame.res.headers.get("cache-control") ?? ""));
+  if (process.env.PREVIEW_SINGLE_USE === "1") {
+    const once = mint();
+    const first = await hit("glow-salon.localhost", `/?preview=1&pt=${once}`, { headers: IFRAME });
+    const replay = await hit("glow-salon.localhost", `/?preview=1&pt=${once}`, { headers: IFRAME });
+    check("PREVIEW_SINGLE_USE=1: first exchange sets the cookie, a replay of the same token does not", !!first.res.headers.get("set-cookie") && replay.res.status === 303 && !replay.res.headers.get("set-cookie"));
+    const again = await hit("glow-salon.localhost", "/?preview=1", { headers: { cookie: (first.res.headers.get("set-cookie") ?? "").split(";")[0], ...IFRAME } });
+    check("PREVIEW_SINGLE_USE=1: reloading on the cookie keeps showing the draft", again.res.status === 200 && again.text.includes("Glow Beauty Studio"));
+  } else console.log("SKIP  single-use checks (start the renderer with PREVIEW_SINGLE_USE=1 and run again)");
   const un = await hit("unpublished-demo.localhost", "/?preview=1");
   check("an unpublished site without a token: 404", un.res.status === 404);
   const tokUn = mint({ sub: "site_unpublished-demo", ver: "ver_unpublished-demo_1" });
@@ -67,7 +90,8 @@ async function previewChecks() {
   const pv2 = await hit("unpublished-demo.localhost", "/?preview=1", { headers: { cookie: (r1.res.headers.get("set-cookie") ?? "").split(";")[0] } });
   check("an unpublished draft previews with a valid token", r1.res.status === 303 && pv2.res.status === 200 && pv2.text.includes("Demo unpublished-demo"), `status ${pv2.res.status}`);
   const susp = await hit("suspended-abuse-demo.localhost", `/?preview=1&pt=${mint({ sub: "site_suspended-abuse-demo" })}`);
-  check("a suspended site never previews, even with a valid token", susp.res.status === 410);
+  const suspAfter = await hit("suspended-abuse-demo.localhost", "/?preview=1", { headers: { cookie: (susp.res.headers.get("set-cookie") ?? "").split(";")[0] } });
+  check("a suspended site never previews, even with a valid token (no cookie, then 410)", susp.res.status === 303 && !susp.res.headers.get("set-cookie") && suspAfter.res.status === 410);
 }
 
 async function main() {

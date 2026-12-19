@@ -1,0 +1,42 @@
+PASS  tenant pages forbid framing (frame-ancestors 'none')  default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.luranai.com https://api.luranai.com https://chat.luranai.com; style-src 'self' 'unsafe-inline'; img-src 'self' https:; font-src 'self'; connect-src 'self' https://cdn.luranai.com https://api.luranai.com https://chat.luranai.com; frame-src https://cdn.luranai.com https://api.luranai.com https://chat.luranai.com; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+PASS  ?preview=1 without a token shows the published page, never cached (private, no-store, noindex)  private, no-store
+PASS  the same page without ?preview=1 keeps its public ISR caching  s-maxage=60, stale-while-revalidate=31535940
+PASS  a forged x-luran-preview-ver header changes nothing
+PASS  expired token is ignored (303 to a clean URL, no cookie, then the normal page)
+PASS  other site token is ignored (303 to a clean URL, no cookie, then the normal page)
+PASS  garbage token is ignored (303 to a clean URL, no cookie, then the normal page)
+PASS  valid token: 303 to the same URL without pt, httpOnly Secure SameSite=None Partitioned cookie  http://glow-salon.localhost/about?preview=1
+PASS  preview with the cookie: 200, private no-store, noindex, framable only by the dashboard origins  frame-ancestors https://app.example.test
+PASS  preview response: Referrer-Policy no-referrer, never in a shared cache (no public / s-maxage)  no-referrer / private, no-store
+PASS  token redeemed from an iframe: 303 and a cookie
+PASS  the same kind of token opened in a TAB (document): 303, no cookie
+PASS  a valid cookie in a TAB shows no draft (the normal page, framing forbidden)
+PASS  the same cookie in an iframe still shows the draft (reload keeps working)
+PASS  PREVIEW_SINGLE_USE=1: first exchange sets the cookie, a replay of the same token does not
+PASS  PREVIEW_SINGLE_USE=1: reloading on the cookie keeps showing the draft
+PASS  an unpublished site without a token: 404
+PASS  an unpublished draft previews with a valid token  status 200
+PASS  a suspended site never previews, even with a valid token (no cookie, then 410)
+PASS  published site renders (200, ISR miss or hit)  x-nextjs-cache=HIT
+PASS  second request is an ISR HIT with s-maxage=60  s-maxage=60, stale-while-revalidate=31535940
+PASS  unknown page on a real site is a real 404
+PASS  unknown host: 404 status page, noindex, no-store
+PASS  unpublished: 404
+PASS  suspended (abuse): 410, shows no tenant content
+PASS  suspended (paused): 503 + Retry-After 3600
+PASS  API down and no cached copy: 503 + Retry-After 60
+PASS  non-primary host: 308 to primary, path and query kept  http://www.moved-demo.example/about?x=1
+PASS  renderer host serves the landing page
+PASS  internal prefixes /t and /p are not reachable
+PASS  malformed Host header: 400
+PASS  tenant host cannot reach /api/revalidate
+PASS  revalidate without credentials: 401
+PASS  revalidate with a wrong secret: 401
+PASS  revalidate with a bad body: 400 invalid_body
+PASS  before purge the cached page still serves
+PASS  revalidate site:+bound: 200 with the documented body
+PASS  next request after purge: 410
+PASS  republish + purge: 200 again
+PASS  API outage after warm-up: last good copy keeps serving
+
+all checks passed
