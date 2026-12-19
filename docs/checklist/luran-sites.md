@@ -92,6 +92,8 @@ SOP: `docs/sop/qa-loop.md`. Reports: `docs/qa/seeded-defect-report.md`, `docs/qa
 - [x] Claude in the critique comparison: `claude-sonnet-5-5` on a 5-case subset, about $0.52 total (`docs/qa/critique-report.md`, `docs/qa/spend.md`)
 - [x] Container image: `deploy/qa/Dockerfile` (Playwright base, non-root, read-only fs, caps dropped, 2 GB / 2 CPU, health check, token mandatory off-loopback), contract in `docs/qa/service.md`; tested on Docker Desktop
 - [x] SSRF via redirects and DNS rebinding closed in the worker (2026-12-19, `fix/qa-ssrf-redirects`): manual redirects, per-hop policy, 5-hop cap, public-only connect-time lookup, cross-origin GET/HEAD fetched by the worker
+- [x] QA worker never lets Chromium follow a redirect off the render origin: the render origin is fetched in Node, same-origin hops followed, off-origin ended (2026-12-19, `fix/qa-worker-draft`, re-review fix; renderer never redirects preview/QA requests to the primary host, #14)
+- [x] QA worker checks the DRAFT (2026-12-19, `fix/qa-worker-draft`, `docs/sop/qa-worker-draft.md`): the worker fetches the render origin in Node (no secret, no renderer exception), token exchanged once, Chromium never follows a redirect off the render origin, `?preview=1` on every page, 502 `preview_unavailable` when the draft is not shown, https only, tokens scrubbed, two `QA_TOKEN` secrets. Companion: #14 (no primary-host redirect for a preview request)
 - [ ] Network-level egress deny for the production worker (sketch in `docs/qa/service.md`, untested); worker run on a Linux production host and a real tenant domain
 - [ ] Detection and critique re-measured on the 20 benchmark briefs; human raters on a sample
 - [ ] Contrast over photos/gradients (currently `QA_CONTRAST_UNVERIFIABLE`, never blocks)

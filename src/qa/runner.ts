@@ -13,6 +13,7 @@ import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
 import { probeAll } from "./link-probe";
 import { NetPolicy } from "./net-policy";
+import { cookieForContext, exchangePreview, PreviewError, redactSecrets, renderFetchFollowing, withPreviewFlag, type PreviewAuth } from "./preview-session";
 import { safeFetch, type SafeFetchOptions } from "./safe-fetch";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
@@ -32,8 +33,8 @@ export type QaOptions = {
   /** Probe external links too (publish check). Off for generate-time QA: it is slow and flaky offline. */
   checkExternalLinks?: boolean;
   budget?: Partial<Budget>;
-  /** Reuse a browser (the server does); otherwise one is launched and closed. */
-  browser?: Browser;
+  /** Reuse a browser (the server does, lazily: a draft that cannot be shown fails before Chromium is started); otherwise one is launched and closed. */
+  browser?: Browser | (() => Promise<Browser>);
   /** Record/replay third-party images on disk so runs are deterministic and offline-safe. */
   imageCacheDir?: string;
   /** Runs on each new page before navigation (e.g. to mock a fixture host with page.route). Benchmark only. */
@@ -45,6 +46,12 @@ export type QaOptions = {
   skipAxe?: boolean;
   /** Only these page paths (default: discover from the home page). */
   pages?: string[];
+  /**
+   * Check the DRAFT the signed preview token points at, not the published site (see preview-session.ts). The token is
+   * exchanged once in Node; every page is then loaded with `?preview=1` and must prove it is a draft. Throws
+   * `PreviewError` when it cannot be shown: the caller reports "QA unavailable", never "passed".
+   */
+  preview?: PreviewAuth;
 };
 
 const DEBUG = process.env.QA_DEBUG === "1";
@@ -113,10 +120,15 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   const started = Date.now();
   const viewports = opts.viewports ?? DEFAULT_VIEWPORTS;
   const budget: Budget = { ...DEFAULT_BUDGET, ...opts.budget };
-  const base = new URL(opts.baseUrl);
+  const base = new URL(new URL(opts.baseUrl).origin); // the origin only: a path, query or token on the input is never used
+  const preview = opts.preview;
+  const pageUrl = (p: string) => (preview ? withPreviewFlag(new URL(p, base)) : new URL(p, base).href);
   const policy = new NetPolicy([base.origin]);
   const ownBrowser = !opts.browser;
-  const browser = opts.browser ?? (await launchBrowser());
+  // One exchange per job, not per viewport (with PREVIEW_SINGLE_USE a second exchange of the same token is refused), and before
+  // Chromium starts: a token the renderer refuses fails fast and cheaply.
+  const previewCookie = preview ? await exchangePreview(base, preview) : undefined;
+  const browser = typeof opts.browser === "function" ? await opts.browser() : (opts.browser ?? (await launchBrowser()));
   const axeSource = readFileSync(require_.resolve("axe-core/axe.min.js"), "utf8");
   const all: Finding[] = [];
   const vpReports: ViewportReport[] = [];
@@ -126,6 +138,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   if (opts.outDir) mkdirSync(opts.outDir, { recursive: true });
 
   try {
+    const offOrigin = new Set<string>(); // origins a redirect from the render origin pointed at (never followed)
     for (const vp of viewports) {
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
@@ -135,16 +148,47 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         reducedMotion: "reduce",
         ignoreHTTPSErrors: true,
       });
-      // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Redirect hops are routed too.
+      if (previewCookie) await ctx.addCookies([cookieForContext(previewCookie, base)]);
+      // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Only the FIRST URL of a request chain is
+      // routed; the render origin is therefore fetched in Node (below) so that no redirect is ever followed by Chromium.
       // Cross-origin GET/HEAD requests are fetched by the worker itself (safeFetch: every hop vetted, connection pinned to a
       // public address) and handed to the page, so Chromium never opens a socket to a tenant-influenced host; a DNS answer
-      // that changes between the check and the connection cannot reach the browser. Other methods are policy-checked only.
+      // that changes between the check and the connection cannot reach the browser. Other methods to another origin are refused (below).
       await ctx.route("**/*", async (route) => {
         const req = route.request();
         const url = req.url();
         if (!(await policy.allows(url))) return route.abort("blockedbyclient");
         const u = new URL(url);
-        if (u.origin === base.origin || !/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback();
+        // The render origin is fetched by the worker in Node, one hop at a time. Chromium therefore never opens a connection to it,
+        // and never follows a redirect off it: Chromium follows a redirect it is handed by itself, WITHOUT asking this handler again
+        // (so `route.fallback` headers and this policy would not apply to the later hops). Redirects that stay on the render origin are
+        // followed here; one that leaves it (a published site with a custom domain answers a 308 to it) ends the request.
+        if (u.origin === base.origin) {
+          const out = await renderFetchFollowing(base, u, {
+            method: req.method(),
+            body: req.postDataBuffer(),
+            headersFor: async () => {
+              const headers: Record<string, string> = { ...req.headers() };
+              // Chromium would label a sub-request of the page itself `Sec-Fetch-Site: same-origin`, and the renderer's own endpoints (the form's
+              // /start and submit) trust that label. The worker makes the request now, so it says what is true. It does NOT add `Sec-Fetch-Dest`:
+              // a navigation says nothing, which is how the renderer's iframe rule lets the worker's draft loads through.
+              if (!req.isNavigationRequest()) headers["sec-fetch-site"] = "same-origin";
+              const jar = await ctx.cookies(base.origin);
+              if (jar.length) headers.cookie = jar.map((c) => `${c.name}=${c.value}`).join("; ");
+              return headers;
+            },
+          });
+          if (out.kind === "off-origin") {
+            offOrigin.add(out.location.origin);
+            return route.abort("blockedbyclient");
+          }
+          if (out.kind === "failed") return route.abort("failed");
+          return route.fulfill({ status: out.res.status, headers: out.res.headers as Record<string, string>, body: out.res.body });
+        }
+        if (!/^https?:$/.test(u.protocol)) return route.fallback(); // data:, blob:, about: (the policy has allowed them)
+        // A POST (beacon, form) to another origin would go to Chromium's own network stack, which follows a 307/308 by itself to an
+        // address nobody vetted. A QA crawl does not need to send data to third parties, so it is refused, not passed through.
+        if (req.method() !== "GET" && req.method() !== "HEAD") return route.abort("blockedbyclient");
         const res = await safeFetch(url, { policy, method: req.method() as "GET" | "HEAD", headers: req.headers(), timeoutMs: 20000 });
         if (!res.ok) return route.abort("blockedbyclient");
         return route.fulfill({ status: res.status, headers: res.headers, body: res.body });
@@ -169,10 +213,11 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const t0 = Date.now();
           let navStatus = 0;
           try {
-            const res = await page.goto(new URL(pagePath, base).href, { waitUntil: "load", timeout: 30000 });
+            const res = await page.goto(pageUrl(pagePath), { waitUntil: "load", timeout: 30000 });
             navStatus = res?.status() ?? 0;
           } catch (e) {
-            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${(e as Error).message.slice(0, 120)}`, viewports: [vp.width], page: slug });
+            const moved = offOrigin.size ? ` The site redirects to ${[...offOrigin].join(", ")}; check that address instead (the worker does not follow a redirect off the address it was given).` : "";
+            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${redactSecrets((e as Error).message).slice(0, 120)}${moved}`, viewports: [vp.width], page: slug });
             await page.close();
             continue;
           }
@@ -182,6 +227,12 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             continue;
           }
           tick("goto", t0);
+          // A verdict about the wrong page is worse than none: the draft marks itself (`data-preview`), and a published or
+          // status page does not. Refuse to go on when the renderer did not hand the draft over.
+          if (preview && !(await page.evaluate("!!document.querySelector('[data-preview=\"1\"]')"))) {
+            await page.close();
+            throw new PreviewError(`the renderer did not show the draft for "/${slug}" (it showed the published page or a status page)`);
+          }
           await settle(page, vp);
           tick("settle", t0);
           const loadMs = Date.now() - t0;
@@ -255,7 +306,10 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const toProbe = [...new Set(raw.links.filter((l) => /^https?:/i.test(l.href) && (l.internal || opts.checkExternalLinks)).map((l) => l.href.split("#")[0]))].filter((u) => !statusCache.has(u));
           const internal = toProbe.filter((u) => new URL(u).origin === base.origin);
           const external = toProbe.filter((u) => new URL(u).origin !== base.origin);
-          for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin })) statusCache.set(u, s);
+          // On a draft, an internal link is probed as the draft (with the cookie, `?preview=1`): the published
+          // site, or the status page of an unpublished one, would call every link of a new page broken.
+          const trusted = preview && previewCookie ? { trustedHeaders: { cookie: `${previewCookie.name}=${previewCookie.value}` }, rewriteTrusted: withPreviewFlag } : {};
+          for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin, ...trusted })) statusCache.set(u, s);
           for (const [u, s] of await probeAll(external, { external: true, trustedOrigin: base.origin })) statusCache.set(u, s);
 
           tick("links", t0);
@@ -290,7 +344,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   const version = JSON.parse(readFileSync(require_.resolve("playwright-core/package.json"), "utf8")).version;
   return {
     id: opts.id ?? `qa-${Date.now().toString(36)}`,
-    target: opts.baseUrl,
+    target: `${base.origin}/`,
     startedAt: new Date(started).toISOString(),
     durationMs: Date.now() - started,
     viewports: vpReports,
@@ -301,6 +355,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
       "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
       "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
       ...(opts.checkExternalLinks ? [] : ["External links were not probed (only internal links and anchors)."]),
+      ...(preview ? ["This is the draft in the editor's preview mode: the chat widget is not injected and scroll-reveal animations are off, so layout shifts and timing caused by those are not measured."] : []),
       "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
       "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter.",
     ],
