@@ -41,7 +41,7 @@ Clean render, trimmed (`service-06-ok-trimmed.body`; the full body is about 12 k
 |---|---|---|
 | `QA_TOKEN` | none, **required** | shared secret for `Authorization: Bearer`; two, comma separated, are accepted during a rotation |
 | `QA_HOST` / `QA_PORT` | `0.0.0.0` / `3120` | listen address (loopback outside containers) |
-| `QA_ALLOWED_HOSTS` | `.localhost` | comma list of host suffixes a `renderUrl` may use (**https only**, except a development `*.localhost` URL, so a token and the secret never cross a network in clear). **Set to the real tenant domain** (for example `.luran.site`), or the worker rejects everything |
+| `QA_ALLOWED_HOSTS` | `.localhost` | comma list of host suffixes a `renderUrl` may use (**https only**, except a development `*.localhost` URL, so a preview token never crosses a network in clear). **Set to the real tenant domain** (for example `.luran.site`), or the worker rejects everything |
 | `QA_ALLOWED_LOCAL_PORTS` / `QA_RENDER_PORT` | `3110` | only for `*.localhost` targets in development |
 | `QA_CONCURRENCY` | `1` | jobs at once; **keep 1** (resource report) |
 | `QA_JOB_TIMEOUT_MS` | `60000` | per-job timeout (measured 20 s for 3 pages; 6 pages about 40 s) |
