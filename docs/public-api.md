@@ -153,9 +153,18 @@ Delivery: the API retries with backoff for 5 minutes on non-2xx and logs a failu
 
 ## 4. Form submissions (collections)
 
-Specified now so Phase 5 (BE2) and the renderer build to one shape. **Implementation status: renderer form block follows contract revision 2; backend in Phase 5.**
+Specified now so Phase 5 (BE2) and the renderer build to one shape. **Implementation status: the backend endpoint is built (luranai-api PR #285, `feature/site-builder-collections`, real captures in its FE guide section 4); the renderer's form submission follows in its own slice.**
 
-Browser to renderer (same origin, no CORS): `POST /_luran/forms/{key}` with the body below. The renderer adds `X-Renderer-Key`, `X-Luran-Client-Ip` (the visitor's IP; the API trusts this header ONLY with a valid renderer key, hashes it, never stores it raw) and `X-Luran-Host`, then calls:
+Browser to renderer (same origin, no CORS): `POST /_luran/forms/{key}` with the body below. The renderer then calls the API with these headers, **all required**:
+
+| Header | Rule |
+|---|---|
+| `X-Renderer-Key` | the renderer's key; bad or missing is `401 unauthorized` |
+| `X-Luran-Client-Ip` | the **real end-user IP**, which the renderer MUST take from its own trusted proxy header (the one header its edge overwrites; see `RENDERER_CLIENT_IP_HEADER`) and validate as an IPv4/IPv6 address. It is never copied from anything the browser sent. The API trusts it only together with a valid renderer key, groups visitors by IPv4 address or IPv6 /64, hashes it and never stores it raw. Missing or not an IP: `400 invalid_request` |
+| `X-Luran-Host` | the request host the visitor used (normalised, no port). Missing or not a hostname: `400 invalid_request`; a host that is not one of the site's hosts: `404 site_not_found` |
+| `Idempotency-Key` | optional but **preferred**: a per-form-view random token (max 120 chars) created when the form is rendered and reused for retries of that submission. See dedupe below |
+
+Then:
 
 `POST /public/sites/{siteId}/collections/{key}/entries`
 
@@ -178,13 +187,18 @@ Responses (all with `Cache-Control: no-store`):
 
 | Status | Body | Notes |
 |---|---|---|
-| `202` | `{ "status": "received", "message": "Thanks, we got your message." }` | the ONLY success shape; identical for accepted, honeypot-dropped and silently rate-shadowed entries. `message` is the collection's `successMessage` |
+| `202` | `{ "status": "received", "message": "Thanks, we got your message." }` | the ONLY success shape; identical for accepted, honeypot-dropped and too-fast (spam) entries, which store nothing so a bot learns nothing. `message` is the collection's `successMessage` |
 | `422` | `{ "error": { "code": "validation_failed", "message": "Please check the highlighted fields.", "details": { "fields": { "email": "invalid_email", "name": "required" } } } }` | field codes: `required`, `too_long`, `too_short`, `invalid_email`, `invalid_phone`, `invalid_choice`, `invalid_number`, `invalid_date`, `unknown_field`, `captcha_failed` |
 | `404` | `collection_not_found` or `site_not_found` | also for suspended/unpublished sites (no information leak) |
 | `413` | `payload_too_large` | body limit 16 KiB |
 | `415` | `unsupported_media_type` | |
 | `429` | `{ "error": { "code": "rate_limited", "message": "Too many submissions. Try again in a few minutes.", "details": { "retryAfterSeconds": 300 } } }` + `Retry-After` | limits: 5/min and 30/day per hashed IP per site, 200/day per collection (defaults, per-plan configurable) |
+| `400` | `invalid_request` | `X-Luran-Client-Ip` or `X-Luran-Host` missing or malformed (a renderer bug, never shown to a visitor as a field error) |
 | `401` | `unauthorized` | bad renderer key |
+
+**Rate limits are not hidden.** When a visitor or the form is over its limit the API answers `429 rate_limited` with a `Retry-After` header (seconds, same value as `details.retryAfterSeconds`); only spam signals (honeypot, too fast) look accepted. A limiter outage also answers `429` (retry 60 s) rather than lifting the cap.
+
+**Dedupe.** A retried submission must not become two entries. Without an `Idempotency-Key` the API dedupes on the content plus `startedAt` plus a 5-minute time bucket (a retry that straddles a bucket edge is stored twice: a duplicate, never a loss). With a per-view `Idempotency-Key` the dedupe is exact; the renderer should send one.
 
 The renderer shows `message` on `202`, maps `details.fields` onto inputs on `422`, and shows the rate-limit text on `429`. Its own `/_luran/forms/{key}` replies with the same status and body.
 Notifications, inbox and retention are the backend's concern and are not visible here.
@@ -204,6 +218,8 @@ The dashboard shows a draft by embedding `https://<slug>.<sites-domain>/<path>?p
 3. The renderer verifies signature, `aud`, `exp`, that `sub` matches the host's site, and fetches the version with `GET /public/sites/{siteId}/versions/{versionId}` (auth `X-Renderer-Key`; same body as section 1 with `state: "draft"`; `404 version_not_found`). It then sets an httpOnly, `Secure`, `SameSite=None; Partitioned` cookie scoped to that host and redirects (303) to the same URL without `pt`, so tokens never linger in history or `Referer`.
 4. Preview responses carry `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: frame-ancestors <dashboard origins>`. Non-preview responses carry `frame-ancestors 'none'`.
 5. Without a valid token `?preview=1` is ignored (the normal published page renders, not framable).
+
+The preview-response headers above, and the handling of the `pt` parameter, are implemented and tested (luran-sites PR #6, merged; see Token hygiene below).
 
 ### Token hygiene (the `pt` query parameter is a bearer credential)
 
