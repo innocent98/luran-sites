@@ -29,6 +29,8 @@ The renderer was merged (PRs 1 to 9) but could not run anywhere: no image, no ed
 - Not verifiable here: DNS, certificate issuance and renewal, GHCR, the VPS's nginx version and memory, the real API (mock used), IPv6. Table in the runbook, section 5.
 
 ## Operate / roll back
+**Correction (2026-12-19, found live after the API PRs merged).** The staging stack directory is `/opt/luran-staging`, not `/opt/luran` (every path in the runbook and these SOPs now says so; `deploy/smoke-staging.sh` defaults `SMOKE_STACK_DIR` to it too). The staging env values were added by the lead in env PR `luranai-api#290`, so the owner generates no secrets. And CD did **not** copy the new API-repo files: `CD - Staging Gate and Deploy` is a `workflow_run` workflow, and GitHub runs those from the default branch (`main`), so the `cd.yml` change (copy list plus the API re-attach step) only takes effect once `develop` is promoted to `main`. Until then: copy the files by hand (runbook Step 1, `scp` from the backend repo root), and after every staging CD deploy, which recreates the API and detaches it from the renderer network, run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` in `/opt/luran-staging` or the sites answer 503. An alert on the re-attach warning is moot until that promotion.
+
 Runbook sections 2 to 4. Roll back the renderer with `scripts/deploy_renderer_staging.sh --rollback` or `--stop` (API repo); remove the nginx symlink to take the vhost away.
 
 ## Follow-ups
