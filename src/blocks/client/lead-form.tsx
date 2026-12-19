@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { BoundCollection } from "@/api/schema";
 import { INPUT } from "../lib/forms";
+import { STARTED_AT_SHAPE, startedPlan, type Started } from "../lib/started";
 
 const noSubscribe = () => () => {};
 
@@ -21,8 +22,10 @@ const MESSAGES: Record<string, string> = {
 
 /**
  * The visitor form. The page is ISR, so nothing time- or visitor-specific can be rendered on the server:
- * `startedAt` (when the form appeared) and the idempotency key (one per view, reused for retries so a double tap or a
- * dropped connection never stores two entries) are made in the browser on mount.
+ * `startedAt` (when the form appeared) is SIGNED by the renderer when the form mounts (`GET /_luran/forms/<key>/start`,
+ * src/api/started-at.ts) and sent back with the entry, so the API can trust it; the idempotency key (one per view,
+ * reused for retries so a double tap or a dropped connection never stores two entries) is made in the browser.
+ * The API drops an entry shown less than 2 seconds ago, so a very fast submit waits out the rest instead (src/blocks/lib/started.ts).
  *
  * Failure behaviour: field errors from the API are shown on their field and the first is focused; a rate limit says
  * how long to wait; anything else keeps what the visitor typed and offers a retry. Nothing typed is ever lost.
@@ -30,7 +33,8 @@ const MESSAGES: Record<string, string> = {
 export function LeadForm({ collection, preview }: { collection: BoundCollection; preview: boolean }) {
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const started = useRef<string>("");
+  // The signed time the form was shown (a promise, so a submit during the first request waits for it). Null result = could not get one.
+  const started = useRef<Promise<Started | null>>(Promise.resolve(null));
   const idem = useRef<string>("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -40,9 +44,21 @@ export function LeadForm({ collection, preview }: { collection: BoundCollection;
   // submit that would put what the visitor typed into the URL.
   const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
 
+  const mintStarted = async (): Promise<Started | null> => {
+    try {
+      const res = await fetch(`/_luran/forms/${collection.key}/start`, { cache: "no-store" });
+      const body = res.ok ? await res.json().catch(() => null) : null;
+      // `at` is taken when the answer ARRIVES: the signed time is earlier, so the real age is never less than we measure.
+      return typeof body?.startedAt === "string" && STARTED_AT_SHAPE.test(body.startedAt) ? { token: body.startedAt, at: Date.now() } : null;
+    } catch {
+      return null;
+    }
+  };
+
   useEffect(() => {
-    started.current = new Date().toISOString();
     idem.current = crypto.randomUUID();
+    if (!preview) started.current = mintStarted();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per view: the key and the form do not change
   }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -61,10 +77,24 @@ export function LeadForm({ collection, preview }: { collection: BoundCollection;
     setErrors({});
     setMessage("");
     try {
+      // The signed "form shown" time. Never send without one: the API would take an unsigned entry for a bot and drop it
+      // silently, and the visitor would think it was sent. No time (the renderer unreachable) is an ordinary error.
+      let held = await started.current;
+      if (startedPlan(held, Date.now()).mint) {
+        started.current = mintStarted();
+        held = await started.current;
+      }
+      if (!held) {
+        setStatus("error");
+        setMessage("We could not send that just now. What you typed is still here. Please try again.");
+        return;
+      }
+      const wait = startedPlan(held, Date.now()).waitMs;
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       const res = await fetch(`/_luran/forms/${collection.key}`, {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": idem.current || crypto.randomUUID() },
-        body: JSON.stringify({ fields, hp: String(data.get("website") ?? ""), startedAt: started.current || undefined, page: window.location.pathname }),
+        body: JSON.stringify({ fields, hp: String(data.get("website") ?? ""), startedAt: held.token, page: window.location.pathname }),
       });
       const body = await res.json().catch(() => null);
       if (res.status === 202) {
@@ -72,7 +102,7 @@ export function LeadForm({ collection, preview }: { collection: BoundCollection;
         setMessage(typeof body?.message === "string" ? body.message : collection.successMessage);
         formRef.current?.reset();
         idem.current = crypto.randomUUID(); // a second, deliberate submission is a new entry
-        started.current = new Date().toISOString();
+        started.current = mintStarted(); // the next, deliberate submission is shown from now
         return;
       }
       setStatus("error");

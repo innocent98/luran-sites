@@ -9,6 +9,7 @@
  *
  * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p and /f are not reachable directly.
  *   POST /_luran/forms/<key> (published tenant host) -> /f/<host>/<key>   form submission handler (docs/public-api.md section 4)
+ *   GET  /_luran/forms/<key>/start                   -> /f/<host>/<key>/start   signs when the form was shown
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { peekHost } from "@/api/client";
@@ -106,10 +107,16 @@ async function route(req: NextRequest): Promise<Response> {
   }
 
   // Form submissions: POST /_luran/forms/<key> on the tenant's own host, rewritten to the internal handler.
-  const form = /^\/_luran\/forms\/([a-z][a-z0-9-]{0,39})$/.exec(pathname);
+  const form = /^\/_luran\/forms\/([a-z][a-z0-9-]{0,39})(\/start)?$/.exec(pathname);
   if (form) {
     const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
       Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", ...extra } });
+    if (form[2]) {
+      // GET /_luran/forms/<key>/start: the signed "form shown" time (src/app/f/[host]/[key]/start/route.ts).
+      if (req.method !== "GET") return json(405, "method_not_allowed", "Use GET.", { allow: "GET" });
+      if (gate.kind !== "published") return json(404, "form_not_found", "This form is not available.");
+      return NextResponse.rewrite(new URL(`/f/${host}/${form[1]}/start`, req.url), { headers: { "cache-control": "no-store" } });
+    }
     if (req.method !== "POST") return json(405, "method_not_allowed", "Use POST.", { allow: "POST" });
     if (gate.kind !== "published") return json(404, "form_not_found", "This form is not available.");
     return NextResponse.rewrite(new URL(`/f/${host}/${form[1]}`, req.url), { headers: { "cache-control": "no-store" } });

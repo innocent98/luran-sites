@@ -181,7 +181,7 @@ Then:
 |---|---|
 | `fields` | exactly the names of the collection definition (`bound.collections[].fields`); unknown names are `422 unknown_field` |
 | `hp` | honeypot (rendered as a visually hidden, `tabindex=-1`, `autocomplete=off` input). Non-empty: the API answers the normal `202` and **drops the entry silently** (the bot learns nothing) |
-| `startedAt` | when the form was shown (set at render time by the renderer, signed or not, advisory). Submitted less than 2 s after: treated as spam like `hp` |
+| `startedAt` | a **signed** time minted by the renderer (`<epoch>.<22 chars>`, see "Signed startedAt" below). Submitted less than 2 s after it, or with a missing, forged, wrong-form or expired value (in the API's `enforce` mode): the normal `202`, nothing stored, like `hp`. An old ISO time is still read while the API is in `monitor` mode |
 | `page` | path the visitor was on (max 200 chars), for the inbox |
 | `turnstileToken` | optional; required only when the collection has Turnstile enabled |
 
@@ -205,10 +205,20 @@ Responses (all with `Cache-Control: no-store`):
 The renderer shows `message` on `202`, maps `details.fields` onto inputs on `422`, and shows the rate-limit text on `429`. Its own `/_luran/forms/{key}` replies with the same status and body.
 Notifications, inbox and retention are the backend's concern and are not visible here.
 
+### Signed startedAt (renderer to browser to API)
+
+`GET /_luran/forms/{key}/start` on the tenant's own host, same origin only (`403` otherwise), `GET` only (`405`), `404` for an unpublished host, `503` + `Retry-After: 60` when the renderer has no key or runs in disk mode. Answer `200`, `cache-control: no-store`:
+
+```json
+{ "startedAt": "1797687312.k35KQEmFcfMqyppPnKpqSE" }
+```
+
+The value is `<epoch seconds>.<22 chars base64url>`: an HMAC-SHA256 over `siteId \n formKey \n epoch`, cut to 128 bits, with the key `HMAC(RENDERER_KEY, "luran-form-started-at-v1")`. The API tries each key in `SITE_RENDERER_KEYS`, so rotation by overlap works. The browser sends it back unchanged. Known-answer vector (pinned in both repos): key `test-renderer-key-0123456789abcdef-vector`, site `0b6f6a1e-8a0e-4c5b-9a43-5d7f3a1c2e90`, form `enquiry`, epoch `1766142000` gives `1766142000.qtktMoqTr1D4lgbBTdy-Ly`. The API checks: not under 2 s old, not over 24 h old, not more than 30 s in the future, mac valid for this site and this form. Rollout: the API's `SITE_FORM_STARTED_AT_MODE` is `monitor` (log only) until the renderer is deployed, then `enforce`.
+
 ### Renderer side (implemented: `src/app/f/[host]/[key]/route.ts`, `src/api/forms.ts`)
 
 - **Spec.** A page shows a form with the section `{ "type": "form", "variant": "card" | "split", "heading", "body"?, "collection": "<form key>" }` (additive section type, contract v1 shape rules; the key matches `^[a-z][a-z0-9-]{0,39}$`). Fields, labels, button text and the success message come live from `bound.collections` (section 1.1), so editing a form needs no publish. If the key is not an active, valid form of the site, the section renders **nothing** (archived, deleted or malformed forms disappear; one malformed form never hides the others).
-- **Browser to renderer.** `POST /_luran/forms/{key}` on the tenant's own host, `Content-Type: application/json`, at most 16 KiB, same origin only (`Sec-Fetch-Site: same-origin` or a matching `Origin`; anything else is `403 forbidden`). The browser sends `{ fields, hp, startedAt, page }` and an `Idempotency-Key` header (a `crypto.randomUUID()` made when the form is shown and renewed after a successful send). `startedAt` is set in the browser at mount (ISR pages are built once, so the server cannot know when a visitor saw the form).
+- **Browser to renderer.** `POST /_luran/forms/{key}` on the tenant's own host, `Content-Type: application/json`, at most 16 KiB, same origin only (`Sec-Fetch-Site: same-origin` or a matching `Origin`; anything else is `403 forbidden`). The browser sends `{ fields, hp, startedAt, page }` and an `Idempotency-Key` header (a `crypto.randomUUID()` made when the form is shown and renewed after a successful send). `startedAt` is the signed value the browser fetched from `GET /_luran/forms/{key}/start` (below); the form waits at least 2.5 s after fetching it before sending.
 - **Renderer to API.** The renderer forwards only `fields`, `hp`, `startedAt`, `page`, `turnstileToken`, with `X-Renderer-Key`, `X-Luran-Host` (the tenant host), `Idempotency-Key` (only if it matches `^[A-Za-z0-9_-]{8,120}$`) and `X-Luran-Client-Ip`. The client IP comes **only** from the single header named by `RENDERER_CLIENT_IP_HEADER`, and only if its whole value is one valid IPv4 or IPv6 address (no list, no port):
   - `RENDERER_CLIENT_IP_HEADER` examples: `cf-connecting-ip` behind Cloudflare; `x-real-ip` behind our own nginx or Caddy (`proxy_set_header X-Real-IP $remote_addr;`). Use `x-forwarded-for` only if you have decided to, and then only if the edge makes it a single address; a chain is refused.
   - **Production, env unset: the route refuses to run** (`503 form_unavailable`, `Retry-After: 60`, a log line naming the missing setting). It never falls back to another header or to the socket address, which behind a proxy is the proxy's.
