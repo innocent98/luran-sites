@@ -116,6 +116,7 @@ test("route: the same idempotency key is one entry, a new key is a second", asyn
 });
 
 test("route: spam signals look accepted and store nothing", async () => {
+  await fetch(`http://127.0.0.1:${(api.server.address() as { port: number }).port}/__mock/reset-limits`, { method: "POST", body: "{}" }); // like the API, spam counts against the visitor's minute
   const n = (await entries()).length;
   assert.equal((await post({ ...GOOD, hp: "http://spam.example" })).status, 202);
   assert.equal((await post({ ...GOOD, startedAt: new Date().toISOString() })).status, 202, "too fast");

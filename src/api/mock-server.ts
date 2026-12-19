@@ -10,11 +10,13 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
+import { signStartedAt } from "./started-at";
 import { isIP } from "node:net";
 import path from "node:path";
 
 type State = "published" | "unpublished" | "suspended_abuse" | "suspended_paused" | "down";
-export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; domain?: string };
+/** `startedAt`: how the mock treats the signed "form shown" time, like the API's SITE_FORM_STARTED_AT_MODE (default monitor). */
+export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; domain?: string; startedAt?: "monitor" | "enforce" };
 
 const SCENARIOS: Record<string, State> = {
   "unpublished-demo": "unpublished",
@@ -36,6 +38,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const sitesDir = opts.sitesDir ?? path.join(process.cwd(), "sites");
   const boundDir = opts.boundDir ?? path.join(process.cwd(), "fixtures", "bound");
   const domain = (opts.domain ?? process.env.SITES_DOMAIN ?? "localhost").toLowerCase();
+  const startedMode = opts.startedAt ?? (process.env.MOCK_STARTED_AT === "enforce" ? "enforce" : "monitor");
+  const signHmacOk = (raw: string, siteId: string, formKey: string, epoch: number) => signStartedAt(key, siteId, formKey, epoch) === raw;
   const states = new Map<string, State>();
   const versions = new Map<string, number>();
   const stats: Record<string, number> = { byHost: 0, hosts: 0, versions: 0, entries: 0 };
@@ -217,15 +221,28 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (Object.keys(problems).length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: problems });
         const accepted = { status: "received", message: col.successMessage };
         // Spam signals look accepted and store nothing.
-        const started = typeof body.startedAt === "string" ? Date.parse(body.startedAt) : NaN;
-        if (body.hp || (Number.isFinite(started) && Date.now() - started < 2000)) return send(res, 202, accepted);
-        // 5 a minute per visitor per site, counted on stored entries and rejections alike.
+        // Like the API (docs/public-api.md section 4): a validly signed time is trusted (under 2 s ago is a bot); in
+        // `enforce` mode only a valid, fresh (under 24 h), old-enough signed time is a person; in `monitor` mode anything
+        // else keeps the old advisory rule on a readable ISO time. Every drop answers exactly like a stored entry.
+        const sa = typeof body.startedAt === "string" ? body.startedAt : "";
+        const signedShape = /^(\d{9,11})\.[A-Za-z0-9_-]{22}$/.exec(sa);
+        let verdict: "ok" | "too_fast" | "bad" | "unsigned" = "unsigned";
+        if (signedShape) {
+          const epoch = Number(signedShape[1]);
+          const age = Math.floor(Date.now() / 1000) - epoch;
+          if (signHmacOk(sa, m[1], m[2], epoch)) verdict = age < -30 || age > 7_200 ? "bad" : age < 2 ? "too_fast" : "ok";
+          else verdict = "bad";
+        }
+        const started = verdict === "unsigned" ? Date.parse(sa) : NaN;
+        const dropped = verdict === "too_fast" || (startedMode === "enforce" ? verdict !== "ok" : verdict === "unsigned" && Number.isFinite(started) && Date.now() - started < 2000);
+        // 5 a minute per visitor per site. Like the API, a dropped (spam-looking) entry counts against the visitor too.
         const bucket = `${slug}|${ip}`;
         const now = Date.now();
         const hits = (limits.get(bucket) ?? []).filter((t) => now - t < 60_000);
         if (hits.length >= 5) return error(res, 429, "rate_limited", "Too many submissions. Try again in a few minutes.", { "retry-after": "60" }, { retryAfterSeconds: 60 });
         hits.push(now);
         limits.set(bucket, hits);
+        if (body.hp || dropped) return send(res, 202, accepted);
         const idem = String(req.headers["idempotency-key"] ?? "");
         const dedupe = idem ? `${slug}|${m[2]}|${idem}` : "";
         if (!dedupe || !seen.has(dedupe)) {
