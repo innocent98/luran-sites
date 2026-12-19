@@ -194,7 +194,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
         browser = undefined;
       }
       for (const v of report.viewports) for (const p of v.pages) if (p.screenshot) p.screenshot = `/qa/${id}/${path.basename(p.screenshot)}`;
-      writeFileSync(path.join(cfg.outDir, id, "report.json"), JSON.stringify(report));
+      writeFileSync(path.join(cfg.outDir, id, "report.json"), redactSecrets(JSON.stringify(report))); // the copy on disk is scrubbed like the answer
       return send(res, 200, report);
     } catch (e) {
       const msg = (e as Error).message;

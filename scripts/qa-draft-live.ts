@@ -56,8 +56,10 @@ async function main() {
   const b = await run(SECRET, `http://unpublished-demo.localhost:${PORT}/?preview=1&pt=${fresh}`);
   check("an UNPUBLISHED site (first publish): the draft is checked, not the status page", b.status === 200 && (b.json.viewports?.[0]?.pages ?? []).length >= 1, `status ${b.status}; errors ${b.json.summary?.errors}`);
 
+  // The worker now fetches the render origin in Node: no Sec-Fetch-Dest, which the renderer's iframe rule treats as a non-browser client.
+  // So the secret is a safety net, not a requirement (docs/qa/service.md, "One consequence worth knowing").
   const c = await run(undefined, `http://glow-salon.localhost:${PORT}/?preview=1&pt=${mint("glow-salon")}`);
-  check("worker WITHOUT the secret: 502 preview_unavailable (the old behaviour would have checked the wrong page)", c.status === 502 && c.json.error === "preview_unavailable", c.json.reason ?? "");
+  check("worker WITHOUT the secret: the draft is still shown (Node requests carry no Sec-Fetch-Dest)", c.status === 200 && (c.json.viewports?.[0]?.pages ?? []).length >= 1, `status ${c.status}`);
   const t = mint("glow-salon");
   const d = await run(SECRET, `http://glow-salon.localhost:${PORT}/?preview=1&pt=${t.slice(0, -4)}AAAA`);
   check("a tampered token: 502 preview_unavailable, nothing about the token in the answer", d.status === 502 && !d.text.includes(t.slice(0, 40)), d.json.reason ?? "");
@@ -65,6 +67,14 @@ async function main() {
   check("another site's token: 502 preview_unavailable", e.status === 502, e.json.reason ?? "");
   const f = await run(SECRET, `http://glow-salon.localhost:${PORT}/`);
   check("no preview at all (a published-site check): still works, 200", f.status === 200);
+  // A published site whose primary host is another name (the mock's `moved-demo`): the renderer answers a normal visit with a 308 to
+  // <scheme>://www.moved-demo.example/ (http here: the local renderer is http). The worker must not follow it (Chromium never connects there), and says where it points.
+  const g = await run(SECRET, `http://moved-demo.localhost:${PORT}/`);
+  const gMsg = JSON.stringify(g.json);
+  check("a plain check of a site with a primary host: the redirect is NOT followed, the finding names the origin", g.status === 200 && /redirects to https?:\/\/www\.moved-demo\.example/.test(gMsg), `status ${g.status}; ${(gMsg.match(/redirects to [^;]*/) ?? [""])[0]}`);
+  // The same site's DRAFT: the renderer serves a preview request in place, never redirects it.
+  const h = await run(SECRET, `http://moved-demo.localhost:${PORT}/?preview=1&pt=${mint("moved-demo")}`);
+  check("the draft of a site with a primary host is served in place and checked (no redirect)", h.status === 200 && (h.json.viewports?.[0]?.pages ?? []).length >= 1 && !/redirects to/.test(JSON.stringify(h.json)), `status ${h.status}`);
   process.exit(failed ? 1 : 0);
 }
 main();

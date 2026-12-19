@@ -13,7 +13,7 @@ import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
 import { probeAll } from "./link-probe";
 import { NetPolicy } from "./net-policy";
-import { cookieForContext, exchangePreview, PreviewError, QA_HEADER, qaHeaders, redactSecrets, withoutQaHeader, withPreviewFlag, type PreviewAuth } from "./preview-session";
+import { cookieForContext, exchangePreview, PreviewError, QA_HEADER, qaHeaders, redactSecrets, renderFetchFollowing, withPreviewFlag, type PreviewAuth } from "./preview-session";
 import { safeFetch, type SafeFetchOptions } from "./safe-fetch";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
@@ -138,6 +138,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   if (opts.outDir) mkdirSync(opts.outDir, { recursive: true });
 
   try {
+    const offOrigin = new Set<string>(); // origins a redirect from the render origin pointed at (never followed)
     const trustedHeaders = qaHeaders(preview);
     for (const vp of viewports) {
       const ctx = await browser.newContext({
@@ -149,7 +150,8 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         ignoreHTTPSErrors: true,
       });
       if (previewCookie) await ctx.addCookies([cookieForContext(previewCookie, base)]);
-      // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Redirect hops are routed too.
+      // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Only the FIRST URL of a request chain is
+      // routed; the render origin is therefore fetched in Node (below) so that no redirect is ever followed by Chromium.
       // Cross-origin GET/HEAD requests are fetched by the worker itself (safeFetch: every hop vetted, connection pinned to a
       // public address) and handed to the page, so Chromium never opens a socket to a tenant-influenced host; a DNS answer
       // that changes between the check and the connection cannot reach the browser. Other methods are policy-checked only.
@@ -158,16 +160,33 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         const url = req.url();
         if (!(await policy.allows(url))) return route.abort("blockedbyclient");
         const u = new URL(url);
-        // The render origin is the only host that ever receives the QA secret, and only on the page loads that need it: a
-        // navigation carrying `?preview=1` (the renderer's iframe rule applies to nothing else). Chromium connects to it directly.
+        // The render origin is fetched by the worker in Node, one hop at a time. Chromium therefore never opens a connection to it,
+        // and never follows a redirect off it: Chromium follows a redirect it is handed by itself, WITHOUT asking this handler again
+        // (so `route.fallback` headers and this policy would not apply to the later hops). Redirects that stay on the render origin are
+        // followed here; one that leaves it (a published site with a custom domain answers a 308 to it) ends the request.
+        // The QA secret goes only on page loads that need it: navigations carrying `?preview=1`.
         if (u.origin === base.origin) {
-          const needsSecret = !!preview?.secret && req.isNavigationRequest() && u.searchParams.get("preview") === "1";
-          return route.fallback(needsSecret ? { headers: { ...req.headers(), ...trustedHeaders } } : undefined);
+          const nav = req.isNavigationRequest();
+          const out = await renderFetchFollowing(base, u, {
+            method: req.method(),
+            body: req.postDataBuffer(),
+            headersFor: async (hop) => {
+              const headers: Record<string, string> = { ...req.headers() };
+              for (const k of Object.keys(headers)) if (k.toLowerCase() === QA_HEADER) delete headers[k]; // whatever the page set, only the worker decides
+              if (preview?.secret && nav && hop.searchParams.get("preview") === "1") Object.assign(headers, trustedHeaders);
+              const jar = await ctx.cookies(base.origin);
+              if (jar.length) headers.cookie = jar.map((c) => `${c.name}=${c.value}`).join("; ");
+              return headers;
+            },
+          });
+          if (out.kind === "off-origin") {
+            offOrigin.add(out.location.origin);
+            return route.abort("blockedbyclient");
+          }
+          if (out.kind === "failed") return route.abort("failed");
+          return route.fulfill({ status: out.res.status, headers: out.res.headers as Record<string, string>, body: out.res.body });
         }
-        // Anything that is not the render origin never carries the secret, even if Chromium carried it over a redirect from the
-        // render origin (a redirect to another host); the Node-side fetch below drops it too.
-        const carried = Object.keys(req.headers()).some((h) => h.toLowerCase() === QA_HEADER);
-        if (!/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback(carried ? { headers: withoutQaHeader(req.headers()) } : undefined);
+        if (!/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback();
         const res = await safeFetch(url, { policy, method: req.method() as "GET" | "HEAD", headers: req.headers(), timeoutMs: 20000 });
         if (!res.ok) return route.abort("blockedbyclient");
         return route.fulfill({ status: res.status, headers: res.headers, body: res.body });
@@ -195,7 +214,8 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             const res = await page.goto(pageUrl(pagePath), { waitUntil: "load", timeout: 30000 });
             navStatus = res?.status() ?? 0;
           } catch (e) {
-            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${redactSecrets((e as Error).message).slice(0, 120)}`, viewports: [vp.width], page: slug });
+            const moved = offOrigin.size ? ` The site redirects to ${[...offOrigin].join(", ")}; check that address instead (the worker does not follow a redirect off the address it was given).` : "";
+            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${redactSecrets((e as Error).message).slice(0, 120)}${moved}`, viewports: [vp.width], page: slug });
             await page.close();
             continue;
           }

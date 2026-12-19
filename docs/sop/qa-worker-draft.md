@@ -5,15 +5,19 @@
 ## Why
 The Opus review of the publish gate found that it checked the wrong page. The backend sends `renderUrl = https://<slug>.<sites>/?preview=1&pt=<jwt>`, but the worker opened `new URL('/', base)`, which drops the query, so `pt` and `preview` never reached the renderer. On a first publish it loaded the status page for an unpublished site; on a republish it checked the OLD published version. With the renderer's iframe-only rule (#14, `Sec-Fetch-Dest`) a headless top-level load could not have redeemed the token either. Crawled links lost the preview flag as well (`new URL(l.href).pathname`).
 
+## Re-review fixes (2026-12-19)
+The claim "the secret goes only to the render origin" was false on a redirect, and the fix is in three places: (a) luran-sites #14, the renderer never redirects a `?preview=1` or `X-Luran-Qa` request to the primary host; (b) here, the worker fetches the render origin itself and ends any redirect that leaves it; (c) the edge blanks `X-Luran-Qa` except for the worker's address. Also: `report.json` on disk is scrubbed like the answer, and the docs no longer say Chromium "never sees" the token (it holds the renderer's HttpOnly cookie). **Simplification available:** because Node requests carry no `Sec-Fetch-Dest`, the secret is now a safety net, not a requirement; removing it (and `QA_RENDER_SECRET` on both sides, and the #14 exception) would be a smaller system. Left in place pending a decision.
+
 ## How
 | Decision | Why |
 |---|---|
-| The worker exchanges the token itself, in Node, once per job; Chromium never sees it | The token cannot reach a page, a request log, a finding or a screenshot name; `PREVIEW_SINGLE_USE=1` is respected |
-| A shared-secret header `X-Luran-Qa` on requests to the render origin only | The renderer cannot be told "this is an iframe" by the browser; the secret lifts only that rule and a valid token is still required |
+| The worker exchanges the token itself, in Node, once per job | The token is on exactly one request (the exchange): never in a URL Chromium loads, a page, a finding or a screenshot name. Chromium's jar holds the renderer's HttpOnly cookie, nothing else derived from it. `PREVIEW_SINGLE_USE=1` is respected |
+| Chromium never connects to the render origin: the worker fetches it in Node, following redirects that stay on it and ENDING one that leaves it | Re-review finding: Playwright routes only the first URL of a chain and Chromium follows a redirect it is handed by itself, so the earlier "header goes only to the render origin" claim was false the moment the renderer answered a 308 to a custom domain (SSRF past the egress policy, header sent to a tenant-controlled name). Tested with a stand-in renderer and a recording second server; the test fails on the old runner |
+| A shared-secret header `X-Luran-Qa` on page loads of the render origin that carry `?preview=1` | The renderer cannot be told "this is an iframe" by the browser; the secret lifts only that rule and a valid token is still required |
 | Every page is requested with `?preview=1`; internal links are probed as the draft | Otherwise the crawl leaves the draft after the first page, and a draft-only page looks broken |
 | The page must carry `data-preview="1"`; otherwise 502 `preview_unavailable` | A verdict about the wrong page is worse than none. The backend treats 502 like 504: "QA unavailable", never "passed" |
 | https only (development `*.localhost` excepted) | The token and the secret must not cross a network in clear |
-| `pt=` and token-shaped strings are scrubbed from every answer; `target` is the origin only | A preview token is a bearer credential |
+| `pt=` and token-shaped strings are scrubbed from every answer **and from `report.json` on disk**; `target` is the origin only | A preview token is a bearer credential |
 | `QA_TOKEN` accepts two comma-separated secrets | Rotation by overlap |
 | Rejected: an iframe harness page, spoofing `Sec-Fetch-Dest`, letting the 303 set the cookie in Chromium | See the table in `docs/qa/service.md` |
 

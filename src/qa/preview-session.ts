@@ -46,14 +46,106 @@ const isLocalHost = (h: string) => h === "localhost" || h.endsWith(".localhost")
 /** The headers every request to the render origin carries for the worker (empty without a secret). */
 export const qaHeaders = (auth?: PreviewAuth): Record<string, string> => (auth?.secret ? { [QA_HEADER]: auth.secret } : {});
 
-/** A copy of the headers without the QA secret. */
-export const withoutQaHeader = (headers: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(headers).filter(([k]) => k.toLowerCase() !== QA_HEADER));
-
 /** The same page URL with the preview flag, the way the editor's own links carry it. Never adds a token. */
 export function withPreviewFlag(url: string | URL): string {
   const u = new URL(url);
   u.searchParams.set("preview", "1");
   return u.href;
+}
+
+export type RenderResponse = { status: number; headers: Record<string, string | string[]>; body: Buffer };
+
+/** Request headers that describe the browser's connection, not the request; never forwarded by `renderFetch`. */
+const NOT_FORWARDED = new Set(["host", "connection", "content-length", "accept-encoding", "transfer-encoding", "keep-alive", "proxy-authorization", "authorization"]);
+
+/**
+ * One request to the render origin, made by the worker in Node, **never following a redirect**: a 3xx is returned as it is,
+ * so the browser sees it and every next hop comes back through the worker's route handler and egress policy. This is what
+ * keeps Chromium from ever following a redirect off the render origin by itself (a published site with a custom domain
+ * answers a 308 to it) carrying a header or reaching an address the policy has not vetted.
+ * Resolves `null` when nothing usable came back (the caller aborts the request).
+ */
+export function renderFetch(base: URL, url: URL, o: { method: string; headers: Record<string, string>; body?: Buffer | null; timeoutMs?: number; maxBytes?: number }): Promise<RenderResponse | null> {
+  if (url.origin !== base.origin) return Promise.resolve(null); // never a request to anything but the render origin
+  const local = isLocalHost(base.hostname);
+  if (base.protocol !== "https:" && !local) return Promise.resolve(null);
+  const lib = base.protocol === "https:" ? https : http;
+  const headers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(o.headers)) if (!NOT_FORWARDED.has(k.toLowerCase())) headers[k] = v;
+  headers["accept-encoding"] = "identity";
+  const maxBytes = o.maxBytes ?? 15_000_000;
+  return new Promise((resolve) => {
+    const req = lib.request(
+      {
+        hostname: local ? (process.env.QA_LOOPBACK_HOST ?? "127.0.0.1") : base.hostname.replace(/^\[|\]$/g, ""),
+        port: base.port || undefined,
+        path: url.pathname + url.search,
+        method: o.method,
+        headers: { ...headers, host: base.host },
+        timeout: o.timeoutMs ?? 20_000,
+        ...(local ? {} : { lookup: publicOnlyLookup as never }),
+        setHost: false,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let n = 0;
+        res.on("data", (c: Buffer) => {
+          n += c.length;
+          if (n > maxBytes) {
+            res.destroy();
+            resolve(null);
+          } else chunks.push(c);
+        });
+        res.on("end", () => {
+          const out: Record<string, string | string[]> = {};
+          for (const [k, v] of Object.entries(res.headers)) if (v !== undefined && !["transfer-encoding", "connection", "keep-alive", "content-length", "content-encoding"].includes(k)) out[k] = v;
+          resolve({ status: res.statusCode ?? 0, headers: out, body: Buffer.concat(chunks) });
+        });
+        res.on("error", () => resolve(null));
+      },
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on("error", () => resolve(null));
+    if (o.body && o.body.length) req.write(o.body);
+    req.end();
+  });
+}
+
+export type RenderOutcome = { kind: "response"; res: RenderResponse } | { kind: "off-origin"; location: URL } | { kind: "failed" };
+
+/**
+ * `renderFetch`, following the redirects that stay on the render origin (at most 5), one hop at a time, in Node. A redirect that
+ * leaves the render origin is NOT followed and NOT handed to the browser: Chromium follows a redirect it is given by itself,
+ * without asking the route handler again, so the answer would reach an address nobody vetted. The caller gets `off-origin` and
+ * decides (the worker reports it as a failed load, naming the origin it was sent to).
+ * `headersFor(url)` supplies the headers for each hop (the QA secret only where it is needed, the cookie jar as it is then).
+ */
+export async function renderFetchFollowing(base: URL, url: URL, o: { method: string; headersFor: (hop: URL) => Promise<Record<string, string>>; body?: Buffer | null; maxHops?: number }): Promise<RenderOutcome> {
+  let method = o.method;
+  let body = o.body ?? null;
+  let cur = url;
+  for (let hop = 0; hop <= (o.maxHops ?? 5); hop++) {
+    const res = await renderFetch(base, cur, { method, headers: await o.headersFor(cur), body });
+    if (!res) return { kind: "failed" };
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.location : undefined;
+    if (typeof loc !== "string" || !loc) return { kind: "response", res };
+    let next: URL;
+    try {
+      next = new URL(loc, cur);
+    } catch {
+      return { kind: "failed" };
+    }
+    if (next.origin !== base.origin) return { kind: "off-origin", location: next };
+    if (res.status === 303 || ((res.status === 301 || res.status === 302) && method !== "GET" && method !== "HEAD")) {
+      method = "GET";
+      body = null;
+    }
+    cur = next;
+  }
+  return { kind: "failed" };
 }
 
 /**
