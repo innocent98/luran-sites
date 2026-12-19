@@ -229,3 +229,57 @@ test("every response to ?preview=1 is private, no-store: the draft, every refusa
   const lookalike = await call("/about?preview=2");
   assert.notEqual(lookalike.headers.get("cache-control"), "private, no-store", "only preview=1 asks for a draft");
 });
+
+// --- the QA worker's narrow exception to Sec-Fetch-Dest ------------------------------------------------------------
+
+const QA_SECRET = "qa-secret-for-tests-0123456789abcdef";
+const DOC = { "sec-fetch-dest": "document" };
+
+test("the QA worker may redeem a token and load the draft as a top-level document, only with the secret AND a valid token", async () => {
+  process.env.QA_RENDER_SECRET = `${"old-secret-for-tests-0123456789abcdef"},${QA_SECRET}`; // a rotation overlap
+  try {
+    const t = mint({ ver: "ver_9" });
+    const qa = { ...DOC, "x-luran-qa": QA_SECRET };
+    const ex = await call(`/?preview=1&pt=${t}`, undefined, undefined, qa);
+    const cookie = cookieOf(ex);
+    assert.ok(cookie, "the exchange works for a document load that carries the secret");
+    const served = await call("/about?preview=1", undefined, `luran_pv=${cookie}`, qa);
+    assert.ok(isPreviewRewrite(served), "the draft is served to the worker");
+    assert.equal(served.headers.get("x-middleware-request-x-luran-preview-ver"), "ver_9", "the version comes from the token");
+    assert.equal(served.headers.get("x-middleware-request-x-luran-qa"), null, "the secret is not passed on to the page");
+    assert.equal(served.headers.get("cache-control"), "private, no-store");
+
+    // the secret alone shows nothing: no cookie, no token, a forged token, another site's token, an expired one
+    for (const [label, r] of [
+      ["no token or cookie", await call("/about?preview=1", undefined, undefined, qa)],
+      ["forged cookie", await call("/about?preview=1", undefined, `luran_pv=${tamper(t)}`, qa)],
+      ["another site's token", await call("/about?preview=1", undefined, `luran_pv=${mint({ sub: "someone-else" })}`, qa)],
+      ["expired token", await call("/about?preview=1", undefined, `luran_pv=${mint({ exp: now() - 10 })}`, qa)],
+    ] as const) assert.ok(!isPreviewRewrite(r), `${label}: not a draft`);
+    assert.equal(cookieOf(await call(`/?preview=1&pt=${tamper(t)}`, undefined, undefined, qa)), undefined, "a forged token earns no cookie");
+
+    // without the secret, or with the wrong one, a document load is refused exactly as before
+    for (const [label, headers] of [["no secret", DOC], ["wrong secret", { ...DOC, "x-luran-qa": "x".repeat(40) }], ["empty secret", { ...DOC, "x-luran-qa": "" }]] as const) {
+      assert.equal(cookieOf(await call(`/?preview=1&pt=${mint()}`, undefined, undefined, headers)), undefined, `${label}: no cookie`);
+      assert.ok(!isPreviewRewrite(await call("/about?preview=1", undefined, `luran_pv=${cookie}`, headers)), `${label}: no draft`);
+    }
+    // the old secret of a rotation still works, and the header does nothing on a published page
+    assert.ok(cookieOf(await call(`/?preview=1&pt=${mint()}`, undefined, undefined, { ...DOC, "x-luran-qa": "old-secret-for-tests-0123456789abcdef" })));
+    const pub = await call("/about", undefined, undefined, qa);
+    assert.ok(!isPreviewRewrite(pub));
+    assert.equal(pub.headers.get("x-middleware-request-x-luran-qa"), null);
+  } finally {
+    delete process.env.QA_RENDER_SECRET;
+  }
+});
+
+test("the QA exception is off when no secret is configured or the configured one is too short to be a secret", async () => {
+  const t = mint();
+  const qa = { ...DOC, "x-luran-qa": "short" };
+  for (const configured of [undefined, "", "short", "   ,  "]) {
+    if (configured === undefined) delete process.env.QA_RENDER_SECRET;
+    else process.env.QA_RENDER_SECRET = configured;
+    assert.equal(cookieOf(await call(`/?preview=1&pt=${t}`, undefined, undefined, qa)), undefined, `configured=${JSON.stringify(configured)}`);
+  }
+  delete process.env.QA_RENDER_SECRET;
+});
