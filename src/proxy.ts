@@ -15,7 +15,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { peekHost } from "@/api/client";
 import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
-import { claimPreviewJti, previewContextOk, QA_HEADER, singleUseEnabled } from "@/api/preview-guard";
+import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
 import { previewHeaders, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
@@ -86,7 +86,7 @@ async function route(req: NextRequest): Promise<Response> {
   if (searchParams.has("pt")) {
     const pt = searchParams.get("pt") ?? "";
     const res = NextResponse.redirect(withoutToken(req), 303);
-    if (searchParams.get("preview") === "1" && pt && previewContextOk(req.headers) && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
+    if (searchParams.get("preview") === "1" && pt && framedOrUnknown(req.headers) && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
       const v = verifyPreviewToken(pt, { siteId: gate.siteId });
       // PREVIEW_SINGLE_USE=1: a token is exchanged once; reloads use the cookie, which never claims anything.
       if (v.ok && (!singleUseEnabled() || claimPreviewJti(v.claims.jti, v.claims.exp))) {
@@ -101,7 +101,7 @@ async function route(req: NextRequest): Promise<Response> {
 
   // ?preview=1 is honoured only with a signed cookie (or the local disk harness), and only inside an iframe where the
   // browser says so (Sec-Fetch-Dest). Anything else is ignored: the normal published page renders.
-  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended" && (previewContextOk(req.headers) || unsignedPreviewAllowed())) {
+  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended" && (framedOrUnknown(req.headers) || unsignedPreviewAllowed())) {
     const rest = `${pathname === "/" ? "" : pathname}`;
     if (unsignedPreviewAllowed() && gate.kind === "published") {
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { headers: previewHeaders() });
@@ -111,7 +111,6 @@ async function route(req: NextRequest): Promise<Response> {
     if (v?.ok) {
       const requestHeaders = new Headers(req.headers);
       requestHeaders.set(PV_HEADER, v.claims.ver); // set after any client-supplied value: overwritten, never trusted
-      requestHeaders.delete(QA_HEADER); // the QA secret goes no further than this function
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { request: { headers: requestHeaders }, headers: previewHeaders() });
     }
   }
@@ -142,10 +141,10 @@ async function route(req: NextRequest): Promise<Response> {
     case "invalid_spec":
       return statusResponse("needs_attention");
     case "published": {
-      // A preview request (`?preview=1`) or the QA worker (`X-Luran-Qa`) is never sent to the primary host: the answer is served in
-      // place. A 308 to a customer-controlled name would make a headless browser (the QA worker) follow it by itself, carrying its
-      // secret, and the draft is only ever meant to be seen on the host the token was minted for.
-      const staysHere = searchParams.get("preview") === "1" || req.headers.has(QA_HEADER);
+      // A preview request (`?preview=1`) is never sent to the primary host: the answer is served in place. The draft is only ever
+      // meant to be seen on the host the token was minted for, and a client that follows a 308 (a headless browser) would be sent to a
+      // name the customer controls.
+      const staysHere = searchParams.get("preview") === "1";
       if (!staysHere && gate.primaryHost && gate.primaryHost !== host && normalizeHost(gate.primaryHost) === gate.primaryHost) {
         // The primary host is a public name (no port); path and query are kept.
         return NextResponse.redirect(`${req.nextUrl.protocol}//${gate.primaryHost}${pathname}${search}`, 308);
@@ -153,7 +152,6 @@ async function route(req: NextRequest): Promise<Response> {
       // Strip the preview flag's effect: a non-preview request never sees the version header.
       const requestHeaders = new Headers(req.headers);
       requestHeaders.delete(PV_HEADER);
-      requestHeaders.delete(QA_HEADER);
       const target = new URL(`/t/${host}${pathname === "/" ? "" : pathname}${search}`, req.url);
       return NextResponse.rewrite(target, { request: { headers: requestHeaders }, headers: tenantHeaders() });
     }

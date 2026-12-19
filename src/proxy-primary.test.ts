@@ -4,8 +4,8 @@ import { NextRequest } from "next/server";
 import { createMockApi } from "./api/mock-server";
 
 // A published site whose primary host is another name (the mock's `moved-demo`): a normal visit is 308'd to it. A preview request,
-// or the QA worker, must never be: a headless browser would follow the redirect by itself, carrying its secret, to a name the
-// customer controls. They are served in place instead.
+// must never be: a client that follows a 308 (the QA worker's browser) would be sent to a name the customer controls. It is served in
+// place instead.
 let proxy: (req: NextRequest) => Promise<Response>;
 let stop: () => void;
 before(async () => {
@@ -26,12 +26,11 @@ test("a normal visit to an alias of a site with a primary host is redirected the
   assert.equal(r.headers.get("location"), "https://www.moved-demo.example/about?x=1");
 });
 
-test("a preview request or the QA worker is never redirected to the primary host", async () => {
+test("a preview request is never redirected to the primary host", async () => {
   const cases: [string, Response][] = [
     ["preview=1", await call("/about?preview=1")],
     ["preview=1 in an iframe", await call("/about?preview=1", { "sec-fetch-dest": "iframe" })],
-    ["X-Luran-Qa alone", await call("/about", { "x-luran-qa": "anything-at-all" })],
-    ["QA worker loading a draft", await call("/about?preview=1", { "sec-fetch-dest": "document", "x-luran-qa": "anything-at-all" })],
+    ["a browser document load", await call("/about?preview=1", { "sec-fetch-dest": "document" })],
   ];
   for (const [label, r] of cases) {
     assert.notEqual(r.status, 308, `${label}: no redirect`);
