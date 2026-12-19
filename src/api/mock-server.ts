@@ -230,7 +230,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (signedShape) {
           const epoch = Number(signedShape[1]);
           const age = Math.floor(Date.now() / 1000) - epoch;
-          if (signHmacOk(sa, m[1], m[2], epoch)) verdict = age < -30 || age > 86_400 ? "bad" : age < 2 ? "too_fast" : "ok";
+          if (signHmacOk(sa, m[1], m[2], epoch)) verdict = age < -30 || age > 7_200 ? "bad" : age < 2 ? "too_fast" : "ok";
           else verdict = "bad";
         }
         const started = verdict === "unsigned" ? Date.parse(sa) : NaN;

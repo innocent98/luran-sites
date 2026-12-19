@@ -10,7 +10,8 @@
  *
  * The key is the one the renderer already uses to call the API (`X-Renderer-Key`), which the API also holds, so no new
  * secret exists. The value is bound to one form of one site; it is not bound to a visitor and may be reused until the
- * API's age limit (24 h), because it proves "this form was shown at least this long ago", nothing more.
+ * API's age limit (2 h), because it proves "this form was shown at least this long ago", nothing more. It is a speed bump for
+ * bots, not a one-use token: one value fetched from `/start` can be reused by any client until it expires.
  * The Python side is `app/site_builder/collections.py` (`sign_started_at`); both are pinned to the same test vector.
  */
 import { createHmac } from "node:crypto";

@@ -15,9 +15,9 @@ test("a fresh time: a very fast submit waits for what is left, a slower one send
   assert.deepEqual(startedPlan(held(1000), 60_000), { mint: false, waitMs: 0 });
 });
 
-test("an old time is replaced before the API's 24 hour limit, and the new one is waited out too", () => {
+test("an old time is replaced before the API's 2 hour limit, and the new one is waited out too", () => {
   assert.equal(startedPlan(held(0), REFRESH_AFTER_MS - 1).mint, false);
   assert.deepEqual(startedPlan(held(0), REFRESH_AFTER_MS), { mint: true, waitMs: MIN_FILL_MS });
-  assert.ok(REFRESH_AFTER_MS < 24 * 60 * 60 * 1000, "must refresh before the API refuses");
-  assert.ok(MIN_FILL_MS > 2000, "must be more than the API's 2 s, with room for jitter");
+  assert.ok(REFRESH_AFTER_MS <= 60 * 60 * 1000, "must refresh well before the API's 2 hour limit");
+  assert.ok(MIN_FILL_MS >= 3000, "the API's 2 s is counted in whole seconds on both ends: keep a full second of margin");
 });
