@@ -35,7 +35,7 @@ export type SafeFetchResult =
 
 const REDIRECT = new Set([301, 302, 303, 307, 308]);
 /** Headers a tenant page's request may carry that must not be replayed from the worker to another origin. */
-const DROP = new Set(["host", "cookie", "authorization", "proxy-authorization", "content-length", "connection", "x-luran-qa"]);
+const DROP = new Set(["host", "cookie", "authorization", "proxy-authorization", "content-length", "connection"]);
 
 /** Response headers that describe the Node-side connection, not the body handed to the page. */
 const HOP_BY_HOP = new Set(["transfer-encoding", "connection", "keep-alive", "content-length", "content-encoding"]);

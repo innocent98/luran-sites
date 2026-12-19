@@ -13,7 +13,7 @@ import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
 import { probeAll } from "./link-probe";
 import { NetPolicy } from "./net-policy";
-import { cookieForContext, exchangePreview, PreviewError, QA_HEADER, qaHeaders, redactSecrets, renderFetchFollowing, withPreviewFlag, type PreviewAuth } from "./preview-session";
+import { cookieForContext, exchangePreview, PreviewError, redactSecrets, renderFetchFollowing, withPreviewFlag, type PreviewAuth } from "./preview-session";
 import { safeFetch, type SafeFetchOptions } from "./safe-fetch";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
@@ -139,7 +139,6 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
 
   try {
     const offOrigin = new Set<string>(); // origins a redirect from the render origin pointed at (never followed)
-    const trustedHeaders = qaHeaders(preview);
     for (const vp of viewports) {
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
@@ -164,16 +163,16 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         // and never follows a redirect off it: Chromium follows a redirect it is handed by itself, WITHOUT asking this handler again
         // (so `route.fallback` headers and this policy would not apply to the later hops). Redirects that stay on the render origin are
         // followed here; one that leaves it (a published site with a custom domain answers a 308 to it) ends the request.
-        // The QA secret goes only on page loads that need it: navigations carrying `?preview=1`.
         if (u.origin === base.origin) {
-          const nav = req.isNavigationRequest();
           const out = await renderFetchFollowing(base, u, {
             method: req.method(),
             body: req.postDataBuffer(),
-            headersFor: async (hop) => {
+            headersFor: async () => {
               const headers: Record<string, string> = { ...req.headers() };
-              for (const k of Object.keys(headers)) if (k.toLowerCase() === QA_HEADER) delete headers[k]; // whatever the page set, only the worker decides
-              if (preview?.secret && nav && hop.searchParams.get("preview") === "1") Object.assign(headers, trustedHeaders);
+              // Chromium would label a sub-request of the page itself `Sec-Fetch-Site: same-origin`, and the renderer's own endpoints (the form's
+              // /start and submit) trust that label. The worker makes the request now, so it says what is true. It does NOT add `Sec-Fetch-Dest`:
+              // a navigation says nothing, which is how the renderer's iframe rule lets the worker's draft loads through.
+              if (!req.isNavigationRequest()) headers["sec-fetch-site"] = "same-origin";
               const jar = await ctx.cookies(base.origin);
               if (jar.length) headers.cookie = jar.map((c) => `${c.name}=${c.value}`).join("; ");
               return headers;
@@ -307,9 +306,9 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const toProbe = [...new Set(raw.links.filter((l) => /^https?:/i.test(l.href) && (l.internal || opts.checkExternalLinks)).map((l) => l.href.split("#")[0]))].filter((u) => !statusCache.has(u));
           const internal = toProbe.filter((u) => new URL(u).origin === base.origin);
           const external = toProbe.filter((u) => new URL(u).origin !== base.origin);
-          // On a draft, an internal link is probed as the draft (with the cookie and secret, `?preview=1`): the published
+          // On a draft, an internal link is probed as the draft (with the cookie, `?preview=1`): the published
           // site, or the status page of an unpublished one, would call every link of a new page broken.
-          const trusted = preview && previewCookie ? { trustedHeaders: { ...trustedHeaders, cookie: `${previewCookie.name}=${previewCookie.value}` }, rewriteTrusted: withPreviewFlag } : {};
+          const trusted = preview && previewCookie ? { trustedHeaders: { cookie: `${previewCookie.name}=${previewCookie.value}` }, rewriteTrusted: withPreviewFlag } : {};
           for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin, ...trusted })) statusCache.set(u, s);
           for (const [u, s] of await probeAll(external, { external: true, trustedOrigin: base.origin })) statusCache.set(u, s);
 

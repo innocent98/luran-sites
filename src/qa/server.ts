@@ -28,7 +28,7 @@ const Body = z
   })
   .refine((b) => !!b.renderUrl !== !!b.spec, "give exactly one of renderUrl or spec");
 
-export type ServerConfig = { port: number; /** listen address; 127.0.0.1 unless the service runs in a container (then 0.0.0.0, and a token is mandatory) */ host: string; /** accept `spec` bodies (needs a renderer on the same machine sharing `sites/`); off in the container image */ allowSpec: boolean; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number; /** the renderer's `QA_RENDER_SECRET` (sent as `X-Luran-Qa` to the render origin only); with several, the first is used */ renderSecret?: string };
+export type ServerConfig = { port: number; /** listen address; 127.0.0.1 unless the service runs in a container (then 0.0.0.0, and a token is mandatory) */ host: string; /** accept `spec` bodies (needs a renderer on the same machine sharing `sites/`); off in the container image */ allowSpec: boolean; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number; };
 
 export function configFromEnv(): ServerConfig {
   return {
@@ -44,7 +44,6 @@ export function configFromEnv(): ServerConfig {
     outDir: path.resolve(process.env.QA_OUT_DIR ?? "qa-out/server"),
     allowedHostSuffixes: (process.env.QA_ALLOWED_HOSTS ?? ".localhost").split(",").map((s) => s.trim()).filter(Boolean),
     renderPort: Number(process.env.QA_RENDER_PORT ?? 3110),
-    renderSecret: process.env.QA_RENDER_SECRET?.split(",").map((s) => s.trim()).find(Boolean),
   };
 }
 
@@ -55,7 +54,7 @@ export function hostAllowed(url: string, suffixes: string[], localPorts?: number
   } catch {
     return false;
   }
-  // https only: a preview token and the QA secret travel in this request's URL and headers. The one exception is a
+  // https only: a preview token travels in this request's URL. The one exception is a
   // development `*.localhost` render URL, which never leaves the machine (and is port-pinned below).
   const loopback = u.hostname === "localhost" || u.hostname.endsWith(".localhost");
   if (u.protocol !== "https:" && !(u.protocol === "http:" && loopback)) return false;
@@ -169,7 +168,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
         try {
           const job = runQa({
             baseUrl: temp?.baseUrl ?? (split as { origin: string }).origin,
-            preview: split && "token" in split && split.token ? { token: split.token, secret: cfg.renderSecret } : undefined,
+            preview: split && "token" in split && split.token ? { token: split.token } : undefined,
             id,
             viewports: viewports?.length ? viewports : undefined,
             outDir: path.join(cfg.outDir, id),

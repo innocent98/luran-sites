@@ -106,7 +106,7 @@ test("POST /qa: a preview URL without a token is 400; a draft that cannot be sho
       s.close(() => resolve(port)); // a port nothing listens on
     });
   });
-  const { server, close } = startServer({ port: 0, host: "127.0.0.1", allowSpec: false, allowedLocalPorts: [closed], concurrency: 1, jobTimeoutMs: 20_000, maxQueue: 10, recycleAfterJobs: 50, outDir: path.join(tmpdir(), "qa-test-out3"), allowedHostSuffixes: [".localhost"], renderPort: closed, renderSecret: "s".repeat(30) });
+  const { server, close } = startServer({ port: 0, host: "127.0.0.1", allowSpec: false, allowedLocalPorts: [closed], concurrency: 1, jobTimeoutMs: 20_000, maxQueue: 10, recycleAfterJobs: 50, outDir: path.join(tmpdir(), "qa-test-out3"), allowedHostSuffixes: [".localhost"], renderPort: closed });
   await new Promise((r) => server.once("listening", r));
   const port = (server.address() as { port: number }).port;
   const post = (renderUrl: string) => fetch(`http://127.0.0.1:${port}/qa`, { method: "POST", body: JSON.stringify({ renderUrl }) });
@@ -119,7 +119,6 @@ test("POST /qa: a preview URL without a token is 400; a draft that cannot be sho
   const text = await unreachable.text();
   assert.match(text, /preview_unavailable/);
   assert.ok(!text.includes(token) && !text.includes("pt="), "no token in the answer");
-  assert.ok(!text.includes("s".repeat(30)), "no QA secret in the answer");
   } finally {
     await close();
   }

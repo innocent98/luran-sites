@@ -1,10 +1,9 @@
-PASS  published site, draft URL, worker has the secret: 200 with a report of the draft  pages (home), services; errors 1, blocked true
+PASS  published site, draft URL, 200 with a report of the draft  pages (home), services; errors 1, blocked true
 PASS  the report names the origin only and contains no token
 PASS  the report says it was the editor's preview mode
 PASS  an UNPUBLISHED site (first publish): the draft is checked, not the status page  status 200; errors 0
-PASS  worker WITHOUT the secret: the draft is still shown (Node requests carry no Sec-Fetch-Dest)  status 200
 PASS  a tampered token: 502 preview_unavailable, nothing about the token in the answer  the renderer did not accept the preview link (answered 303, no preview cookie)
 PASS  another site's token: 502 preview_unavailable  the renderer did not accept the preview link (answered 303, no preview cookie)
-PASS  no preview at all (a published-site check): still works, 200
+PASS  no preview at all (a published-site check): still works, 200  status 200 {"id":"qa-mxulbfx4-rl4o","target":"http://glow-salon.localhost:3120/","startedAt":"2026-12-19T15:46:58.264Z","durationMs":7398,"viewports":[{"viewport":{"width":360,"height":740,"name":"mobile"},"pages":[{"slug":"","screenshot":"/qa/qa-mxulbfx4-rl4o/360-home.png","metrics":{"cls":0,"lcpMs":1584,"fcp
 PASS  a plain check of a site with a primary host: the redirect is NOT followed, the finding names the origin  status 200; redirects to http://www.moved-demo.example
 PASS  the draft of a site with a primary host is served in place and checked (no redirect)  status 200

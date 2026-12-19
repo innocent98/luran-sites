@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { findChromium, launchBrowser } from "./browser";
 import { NetPolicy, type publicOnlyLookup } from "./net-policy";
-import { exchangePreview, PreviewError, QA_HEADER, redactSecrets, renderFetch, renderFetchFollowing, withPreviewFlag } from "./preview-session";
+import { exchangePreview, PreviewError, redactSecrets, renderFetch, renderFetchFollowing, withPreviewFlag } from "./preview-session";
 import { runQa } from "./runner";
 import { safeFetch } from "./safe-fetch";
 import { DEFAULT_VIEWPORTS } from "./types";
@@ -12,15 +12,15 @@ import type { Browser } from "playwright-core";
 
 /**
  * A stand-in for the renderer that follows the renderer's preview rules (docs/public-api.md section 6): a draft is shown
- * only for the cookie that a valid token earns, and only when the request is an iframe load, carries no
- * `Sec-Fetch-Dest`, or carries the QA worker's secret. Chromium's own top-level loads say `document`.
+ * only for the cookie that a valid token earns, and only when the request is an iframe load or carries no
+ * `Sec-Fetch-Dest` (a non-browser client). Chromium's own top-level loads say `document`, so a draft is shown ONLY because the
+ * worker makes these requests itself, in Node: if Chromium ever connected to the render origin directly, these tests would fail.
  */
-const SECRET = "qa-test-secret-" + "a".repeat(24);
 const b64 = (v: unknown) => Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString("base64url");
 const TOKEN = [b64({ alg: "EdDSA", typ: "luran-preview" }), b64({ sub: "site_test", ver: "ver_1" }), b64("not-a-real-signature")].join("."); // shaped like the real one, signs nothing
 const COOKIE = "ck-draft-1";
 
-type Seen = { path: string; dest?: string; qa: boolean; cookie: boolean; accept?: string };
+type Seen = { path: string; dest?: string; site?: string; cookie: boolean; accept?: string };
 let renderer: http.Server;
 let origin = "";
 let seen: Seen[] = [];
@@ -28,28 +28,29 @@ let exchanges = 0;
 let serveDraft = true;
 // When set, the stand-in answers `/` with a 308 to this URL, like a published site with a custom domain (the real renderer's primaryHost redirect).
 let redirectHomeTo: string | null = null;
-// The worker fetches in Node, so the stand-in sees no Sec-Fetch-Dest (as the real renderer does). To prove the QA secret still works as a safety
-// net should a browser stack ever stamp one, this makes the stand-in treat page loads (Accept: text/html) as `Sec-Fetch-Dest: document`.
-let stampDocument = true;
 let browser: Browser | undefined;
 // CI has no Chromium installed: the tests that drive a real browser are skipped there (they run locally and in the live check).
 const CHROME = { skip: findChromium() ? false : "no Chromium available" };
 
 const page = (title: string, draft: boolean, links: string[]) =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body><div ${draft ? 'data-preview="1"' : ""}><main><h1>${title}</h1><p>Hello</p>${links.map((l) => `<a href="${l}">link</a>`).join(" ")}</div></main></body></html>`;
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body><div ${draft ? 'data-preview="1"' : ""}><main><h1>${title}</h1><p>Hello</p><script>fetch('/_luran/start')</script>${links.map((l) => `<a href="${l}">link</a>`).join(" ")}</div></main></body></html>`;
 
 before(async () => {
   renderer = http.createServer((req, res) => {
     const u = new URL(req.url ?? "/", "http://x");
-    const dest = (req.headers["sec-fetch-dest"] as string | undefined) ?? (stampDocument && String(req.headers.accept ?? "").includes("text/html") && !new URL(req.url ?? "/", "http://x").searchParams.has("pt") ? "document" : undefined);
-    const qa = req.headers[QA_HEADER] === SECRET;
+    const dest = req.headers["sec-fetch-dest"] as string | undefined;
     const cookie = (req.headers.cookie ?? "").includes(`luran_pv=${COOKIE}`);
-    seen.push({ path: u.pathname + u.search, dest, qa, cookie, accept: req.headers.accept });
+    seen.push({ path: u.pathname + u.search, dest, site: req.headers["sec-fetch-site"] as string | undefined, cookie, accept: req.headers.accept });
+    // like the renderer's form endpoints: trusted only for a request that says it is same-origin
+    if (u.pathname === "/_luran/start") {
+      res.writeHead(req.headers["sec-fetch-site"] === "same-origin" ? 200 : 403, { "content-type": "application/json" });
+      return res.end("{}");
+    }
     if (redirectHomeTo && u.pathname === "/" && !u.searchParams.has("pt")) {
       res.writeHead(308, { location: redirectHomeTo });
       return res.end();
     }
-    const contextOk = dest === undefined || dest === "iframe" || qa;
+    const contextOk = dest === undefined || dest === "iframe";
     if (u.searchParams.has("pt")) {
       const headers: Record<string, string | string[]> = { location: `${u.pathname}?preview=1` };
       if (u.searchParams.get("preview") === "1" && contextOk && u.searchParams.get("pt") === TOKEN) {
@@ -81,35 +82,32 @@ const reset = () => {
   exchanges = 0;
   serveDraft = true;
   redirectHomeTo = null;
-  stampDocument = true;
 };
 const opts = { skipAxe: true, skipPixelContrast: true, viewports: DEFAULT_VIEWPORTS.slice(0, 2), maxPages: 4 } as const;
 
 test("the worker checks the DRAFT: every crawled page keeps preview rendering, internal links are probed as the draft, the token is exchanged once", CHROME, async () => {
   reset();
-  const report = await runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN, secret: SECRET } });
+  const report = await runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN } });
   const slugs = report.viewports[0].pages.map((p) => p.slug).sort();
   assert.deepEqual(slugs, ["", "about", "only-in-draft"], "the page that exists only in the draft was crawled");
   assert.ok(!report.findings.some((f) => f.code === "QA_PAGE_LOAD_FAILED"), "no page failed to load");
   assert.ok(!report.findings.some((f) => f.code === "QA_LINK_BROKEN"), "a link to a draft-only page is not broken (it is probed as the draft)");
   assert.equal(exchanges, 1, "one exchange for the whole job, not one per viewport (PREVIEW_SINGLE_USE would refuse a second)");
 
-  const documents = seen.filter((r) => r.dest === "document");
-  assert.ok(documents.length >= 6, `Chromium loaded ${documents.length} documents`);
-  for (const d of documents) {
-    assert.ok(d.qa, `a top-level load carries the worker's secret: ${d.path}`);
-    assert.ok(d.cookie, `a top-level load carries the preview cookie: ${d.path}`);
+  assert.ok(seen.every((r) => r.dest === undefined), "Chromium never connected to the render origin: every request came from Node (a browser load would say Sec-Fetch-Dest: document)");
+  const pageLoads = seen.filter((r) => String(r.accept).includes("text/html") && !r.path.includes("pt="));
+  assert.ok(pageLoads.length >= 6, `${pageLoads.length} page loads reached the renderer`);
+  for (const d of pageLoads) {
+    assert.ok(d.cookie, `a page load carries the preview cookie: ${d.path}`);
     assert.match(d.path, /preview=1/, `every page is requested with the preview flag: ${d.path}`);
   }
-  assert.ok(seen.filter((r) => !/preview=1/.test(r.path)).every((r) => !r.qa), "a request without the preview flag (a sub-resource) never carries the secret");
-  const exchange = seen.filter((r) => r.path.includes("pt="));
-  assert.equal(exchange.length, 1);
-  assert.equal(exchange[0].dest, undefined, "the exchange is made by Node: no Sec-Fetch-Dest");
-  assert.ok(exchange[0].qa);
+  const starts = seen.filter((r) => r.path === "/_luran/start");
+  assert.ok(starts.length >= 1 && starts.every((r) => r.site === "same-origin"), "a sub-request of the page is sent as same-origin (the renderer's form endpoints require it), as Chromium would have");
+  assert.ok(seen.filter((r) => /preview=1/.test(r.path) && String(r.accept).includes("text/html")).every((r) => r.site === undefined && r.dest === undefined), "a page load carries neither Sec-Fetch-Site nor Sec-Fetch-Dest");
   assert.equal(seen.filter((r) => r.path.includes("pt=")).length, 1, "the token is on exactly one request: the exchange");
-  // the link probes (Node) used the cookie and the secret too
-  const probes = seen.filter((r) => r.dest === undefined && r.path.startsWith("/only-in-draft"));
-  assert.ok(probes.length >= 1 && probes.every((r) => r.qa && r.cookie && /preview=1/.test(r.path)), "probes of draft links carry the draft credentials");
+  // the link probes (Node) used the cookie too
+  const probes = seen.filter((r) => r.path.startsWith("/only-in-draft"));
+  assert.ok(probes.length >= 1 && probes.every((r) => r.cookie && /preview=1/.test(r.path)), "probes of draft links carry the draft cookie and the flag");
 
   // nothing token-shaped comes back
   const text = JSON.stringify(report);
@@ -121,28 +119,24 @@ test("the worker checks the DRAFT: every crawled page keeps preview rendering, i
 test("a draft the renderer will not show fails the job as PreviewError, never as a verdict on the published page", CHROME, async () => {
   reset();
   serveDraft = false; // the renderer answers the published page whatever the cookie says
-  await assert.rejects(runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN, secret: SECRET } }), (e: unknown) => e instanceof PreviewError && /did not show the draft/.test((e as Error).message));
+  await assert.rejects(runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN } }), (e: unknown) => e instanceof PreviewError && /did not show the draft/.test((e as Error).message));
 });
 
-test("without the worker's secret the renderer refuses the exchange (top-level load), and the error leaks nothing", CHROME, async () => {
+test("the exchange error leaks nothing (not the token, nothing the renderer sent)", async () => {
   reset();
-  const noSecret = { token: TOKEN };
-  // Node sends no Sec-Fetch-Dest, so the exchange itself passes; it is the later document loads that need the secret
-  const cookie = await exchangePreview(new URL(origin), noSecret);
-  assert.equal(cookie.value, COOKIE);
-  await assert.rejects(runQa({ ...opts, baseUrl: origin, browser, preview: noSecret }), (e: unknown) => e instanceof PreviewError && /did not show the draft/.test((e as Error).message));
+  assert.equal((await exchangePreview(new URL(origin), { token: TOKEN })).value, COOKIE);
   reset();
-  await assert.rejects(exchangePreview(new URL(origin), { token: "not-the-token", secret: SECRET }), (e: unknown) => {
+  await assert.rejects(exchangePreview(new URL(origin), { token: "not-the-token" }), (e: unknown) => {
     const m = (e as Error).message;
-    return e instanceof PreviewError && /did not accept/.test(m) && !m.includes("not-the-token") && !m.includes(SECRET);
+    return e instanceof PreviewError && /did not accept/.test(m) && !m.includes("not-the-token");
   });
 });
 
 test("a preview token is never sent in clear to anything but a development *.localhost origin", async () => {
-  await assert.rejects(exchangePreview(new URL("http://sites.example.com/"), { token: TOKEN, secret: SECRET }), /must be https/);
+  await assert.rejects(exchangePreview(new URL("http://sites.example.com/"), { token: TOKEN }), /must be https/);
 });
 
-test("the secret and the cookie are never replayed to another host by the Node-side fetch", async () => {
+test("the preview cookie is never replayed to another host by the Node-side fetch", async () => {
   let got: http.IncomingHttpHeaders = {};
   const other = http.createServer((req, res) => {
     got = req.headers;
@@ -154,10 +148,9 @@ test("the secret and the cookie are never replayed to another host by the Node-s
     const done = typeof op === "function" ? (op as (...x: unknown[]) => void) : cb;
     return (op as { all?: boolean })?.all ? done(null, [{ address: "127.0.0.1", family: 4 }]) : done(null, "127.0.0.1", 4);
   }) as unknown as typeof publicOnlyLookup;
-  const res = await safeFetch(`${o}/img.png`, { policy: new NetPolicy([o]), lookup: loopback, headers: { [QA_HEADER]: SECRET, cookie: `luran_pv=${COOKIE}`, accept: "image/*" } });
+  const res = await safeFetch(`${o}/img.png`, { policy: new NetPolicy([o]), lookup: loopback, headers: { cookie: `luran_pv=${COOKIE}`, accept: "image/*" } });
   other.close();
   assert.ok(res.ok);
-  assert.equal(got[QA_HEADER], undefined);
   assert.equal(got.cookie, undefined);
   assert.equal(got.accept, "image/*");
 });
@@ -187,17 +180,16 @@ async function listenOther() {
   return { got, url: `http://moved.localhost:${(server.address() as AddressInfo).port}/landing`, close: () => server.close() };
 }
 
-test("a draft check whose renderer redirects to another origin: the other origin is never reached and never sees the secret", CHROME, async () => {
+test("a draft check whose renderer redirects to another origin: the other origin is never reached", CHROME, async () => {
   reset();
   const other = await listenOther();
   redirectHomeTo = other.url;
-  const outcome = await runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN, secret: SECRET } }).then(
+  const outcome = await runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN } }).then(
     (r) => r,
     (e: unknown) => e,
   );
   other.close();
   assert.equal(other.got.length, 0, "nothing reached the redirect target (Chromium did not follow it by itself; the egress policy refused the new hop)");
-  assert.ok(!JSON.stringify(other.got).includes(SECRET));
   // and it did not end as a verdict on the target: it is a load failure or a refused draft, never a report of the other site
   if (!(outcome instanceof Error)) assert.ok(!JSON.stringify(outcome).includes("should never be reached"));
 });
@@ -216,18 +208,17 @@ test("renderFetch returns a redirect as it is (never follows it), and only ever 
   const other = await listenOther();
   redirectHomeTo = other.url;
   const base = new URL(origin);
-  const res = await renderFetch(base, new URL("/?preview=1", origin), { method: "GET", headers: { [QA_HEADER]: SECRET } });
+  const res = await renderFetch(base, new URL("/?preview=1", origin), { method: "GET", headers: {} });
   assert.equal(res?.status, 308);
   assert.equal(res?.headers.location, other.url, "the Location is handed back untouched, for the browser to ask the route handler about");
   assert.equal(other.got.length, 0);
-  assert.equal(await renderFetch(base, new URL(other.url), { method: "GET", headers: { [QA_HEADER]: SECRET } }), null, "a URL on another origin is refused outright");
+  assert.equal(await renderFetch(base, new URL(other.url), { method: "GET", headers: {} }), null, "a URL on another origin is refused outright");
   assert.equal(await renderFetch(new URL("http://sites.example.com/"), new URL("http://sites.example.com/"), { method: "GET", headers: {} }), null, "not https and not development: refused");
   other.close();
 });
 
 test("renderFetchFollowing follows redirects that stay on the render origin (and re-asks for the headers each hop), and stops at one that leaves it", async () => {
   reset();
-  stampDocument = false;
   const other = await listenOther();
   const hops: string[] = [];
   const base = new URL(origin);

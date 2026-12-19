@@ -69,7 +69,7 @@ A clean run (`06-ok-renderurl.body`, glow-salon, one viewport) has `"summary":{"
 | 400 | `{"error":"renderUrl host is not allowed"}` | host not allow-listed, private IP literal, or a loopback URL on a port other than the renderer's |
 | 404 | `{"error":"not found"}` | unknown route or screenshot |
 | 429 | `{"error":"queue full, retry later","queued":0}` | more than `QA_MAX_QUEUE` jobs waiting (captured with `QA_MAX_QUEUE=0`) |
-| 502 | `{"error":"preview_unavailable","reason":"..."}` | the draft could not be shown to the worker (token refused, worker without the renderer's secret, renderer unreachable, or the renderer showed the published page). Captured live: `docs/qa/captures/draft-live-check.txt`. Show "the check is not available", never a pass |
+| 502 | `{"error":"preview_unavailable","reason":"..."}` | the draft could not be shown to the worker (token refused, expired or already used, renderer unreachable, or the renderer showed the published page). Captured live: `docs/qa/captures/draft-live-check.txt`. Show "the check is not available", never a pass |
 | 504 | `{"error":"qa job timed out"}` | captured live in the container (`docs/qa/captures/service-07-timeout.body`, `QA_JOB_TIMEOUT_MS=300`) |
 | 500 | `{"error":"<first 200 chars of the message>"}` | unexpected failure; **not captured live** |
 

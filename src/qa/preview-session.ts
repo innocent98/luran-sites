@@ -3,25 +3,26 @@
  *
  * The backend sends `renderUrl = https://<slug>.<sites domain>/?preview=1&pt=<signed preview token>`. The renderer shows
  * a draft only for a request that carries a valid token (exchanged for the `luran_pv` cookie) and, since the preview
- * hardening, only when the browser says it is loading an iframe (`Sec-Fetch-Dest`). The worker's headless Chromium
- * loads pages as top-level documents and cannot change that header, so:
+ * hardening, refuses a request that says (`Sec-Fetch-Dest`) it is a browser top-level load. The worker therefore does not
+ * use a browser to talk to the render origin at all:
  *
- *  1. The token is exchanged ONCE per job, by the worker itself in Node (this file), not by Chromium. The request
- *     carries no `Sec-Fetch-Dest`, and the shared secret `X-Luran-Qa` (the renderer's `QA_RENDER_SECRET`).
- *     Chromium therefore never sees the token: it cannot end up in a page, a request log, a finding or a screenshot name.
- *  2. The cookie it earns is put in each viewport's browser context; every request Chromium makes to the render origin
- *     (and ONLY that origin) gets the secret header, so the renderer treats those loads as the worker's.
+ *  1. The token is exchanged ONCE per job, by the worker itself in Node (this file), not by Chromium. A Node request
+ *     carries no `Sec-Fetch-Dest`, which the renderer treats as a non-browser client, so no secret or special header is
+ *     needed. The token is on that one request only: it cannot end up in a URL Chromium loads, a page, a request log,
+ *     a finding or a screenshot name.
+ *  2. The cookie it earns is put in each viewport's browser context and sent by the worker with every render-origin
+ *     request it makes for Chromium (`renderFetchFollowing`): Chromium never connects to the render origin and never
+ *     follows a redirect off it.
  *  3. Every page of the crawl is requested with `?preview=1`, and the page must say it is a draft (`data-preview="1"`).
  *     If it does not, the job fails as `PreviewError`: a verdict about the wrong page is worse than none.
  *
- * Trust: the render origin is the only host the secret and cookie are ever sent to. Cross-origin requests keep going
- * through safeFetch (Node-side, every hop vetted, connection pinned to a public address), which never replays them.
+ * Trust: the render origin is the only host the cookie is ever sent to. Cross-origin requests keep going through
+ * safeFetch (Node-side, every hop vetted, connection pinned to a public address), which never replays it.
  */
 import http from "node:http";
 import https from "node:https";
 import { publicOnlyLookup } from "./net-policy";
 
-export const QA_HEADER = "x-luran-qa";
 export const PV_COOKIE = "luran_pv";
 
 /** The draft could not be shown to the worker. The caller must treat the check as unavailable, never as passed. */
@@ -35,16 +36,11 @@ export class PreviewError extends Error {
 export type PreviewAuth = {
   /** The signed preview token from the render URL's `pt`. Never logged, never put in a URL Chromium sees. */
   token: string;
-  /** The renderer's `QA_RENDER_SECRET`. Without it the worker still tries (a renderer without the check accepts it). */
-  secret?: string;
 };
 
 export type PreviewCookie = { name: string; value: string; /** epoch seconds */ expires: number };
 
 const isLocalHost = (h: string) => h === "localhost" || h.endsWith(".localhost");
-
-/** The headers every request to the render origin carries for the worker (empty without a secret). */
-export const qaHeaders = (auth?: PreviewAuth): Record<string, string> => (auth?.secret ? { [QA_HEADER]: auth.secret } : {});
 
 /** The same page URL with the preview flag, the way the editor's own links carry it. Never adds a token. */
 export function withPreviewFlag(url: string | URL): string {
@@ -121,7 +117,7 @@ export type RenderOutcome = { kind: "response"; res: RenderResponse } | { kind: 
  * leaves the render origin is NOT followed and NOT handed to the browser: Chromium follows a redirect it is given by itself,
  * without asking the route handler again, so the answer would reach an address nobody vetted. The caller gets `off-origin` and
  * decides (the worker reports it as a failed load, naming the origin it was sent to).
- * `headersFor(url)` supplies the headers for each hop (the QA secret only where it is needed, the cookie jar as it is then).
+ * `headersFor(url)` supplies the headers for each hop (the cookie jar as it is then).
  */
 export async function renderFetchFollowing(base: URL, url: URL, o: { method: string; headersFor: (hop: URL) => Promise<Record<string, string>>; body?: Buffer | null; maxHops?: number }): Promise<RenderOutcome> {
   let method = o.method;
@@ -151,7 +147,7 @@ export async function renderFetchFollowing(base: URL, url: URL, o: { method: str
 /**
  * Exchanges the token for the preview cookie. Node-side; the connection is to the render origin only (the caller has
  * already checked the origin against the allow-list). A render origin that is not https is refused unless it is a
- * development `*.localhost` address, because the token and the secret must never cross a network in clear.
+ * development `*.localhost` address, because the token must never cross a network in clear.
  */
 export function exchangePreview(base: URL, auth: PreviewAuth, opts: { timeoutMs?: number; now?: number } = {}): Promise<PreviewCookie> {
   const local = isLocalHost(base.hostname);
@@ -165,7 +161,7 @@ export function exchangePreview(base: URL, auth: PreviewAuth, opts: { timeoutMs?
         port: base.port || undefined,
         path,
         method: "GET",
-        headers: { host: base.host, "user-agent": "luran-qa/1.0", accept: "text/html", ...qaHeaders(auth) },
+        headers: { host: base.host, "user-agent": "luran-qa/1.0", accept: "text/html" },
         timeout: opts.timeoutMs ?? 10_000,
         ...(local ? {} : { lookup: publicOnlyLookup as never }),
         setHost: false,
@@ -176,7 +172,7 @@ export function exchangePreview(base: URL, auth: PreviewAuth, opts: { timeoutMs?
         const cookies = ([] as string[]).concat(res.headers["set-cookie"] ?? []);
         const hit = cookies.find((c) => c.startsWith(`${PV_COOKIE}=`));
         if (status !== 303 || !hit) {
-          // Nothing of the token or the secret in the message: only what the renderer answered.
+          // Nothing of the token in the message: only what the renderer answered.
           return reject(new PreviewError(`the renderer did not accept the preview link (answered ${status}${hit ? "" : ", no preview cookie"})`));
         }
         const value = hit.slice(PV_COOKIE.length + 1).split(";")[0];
