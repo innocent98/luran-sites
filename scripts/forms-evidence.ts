@@ -77,7 +77,7 @@ async function main() {
   const api = createMockApi({ port: API });
   await api.listen();
   const rend = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(REND)], {
-    env: { ...process.env, NODE_ENV: "production", SITES_SOURCE: "api", LURAN_API_BASE: `http://127.0.0.1:${API}/api/v1`, RENDERER_KEY: "mock-renderer-key", SITES_DOMAIN: "localhost", SITES_INSECURE_ORIGIN: "1" },
+    env: { ...process.env, NODE_ENV: "production", SITES_SOURCE: "api", LURAN_API_BASE: `http://127.0.0.1:${API}/api/v1`, RENDERER_KEY: "mock-renderer-key", SITES_DOMAIN: "localhost", SITES_INSECURE_ORIGIN: "1", RENDERER_CLIENT_IP_HEADER: "x-real-ip" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
@@ -255,8 +255,15 @@ async function main() {
     const html = await (await fetch(`http://glow-salon.localhost:${EDGE}/`)).text();
     boundary.submitDisabledBeforeScript = /<button type="submit"[^>]*disabled/.test(html) && /method="post"/.test(html);
     if (!boundary.submitDisabledBeforeScript) problems.push("served HTML: submit button is not disabled before hydration");
+    // A visitor who forges every IP header still reaches the API with the address our edge set.
+    await reset();
+    const forged = await fetch(`http://glow-salon.localhost:${EDGE}/_luran/forms/booking`, { method: "POST", headers: hdr({ "sec-fetch-site": "same-origin", "x-forwarded-for": "198.51.100.9", "x-luran-client-ip": "198.51.100.9", forwarded: "for=198.51.100.9", "idempotency-key": "forged-header-check-0001" }), body: JSON.stringify({ fields: { name: "A", phone: "0801 234 5678", service: "Silk press", date: "2026-12-30" } }) });
+    const last = ((await entries()) as { ip: string }[]).at(-1);
+    boundary.forgedHeadersStatus = forged.status;
+    boundary.storedIpAfterForgery = last?.ip;
+    if (forged.status !== 202 || last?.ip !== "203.0.113.50") problems.push(`forged IP headers: status ${forged.status}, stored ip ${last?.ip}`);
     summary.push({ boundary });
-    const expect: Record<string, number> = { crossSite: 403, noOrigin: 403, get: 405, textPlain: 415, tooBig: 413, unknownForm: 404, otherHostUnknown: 404, directInternal: 404, noEdgeHeader: 503 };
+    const expect: Record<string, number> = { crossSite: 403, noOrigin: 403, get: 405, textPlain: 415, tooBig: 413, unknownForm: 404, otherHostUnknown: 404, directInternal: 404, noEdgeHeader: 400 };
     for (const [k, want] of Object.entries(expect)) if (boundary[k] !== want) problems.push(`boundary ${k}: want ${want} got ${boundary[k]}`);
   } finally {
     await browser.close();

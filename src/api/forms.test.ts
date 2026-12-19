@@ -1,25 +1,43 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { clientIp, idempotencyKey, mapUpstream, sameOrigin } from "./forms";
+import { clientIp, idempotencyKey, mapUpstream, readCapped, sameOrigin } from "./forms";
 import { createMockApi } from "./mock-server";
 
 const H = (o: Record<string, string>) => ({ get: (n: string) => o[n.toLowerCase()] ?? null });
 
-test("clientIp: only the configured edge header, validated, right-most trusted hop", () => {
-  const prod = { NODE_ENV: "production" };
-  assert.equal(clientIp(H({ "x-real-ip": "203.0.113.7" }), prod), "203.0.113.7");
-  assert.equal(clientIp(H({ "x-real-ip": "2001:db8::1" }), prod), "2001:db8::1");
-  // a header the browser could set is ignored unless it is the configured one
-  assert.equal(clientIp(H({ "x-forwarded-for": "198.51.100.9", "x-luran-client-ip": "198.51.100.9" }), prod), null);
-  // XFF: the entry our edge appended (default 1 hop from the right), never the client-supplied left part
-  const xff = { ...prod, RENDERER_CLIENT_IP_HEADER: "x-forwarded-for" };
-  assert.equal(clientIp(H({ "x-forwarded-for": "10.9.9.9, 203.0.113.7" }), xff), "203.0.113.7");
-  assert.equal(clientIp(H({ "x-forwarded-for": "10.9.9.9, 203.0.113.7, 192.0.2.1" }), { ...xff, RENDERER_TRUSTED_PROXY_HOPS: "2" }), "203.0.113.7");
-  assert.equal(clientIp(H({ "x-forwarded-for": "203.0.113.7:5555" }), xff), "203.0.113.7");
-  assert.equal(clientIp(H({ "x-forwarded-for": "[2001:db8::1]:443" }), xff), "2001:db8::1");
-  for (const bad of ["unknown", "999.1.1.1", "evil.example", "1.2.3.4; drop table", ""]) assert.equal(clientIp(H({ "x-real-ip": bad }), prod), null, bad);
-  assert.equal(clientIp(H({}), prod), null, "no header in production: refuse");
-  assert.equal(clientIp(H({}), { NODE_ENV: "development" }), "127.0.0.1", "local dev has no edge");
+test("clientIp: only the configured header, only a single valid IP, nothing else is consulted", () => {
+  const cf = { NODE_ENV: "production", RENDERER_CLIENT_IP_HEADER: "cf-connecting-ip" };
+  assert.deepEqual(clientIp(H({ "cf-connecting-ip": "203.0.113.7" }), cf), { ok: true, ip: "203.0.113.7" });
+  assert.deepEqual(clientIp(H({ "cf-connecting-ip": " 2001:db8::1 " }), cf), { ok: true, ip: "2001:db8::1" });
+  assert.deepEqual(clientIp(H({ "x-real-ip": "198.51.100.1" }), { NODE_ENV: "production", RENDERER_CLIENT_IP_HEADER: "X-Real-IP" }), { ok: true, ip: "198.51.100.1" }, "header name is case-insensitive");
+  // other headers never count, however plausible: they are what a visitor can forge
+  const forged = H({ "x-forwarded-for": "198.51.100.9", "x-real-ip": "198.51.100.9", "x-luran-client-ip": "198.51.100.9", forwarded: "for=198.51.100.9" });
+  assert.deepEqual(clientIp(forged, cf), { ok: false, status: 400, reason: "header cf-connecting-ip is missing" });
+  // not a single IP: refuse (400), never "take the first" or "strip the port"
+  for (const bad of ["unknown", "999.1.1.1", "evil.example", "1.2.3.4, 5.6.7.8", "1.2.3.4:5555", "[::1]:80", "1.2.3.4; x", "1.2.3.4 5.6.7.8"]) {
+    const r = clientIp(H({ "cf-connecting-ip": bad }), cf);
+    assert.ok(!r.ok && r.status === 400, bad);
+  }
+  // production without the env: the route refuses to run, whatever headers are present
+  assert.deepEqual(clientIp(forged, { NODE_ENV: "production" }), { ok: false, status: 503, reason: "RENDERER_CLIENT_IP_HEADER is not set" });
+  assert.deepEqual(clientIp(forged, { NODE_ENV: "production", RENDERER_CLIENT_IP_HEADER: "  " }), { ok: false, status: 503, reason: "RENDERER_CLIENT_IP_HEADER is not set" });
+  // a nonsense header name is a configuration error, not a visitor error
+  const nonsense = clientIp(H({}), { NODE_ENV: "production", RENDERER_CLIENT_IP_HEADER: "x real\nip" });
+  assert.ok(!nonsense.ok && nonsense.status === 503);
+  // development and test: the documented fallback is the loopback address, and only when the env is unset
+  assert.deepEqual(clientIp(forged, { NODE_ENV: "development" }), { ok: true, ip: "127.0.0.1" });
+  assert.deepEqual(clientIp(forged, {}), { ok: true, ip: "127.0.0.1" });
+  assert.ok(!clientIp(H({}), { NODE_ENV: "development", RENDERER_CLIENT_IP_HEADER: "x-real-ip" }).ok, "once configured, dev is as strict as production");
+});
+
+test("readCapped never holds more than the cap", async () => {
+  const mk = (body: BodyInit | null, headers: Record<string, string> = {}) => new Request("https://x.test/", { method: "POST", body, headers });
+  assert.equal(await readCapped(mk("hello"), 16), "hello");
+  assert.equal(await readCapped(mk("x".repeat(17)), 16), null, "over the cap");
+  assert.equal(await readCapped(mk("x", { "content-length": "99999" }), 16), null, "declared length over the cap is refused unread");
+  const stream = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(8)); } });
+  assert.equal(await readCapped(new Request("https://x.test/", { method: "POST", body: stream, duplex: "half" } as RequestInit), 64), null, "an endless stream is cancelled at the cap");
+  assert.equal(await readCapped(mk(null), 16), "");
 });
 
 test("idempotencyKey and sameOrigin", () => {
@@ -60,7 +78,7 @@ before(async () => {
   api = createMockApi({ port: 0, key: "k", domain: "localhost" });
   const port = await api.listen();
   Object.assign(process.env, { SITES_SOURCE: "api", LURAN_API_BASE: `http://127.0.0.1:${port}/api/v1`, RENDERER_KEY: "k", SITES_DOMAIN: "localhost", NODE_ENV: "production" });
-  delete process.env.RENDERER_CLIENT_IP_HEADER;
+  process.env.RENDERER_CLIENT_IP_HEADER = "x-real-ip";
   ({ POST } = await import("@/app/f/[host]/[key]/route"));
 });
 after(() => api.server.close());
@@ -129,9 +147,19 @@ test("route: refusals before the API is called", async () => {
   assert.equal((await post(null, { raw: "{not json" })).status, 422);
   assert.equal((await post({ nofields: 1 })).status, 422);
   assert.equal((await post(GOOD, { key: "Bad Key" })).status, 404);
-  const noIp = await post(GOOD, { headers: { "x-real-ip": "" } });
-  assert.equal(noIp.status, 503, "no trusted client IP in production: refuse rather than guess");
-  assert.equal(noIp.headers.get("retry-after"), "60");
+  const noIp = await post(GOOD, { headers: { "x-real-ip": "", "x-forwarded-for": "198.51.100.9" } });
+  assert.equal(noIp.status, 400, "the configured header is missing: 400, the forwarded-for chain is not consulted");
+  assert.equal((await noIp.json()).error.code, "invalid_request");
+  assert.equal((await post(GOOD, { headers: { "x-real-ip": "1.2.3.4, 5.6.7.8" } })).status, 400, "a list is not a single IP");
+  const unset = process.env.RENDERER_CLIENT_IP_HEADER;
+  delete process.env.RENDERER_CLIENT_IP_HEADER;
+  try {
+    const refused = await post(GOOD, { headers: { "x-real-ip": "203.0.113.50", "x-forwarded-for": "203.0.113.50" } });
+    assert.equal(refused.status, 503, "production without RENDERER_CLIENT_IP_HEADER: refuse rather than guess");
+    assert.equal(refused.headers.get("retry-after"), "60");
+  } finally {
+    process.env.RENDERER_CLIENT_IP_HEADER = unset;
+  }
   assert.equal(api.stats.entries, n, "none of these reached the API");
 });
 

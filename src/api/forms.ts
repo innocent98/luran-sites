@@ -5,31 +5,34 @@ import { isIP } from "node:net";
 
 export type Hdrs = { get(name: string): string | null };
 
+export type ClientIp = { ok: true; ip: string } | { ok: false; status: 400 | 503; reason: string };
+
 /**
- * The visitor's IP, taken from the ONE header our own edge sets or overwrites (RENDERER_CLIENT_IP_HEADER, default
- * `x-real-ip`; `x-forwarded-for` and `cf-connecting-ip` also work). Never from a header the browser can choose
- * freely. For a comma list (x-forwarded-for) the entry RENDERER_TRUSTED_PROXY_HOPS from the right is used (default 1:
- * the address our edge appended; anything to its left is client-supplied). Returns null when absent or not an IP.
+ * The visitor's IP, taken ONLY from the header named by RENDERER_CLIENT_IP_HEADER, and only if it is a single valid
+ * IPv4 or IPv6 address. The operator picks the header their edge sets and overwrites (examples: `cf-connecting-ip`
+ * behind Cloudflare, `x-real-ip` behind our own nginx or Caddy). Nothing else is ever consulted: no
+ * `x-forwarded-for` chain, no `x-luran-client-ip`, no socket address, unless the operator names that header.
+ *
+ *   production, env unset        503  the route refuses to run rather than guess (a proxy's socket address would put
+ *                                     every visitor behind one rate-limit bucket; a client-chosen header would let
+ *                                     a visitor dodge the limit)
+ *   env set, header missing,
+ *   a list ("a, b"), a port, or
+ *   anything that is not one IP  400  the API is not called
+ *   development / test, env unset      documented fallback: 127.0.0.1 (the local dev server has no edge and a route
+ *                                      handler cannot see the socket; the visitor IS the loopback address)
  */
-export function clientIp(h: Hdrs, env: Record<string, string | undefined> = process.env): string | null {
-  const name = (env.RENDERER_CLIENT_IP_HEADER || "x-real-ip").trim().toLowerCase();
-  const raw = h.get(name);
-  if (raw) {
-    const parts = raw.split(",").map((p) => p.trim()).filter(Boolean);
-    const hops = Math.max(1, Math.min(10, Number(env.RENDERER_TRUSTED_PROXY_HOPS) || 1));
-    let ip = parts[parts.length - hops];
-    if (ip) {
-      // "1.2.3.4:5678" and "[::1]:80" forms some proxies emit
-      const v4port = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(ip);
-      if (v4port) ip = v4port[1];
-      const v6port = /^\[([0-9a-f:.]+)\](?::\d{1,5})?$/i.exec(ip);
-      if (v6port) ip = v6port[1];
-      if (isIP(ip)) return ip;
-    }
-    return null;
+export function clientIp(h: Hdrs, env: Record<string, string | undefined> = process.env): ClientIp {
+  const name = (env.RENDERER_CLIENT_IP_HEADER ?? "").trim().toLowerCase();
+  if (!name) {
+    if (env.NODE_ENV === "production") return { ok: false, status: 503, reason: "RENDERER_CLIENT_IP_HEADER is not set" };
+    return { ok: true, ip: "127.0.0.1" };
   }
-  // Local development has no edge in front of it.
-  return env.NODE_ENV !== "production" ? "127.0.0.1" : null;
+  if (!/^[a-z0-9-]{1,60}$/.test(name)) return { ok: false, status: 503, reason: "RENDERER_CLIENT_IP_HEADER is not a header name" };
+  const raw = h.get(name)?.trim();
+  if (!raw) return { ok: false, status: 400, reason: `header ${name} is missing` };
+  if (!isIP(raw)) return { ok: false, status: 400, reason: `header ${name} is not a single IP address` };
+  return { ok: true, ip: raw };
 }
 
 /** A per-form-view key made by the browser; anything else is dropped (the API then falls back to its time bucket). */
@@ -80,4 +83,29 @@ export function mapUpstream(status: number, body: unknown, retryAfter: string | 
   if (status === 404) return fail(404, "form_not_found", "This form is not available.");
   if (status === 413) return fail(413, "payload_too_large", "That is too much to send at once.");
   return fail(502, "form_unavailable", "We could not send that just now. Please try again in a minute.");
+}
+
+/**
+ * Reads a request body but never holds more than `max` bytes: a declared Content-Length over the cap is refused
+ * without reading, and a stream (chunked, or a lying Content-Length) is cancelled the moment it passes the cap.
+ * Returns null when over the cap.
+ */
+export async function readCapped(req: Request, max: number): Promise<string | null> {
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) return null;
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }

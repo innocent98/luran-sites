@@ -4,13 +4,13 @@
  * The browser posts here on its own origin (no CORS); the proxy rewrites the tenant host's request to
  * /f/<host>/<key>. This handler is the trust boundary between a visitor and the API:
  *   - same-origin only (Sec-Fetch-Site / Origin), JSON only, at most 16 KiB
- *   - the visitor's IP comes from our own edge header (src/api/forms.ts), never from the request body
+ *   - the visitor's IP comes ONLY from the header named by RENDERER_CLIENT_IP_HEADER (src/api/forms.ts), validated
  *   - only the documented top-level keys are forwarded; the API's answer is mapped to documented shapes only
  *   - never cached, never logged with visitor data
  */
 import { apiBase, rendererKey, sourceMode } from "@/api/config";
 import { peekHost } from "@/api/client";
-import { clientIp, idempotencyKey, mapUpstream, sameOrigin, type FormReply } from "@/api/forms";
+import { clientIp, idempotencyKey, mapUpstream, readCapped, sameOrigin, type FormReply } from "@/api/forms";
 import { normalizeHost } from "@/api/host";
 
 const MAX_BYTES = 16 * 1024;
@@ -28,8 +28,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ host: string; 
   if (!sameOrigin(req.headers, host)) return err(403, "forbidden", "This request is not allowed.");
   if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return err(415, "unsupported_media_type", "Send application/json.");
 
-  const text = await req.text();
-  if (Buffer.byteLength(text) > MAX_BYTES) return err(413, "payload_too_large", "That is too much to send at once.");
+  const text = await readCapped(req, MAX_BYTES);
+  if (text === null) return err(413, "payload_too_large", "That is too much to send at once.");
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -40,6 +40,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ host: string; 
   const fields = b?.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? b.fields : null;
   if (!b || !fields) return err(422, "validation_failed", "Please check the highlighted fields.");
 
+  // Before anything is sent to the API: the IP must come from the one header the operator trusts (src/api/forms.ts).
+  const ip = clientIp(req.headers);
+  if (!ip.ok) {
+    console.error(`forms: refusing to submit (${ip.reason})`); // names a header, never a value
+    return ip.status === 503
+      ? err(503, "form_unavailable", "We could not send that just now. Please try again in a minute.", "60")
+      : err(400, "invalid_request", "We could not send that. Please try again.");
+  }
+
   if (sourceMode() === "disk") return err(503, "form_unavailable", "Forms need the live API; none is configured.", "60");
   let gate;
   try {
@@ -48,12 +57,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ host: string; 
     return err(503, "form_unavailable", "We could not send that just now. Please try again in a minute.", "60");
   }
   if (gate.kind !== "published") return err(404, "form_not_found", "This form is not available.");
-
-  const ip = clientIp(req.headers);
-  if (!ip) {
-    console.error("forms: no valid client IP from the trusted header; set RENDERER_CLIENT_IP_HEADER");
-    return err(503, "form_unavailable", "We could not send that just now. Please try again in a minute.", "60");
-  }
 
   const forward: Record<string, unknown> = { fields };
   if (typeof b.hp === "string") forward.hp = b.hp.slice(0, 200);
@@ -72,7 +75,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ host: string; 
         "content-type": "application/json",
         accept: "application/json",
         "x-renderer-key": rendererKey(),
-        "x-luran-client-ip": ip,
+        "x-luran-client-ip": ip.ip,
         "x-luran-host": host,
         ...(idem ? { "idempotency-key": idem } : {}),
       },

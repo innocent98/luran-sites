@@ -186,8 +186,10 @@
         "unknownForm": 404,
         "otherHostUnknown": 404,
         "directInternal": 404,
-        "noEdgeHeader": 503,
-        "submitDisabledBeforeScript": true
+        "noEdgeHeader": 400,
+        "submitDisabledBeforeScript": true,
+        "forgedHeadersStatus": 202,
+        "storedIpAfterForgery": "203.0.113.50"
       }
     }
   ]
