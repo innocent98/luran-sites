@@ -48,7 +48,7 @@ check() { # check <description> <condition-exit-status>
 # req <name> <curl args...>  -> status in $TMP/<name>.code, headers in .h, body in .b (never follows redirects)
 req() {
   local n="$1"; shift
-  curl -sS "${CT[@]}" --max-time 20 -D "$TMP/$n.h" -o "$TMP/$n.b" -w '%{http_code}' "$@" > "$TMP/$n.code" 2> "$TMP/$n.err" || echo 000 > "$TMP/$n.code"
+  curl -sS ${CT[@]+"${CT[@]}"} --max-time 20 -D "$TMP/$n.h" -o "$TMP/$n.b" -w '%{http_code}' "$@" > "$TMP/$n.code" 2> "$TMP/$n.err" || echo 000 > "$TMP/$n.code"
 }
 code() { cat "$TMP/$1.code"; }
 hdr()  { grep -i "^$2:" "$TMP/$1.h" 2>/dev/null | head -1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//'; }
