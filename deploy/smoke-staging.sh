@@ -4,6 +4,10 @@
 #   A. a published test site renders at its own subdomain (200, ISR cache header, security headers, tenant content)
 #   B. an unknown subdomain answers 404 and a suspended site answers suspended (410 or 503), never tenant content
 #   C. a form POST reaches the API and is accepted (202)
+#   C2. the form's signed "shown at" time: GET /_luran/forms/<key>/start answers a signed time (cross-site refused, never cached), and a post
+#      that carries it, sent after the API's 2 second minimum, is accepted. Note the API answers 202 to a stored entry and to a dropped
+#      one alike (a bot learns nothing), so this proves shape and acceptance, NOT storage: whether the API took the signature
+#      is visible in its log (`form startedAt ...` lines) and in the owner's inbox, not here.
 #   D. the client IP the API sees is the REAL one, not a spoofed inbound header: eight more posts, each claiming a different
 #      address in every header a visitor could forge, must still run into the API's per-visitor limit (429 rate_limited from
 #      the API, not from the edge). If the edge trusted a forged header, every post would look like a new visitor and never be limited.
@@ -24,7 +28,7 @@
 # Against a bare local container (no edge): SMOKE_SCHEME=http SMOKE_CONNECT_TO="::127.0.0.1:3199" SMOKE_EDGE=0
 # The whole thing, locally, in front of the real image and the real nginx files: deploy/edge-rehearsal.sh
 #
-# The form limit is 30 posts per visitor address per site per DAY at the API: this script uses 9 per run. Do not loop it.
+# The form limit is 30 posts per visitor address per site per DAY at the API: this script uses 10 per run. Do not loop it.
 set -uo pipefail
 
 DOMAIN="${SMOKE_SITES_DOMAIN:?set SMOKE_SITES_DOMAIN, e.g. staging-sites.luranai.com}"
@@ -59,22 +63,22 @@ echo "Renderer smoke: $SCHEME://*.$DOMAIN  (edge checks: $([ "$EDGE" = 1 ] && ec
 
 echo "A. published site"
 req live "$SCHEME://$LIVE_HOST/"
-[ "$(code live)" = 200 ]; check "GET $LIVE_HOST/ is 200 (got $(code live))" $?
-has live "$TEXT"; check "page carries the tenant's own content ('$TEXT')" $?
-hdr live cache-control | grep -q 's-maxage=60'; check "ISR cache header present (s-maxage=60)" $?
-hdr live content-security-policy | grep -q "frame-ancestors 'none'"; check "CSP forbids framing" $?
-hdr live x-powered-by | grep -q .; [ $? -ne 0 ]; check "no X-Powered-By" $?
+[ "$(code live)" = 200 ]; rc=$?; check "GET $LIVE_HOST/ is 200 (got $(code live))" $rc
+has live "$TEXT"; rc=$?; check "page carries the tenant's own content ('$TEXT')" $rc
+hdr live cache-control | grep -q 's-maxage=60'; rc=$?; check "ISR cache header present (s-maxage=60)" $rc
+hdr live content-security-policy | grep -q "frame-ancestors 'none'"; rc=$?; check "CSP forbids framing" $rc
+hdr live x-powered-by | grep -q .; [ $? -ne 0 ]; rc=$?; check "no X-Powered-By" $rc
 if [ "$EDGE" = 1 ]; then hdr live strict-transport-security | grep -q 'max-age='; check "HSTS set by the edge" $?; fi
 req robots "$SCHEME://$LIVE_HOST/robots.txt"
-[ "$(code robots)" = 200 ]; check "robots.txt is served (got $(code robots))" $?
+[ "$(code robots)" = 200 ]; rc=$?; check "robots.txt is served (got $(code robots))" $rc
 
 echo "B. unknown and suspended hosts"
 req none "$SCHEME://$NONE_HOST/"
-[ "$(code none)" = 404 ]; check "unknown subdomain is 404 (got $(code none))" $?
+[ "$(code none)" = 404 ]; rc=$?; check "unknown subdomain is 404 (got $(code none))" $rc
 req susp "$SCHEME://$SUSP_HOST/"
 case "$(code susp)" in 410|503) ok "suspended site answers $(code susp)";; *) bad "suspended site answered $(code susp), expected 410 or 503";; esac
-has susp "$TEXT"; [ $? -ne 0 ]; check "suspended site shows no tenant content" $?
-hdr susp x-robots-tag | grep -qi noindex; check "suspended page is noindex" $?
+has susp "$TEXT"; [ $? -ne 0 ]; rc=$?; check "suspended site shows no tenant content" $rc
+hdr susp x-robots-tag | grep -qi noindex; rc=$?; check "suspended page is noindex" $rc
 
 echo "C. form post reaches the API"
 started="$(date -u -d '10 seconds ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-10S +%Y-%m-%dT%H:%M:%SZ)"
@@ -91,6 +95,25 @@ case "$(code first)" in
   *)   bad "form post answered $(code first): $(head -c 200 "$TMP/first.b")";;
 esac
 
+echo "C2. the form's signed time (startedAt)"
+req st "$SCHEME://$LIVE_HOST/_luran/forms/$KEY/start" -H 'Sec-Fetch-Site: same-origin'
+case "$(code st)" in
+  200) ok "GET /start answers 200"
+       TOKEN="$(tr -d '\n' < "$TMP/st.b" | sed -n 's/.*"startedAt" *: *"\([^"]*\)".*/\1/p')"
+       printf '%s' "$TOKEN" | grep -Eq '^[0-9]{9,11}\.[A-Za-z0-9_-]{22}$'; rc=$?; check "it carries a signed time of the documented shape (<epoch>.<22 chars>)" $rc
+       hdr st cache-control | grep -qi 'no-store'; check "/start is never cached (no-store)" $?;;
+  *)   bad "GET /start answered $(code st): $(head -c 200 "$TMP/st.b") (an older renderer image has no /start; deploy the image that has it)"; TOKEN="";;
+esac
+req stx "$SCHEME://$LIVE_HOST/_luran/forms/$KEY/start" -H 'Sec-Fetch-Site: cross-site'
+[ "$(code stx)" = 403 ]; rc=$?; check "a cross-site page cannot ask for a signed time (got $(code stx))" $rc
+if [ -n "$TOKEN" ]; then
+  sleep 3   # the API drops an entry shown under 2 seconds ago
+  body_signed="{\"fields\":{\"name\":\"Renderer smoke\",\"email\":\"smoke@example.com\",\"message\":\"staging smoke signed time, safe to delete\"},\"hp\":\"\",\"startedAt\":\"$TOKEN\",\"page\":\"/\"}"
+  req signed -X POST "$SCHEME://$LIVE_HOST/_luran/forms/$KEY" -H 'Content-Type: application/json' -H "Origin: $SCHEME://$LIVE_HOST" \
+    -H 'Sec-Fetch-Site: same-origin' -H "Idempotency-Key: smoke-$$-signed-$RANDOM$RANDOM" --data "$body_signed"
+  [ "$(code signed)" = 202 ]; rc=$?; check "a post carrying the signed time is accepted (got $(code signed))" $rc
+fi
+
 echo "D. forged client-IP headers do not change who the API sees"
 limited=0; edge_limited=0
 for i in 1 2 3 4 5 6 7 8; do
@@ -102,7 +125,7 @@ for i in 1 2 3 4 5 6 7 8; do
 done
 if [ "$limited" = 1 ]; then
   ok "the API rate-limited this one real address despite 8 different forged ones (post $i)"
-  [ -n "$(hdr spoof$i retry-after)" ]; check "429 carries Retry-After ($(hdr spoof$i retry-after))" $?
+  [ -n "$(hdr spoof$i retry-after)" ]; rc=$?; check "429 carries Retry-After ($(hdr spoof$i retry-after))" $rc
 else
   [ "$edge_limited" = 1 ] && bad "only the EDGE limited the posts (non-API 429): the check cannot tell. Raise the edge form burst or retry in a minute" \
     || bad "never limited: forged client-IP headers are being trusted (each post looked like a new visitor), or the API limit is off"
@@ -111,17 +134,17 @@ fi
 if [ "$EDGE" = 1 ]; then
   echo "E. the edge keeps the rest private"
   req http "http://$LIVE_HOST/" ; # plain HTTP goes to https; curl is not told to follow
-  case "$(code http)" in 301|308) hdr http location | grep -q '^https://'; check "http redirects to https (got $(code http))" $?;; *) bad "http answered $(code http), expected a redirect to https";; esac
+  case "$(code http)" in 301|308) hdr http location | grep -q '^https://'; rc=$?; check "http redirects to https (got $(code http))" $rc;; *) bad "http answered $(code http), expected a redirect to https";; esac
   req rv -X POST "$SCHEME://$DOMAIN/api/revalidate" -H 'Content-Type: application/json' --data '{"tags":["host:x.invalid"]}'
-  [ "$(code rv)" = 404 ]; check "POST /api/revalidate on the public bare host is 404 (got $(code rv))" $?
+  [ "$(code rv)" = 404 ]; rc=$?; check "POST /api/revalidate on the public bare host is 404 (got $(code rv))" $rc
   req rv2 -X POST "$SCHEME://$LIVE_HOST/api/revalidate" -H 'Content-Type: application/json' --data '{"tags":["host:x.invalid"]}'
-  [ "$(code rv2)" = 404 ]; check "POST /api/revalidate on a tenant host is 404 (got $(code rv2))" $?
+  [ "$(code rv2)" = 404 ]; rc=$?; check "POST /api/revalidate on a tenant host is 404 (got $(code rv2))" $rc
   req hl "$SCHEME://$DOMAIN/api/health"
-  [ "$(code hl)" = 404 ]; check "/api/health is not public (got $(code hl))" $?
+  [ "$(code hl)" = 404 ]; rc=$?; check "/api/health is not public (got $(code hl))" $rc
   req ed "$SCHEME://$DOMAIN/__editor/anything"
-  [ "$(code ed)" = 404 ]; check "dev editor is not public (got $(code ed))" $?
+  [ "$(code ed)" = 404 ]; rc=$?; check "dev editor is not public (got $(code ed))" $rc
   req big -X POST "$SCHEME://$LIVE_HOST/_luran/forms/$KEY" -H 'Content-Type: application/json' -H "Origin: $SCHEME://$LIVE_HOST" -H 'Sec-Fetch-Site: same-origin' --data "{\"fields\":{\"message\":\"$(head -c 20000 /dev/zero | tr '\0' a)\"}}"
-  [ "$(code big)" = 413 ]; check "a 20 KB form body is refused at the edge with 413 (got $(code big))" $?
+  [ "$(code big)" = 413 ]; rc=$?; check "a 20 KB form body is refused at the edge with 413 (got $(code big))" $rc
 fi
 
 echo "F. the stored visitor address is the caller's own, not the edge's"
