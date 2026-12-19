@@ -1,7 +1,7 @@
 /**
  * Live verification of host routing, ISR and revalidation against a RUNNING renderer + mock API.
  *   npx tsx scripts/mock-api.ts &
- *   LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key REVALIDATE_SECRET=s3cret-test next start -p 3120 &
+ *   LURAN_LOCAL_VERIFY=1 LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key REVALIDATE_SECRET=s3cret-test next start -p 3120 &
  *   RENDERER=http://127.0.0.1:3120 npx tsx scripts/verify-routing.ts
  * Prints one line per check; exit code 1 on any failure.
  */

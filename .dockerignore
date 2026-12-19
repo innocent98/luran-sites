@@ -1,10 +1,26 @@
+# Build context hygiene: nothing secret, nothing local, nothing the image does not run.
+.git
+.github
+.env*
+*.pem
 node_modules
 .next
-.git
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+npm-debug.log*
+
+# local harnesses and their output (the renderer never reads these in the container).
+# NOT excluded: scripts/, fixtures/ and schema/, because `next build` type-checks the tests that import them.
+sites
 qa-out
 .qa-cache
 scratch
-sites
 docs
-public
+deploy
+Dockerfile
+.dockerignore
 *.log

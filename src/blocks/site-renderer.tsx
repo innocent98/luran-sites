@@ -9,6 +9,7 @@ import type { CSSProperties } from "react";
 import type { Bound } from "@/api/schema";
 import type { Section, SiteSpec } from "@/spec";
 import { EMPTY_BOUND, withBoundContact } from "./lib/bound";
+import { widgetConfig } from "./lib/widget-config";
 import { LuranWidget } from "./client/luran-widget";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import { About } from "./sections/about";
@@ -85,7 +86,7 @@ export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound =
         ))}
       </main>
       <SiteFooter ctx={ctx} />
-      {!preview && spec.chat.enabled && tenantId && publicKey ? <LuranWidget tenantId={tenantId} publicKey={publicKey} /> : null}
+      {!preview && spec.chat.enabled && tenantId && publicKey ? <LuranWidget tenantId={tenantId} publicKey={publicKey} config={widgetConfig()} /> : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@
  *   npx tsx scripts/qa-bench.ts                    # run what is missing, then write the report
  *   npx tsx scripts/qa-bench.ts --report           # only regenerate docs/qa/seeded-defect-report.md from stored results
  *   npx tsx scripts/qa-bench.ts --sites glow-salon --defects overflow-hero-heading
- * Needs the renderer on QA_RENDER_PORT (default 3110): `npm run build && npx next start -p 3110`.
+ * Needs the renderer on QA_RENDER_PORT (default 3110): `npm run build && LURAN_LOCAL_VERIFY=1 npx next start -p 3110`.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -77,7 +77,7 @@ async function main() {
   const api = createMockApi({ port: API });
   await api.listen();
   const rend = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(REND)], {
-    env: { ...process.env, NODE_ENV: "production", SITES_SOURCE: "api", LURAN_API_BASE: `http://127.0.0.1:${API}/api/v1`, RENDERER_KEY: "mock-renderer-key", SITES_DOMAIN: "localhost", SITES_INSECURE_ORIGIN: "1", RENDERER_CLIENT_IP_HEADER: "x-real-ip" },
+    env: { ...process.env, NODE_ENV: "production", SITES_SOURCE: "api", LURAN_API_BASE: `http://127.0.0.1:${API}/api/v1`, RENDERER_KEY: "mock-renderer-key", SITES_DOMAIN: "localhost", SITES_INSECURE_ORIGIN: "1", RENDERER_CLIENT_IP_HEADER: "x-real-ip", LURAN_LOCAL_VERIFY: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";

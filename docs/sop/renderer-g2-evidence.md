@@ -7,7 +7,7 @@ G2 asks for proof, not claims: axe on every showcase, keyboard walk, reduced mot
 
 ## How to re-run
 ```bash
-npm run build && SITES_DOMAIN=localhost SITES_INSECURE_ORIGIN=1 npx next start -p 3120   # disk mode
+npm run build && LURAN_LOCAL_VERIFY=1 SITES_DOMAIN=localhost SITES_INSECURE_ORIGIN=1 npx next start -p 3120   # disk mode
 npx tsx scripts/g2-evidence.ts --port 3120 --sites danfo-strength,adebayo-fashion,mama-nkechi-kitchen,glow-salon --out docs/evidence/g2 --shots
 bash scripts/safety-proof.sh > docs/evidence/g2/safety-grep.txt
 npx lighthouse@12 http://<site>.localhost:3120/ --form-factor=mobile --only-categories=performance,accessibility,seo   # not a repo dependency

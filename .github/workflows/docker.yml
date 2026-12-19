@@ -1,0 +1,99 @@
+name: Docker Build and Push
+
+# Actions are pinned to commit SHAs (this workflow holds a packages:write token); the tag each SHA was resolved from is in the comment.
+
+# Mirrors the API repo's docker.yml: same registry (GHCR), same tag scheme, same action versions. The renderer image is ONE image for
+# every environment (settings arrive at run time), so the tag is simply the git commit: ghcr.io/<owner>/luran-sites:<short sha>
+# and :<long sha>, plus :main for the tip. Staging deploys a chosen sha; production later promotes the same sha.
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+    # Docs-only PRs do not change the image. (A push to main always builds, so every main commit has an image to deploy.)
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to Container registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=sha
+            type=sha,format=long
+
+      # Build once into the local daemon and test THAT image before anything is pushed: it must refuse to boot without its
+      # settings, and with them be healthy, non-root and happy on a read-only filesystem (deploy/image-smoke.sh).
+      - name: Build image (local, for the boot test)
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          tags: luran-sites:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Boot test (fail closed, healthy, non-root, read-only)
+        run: deploy/image-smoke.sh luran-sites:ci
+
+      # The real nginx files (deploy/edge) in front of this image and a mock Luran API: the whole staging smoke, the forged-header
+      # control experiment, header stripping. Needs node only to run the mock (src/api/mock-server.ts).
+      - name: Set up Node (for the mock API)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Edge rehearsal (nginx + image + mock API)
+        run: deploy/edge-rehearsal.sh luran-sites:ci
+
+      # Same layers, so this is a cache hit; it only adds the registry tags.
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha

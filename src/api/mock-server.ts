@@ -14,7 +14,7 @@ import { isIP } from "node:net";
 import path from "node:path";
 
 type State = "published" | "unpublished" | "suspended_abuse" | "suspended_paused" | "down";
-export type MockOptions = { port?: number; key?: string; sitesDir?: string; boundDir?: string; domain?: string };
+export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; domain?: string };
 
 const SCENARIOS: Record<string, State> = {
   "unpublished-demo": "unpublished",
@@ -236,5 +236,5 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
     }
   });
 
-  return { server, stats, listen: () => new Promise((r) => server.listen(opts.port ?? 4010, "127.0.0.1", () => r((server.address() as { port: number }).port))) };
+  return { server, stats, listen: () => new Promise((r) => server.listen(opts.port ?? 4010, opts.host ?? "127.0.0.1", () => r((server.address() as { port: number }).port))) };
 }
