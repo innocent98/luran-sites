@@ -201,9 +201,17 @@ The dashboard shows a draft by embedding `https://<slug>.<sites-domain>/<path>?p
 
 1. BE mints the token on `POST /sites/{siteId}/preview-token` (tenant JWT, owner only) and returns `{ "url": "...", "expiresAt": "..." }`.
 2. Token: JWT, alg **EdDSA (Ed25519)**, header `typ: "luran-preview"`; claims `iss: "luran-api"`, `aud: "luran-renderer-preview"`, `sub: <siteId>`, `ver: <versionId>`, `iat`, `exp` (at most 30 minutes after `iat`), `jti`. The renderer holds only the PUBLIC key (`PREVIEW_PUBLIC_KEY`, rotated with a `kid` header).
-3. The renderer verifies signature, `aud`, `exp`, that `sub` matches the host's site, and fetches the version with `GET /public/sites/{siteId}/versions/{versionId}` (auth `X-Renderer-Key`; same body as section 1 with `state: "draft"`; `404 version_not_found`). It then sets an httpOnly, `Secure`, `SameSite=None; Partitioned` cookie scoped to that host and redirects to the same URL without `pt`, so tokens never linger in history or `Referer`.
-4. Preview responses carry `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, and `Content-Security-Policy: frame-ancestors <dashboard origins>`. Non-preview responses carry `frame-ancestors 'none'`.
+3. The renderer verifies signature, `aud`, `exp`, that `sub` matches the host's site, and fetches the version with `GET /public/sites/{siteId}/versions/{versionId}` (auth `X-Renderer-Key`; same body as section 1 with `state: "draft"`; `404 version_not_found`). It then sets an httpOnly, `Secure`, `SameSite=None; Partitioned` cookie scoped to that host and redirects (303) to the same URL without `pt`, so tokens never linger in history or `Referer`.
+4. Preview responses carry `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: frame-ancestors <dashboard origins>`. Non-preview responses carry `frame-ancestors 'none'`.
 5. Without a valid token `?preview=1` is ignored (the normal published page renders, not framable).
+
+### Token hygiene (the `pt` query parameter is a bearer credential)
+
+- **Every** request carrying a `pt` parameter, valid or not, on any host and any outcome (redirect, page, status page, 404), is answered with `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`. Such a request never reaches the ISR or any shared cache: the proxy answers it itself with a `303` and nothing is rendered for it.
+- The redirect target is the same URL **without `pt`** (all occurrences; other parameters kept). A valid token additionally sets the cookie `luran_pv` (httpOnly, `Secure`, host-only, `Path=/`, `Max-Age` = the token's remaining life, 30 minutes at most). A bad, expired, wrong-site or unflagged token sets no cookie; the visitor simply gets the normal page after the redirect, so a bad token cannot show a draft.
+- The token is never copied into a rewrite target, a render, an error or a log line by the renderer (it logs no request URLs; `next dev`'s own request log is development-only). **Edge access logs are the operator's:** configure nginx/the CDN to log `$uri` (or strip `pt=` from `$request_uri`) for the sites hosts, and the API should do the same for its own preview URLs.
+- Cookie `SameSite` is `None; Partitioned`, not `Lax`, on purpose: the dashboard embeds the preview in a cross-site iframe, where a `Lax` cookie is never sent. The cookie is only usable together with the signed-token checks and the dashboard-only `frame-ancestors`.
+- Tested in `src/proxy.test.ts` (valid, expired, wrong site, tampered, junk, no flag, empty, repeated, missing host, internal prefix, renderer host).
 
 ## 7. Not in this contract
 

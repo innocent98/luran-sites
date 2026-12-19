@@ -27,7 +27,33 @@ const PV_HEADER = "x-luran-preview-ver";
 /** Unsigned previews exist only for the local editor harness reading sites/*.json. */
 const unsignedPreviewAllowed = () => sourceMode() === "disk" && (process.env.NODE_ENV !== "production" || process.env.PREVIEW_ALLOW_UNSIGNED === "1");
 
+/**
+ * A preview token (`pt`) is a bearer credential, so a request that carries one is hardened whatever its outcome:
+ * never cacheable (no ISR, no shared cache) and never leaked through Referer. The token is also dropped from every
+ * URL the renderer builds (rewrite targets, redirects), so it cannot reach a cache key, a render, a log line or an
+ * error report from inside this app. Edge access logs are outside it: see docs/public-api.md section 6.
+ */
+function harden(res: Response): Response {
+  res.headers.set("cache-control", "private, no-store");
+  res.headers.set("referrer-policy", "no-referrer");
+  res.headers.set("x-robots-tag", "noindex, nofollow");
+  return res;
+}
+
+/** The same URL without any `pt`, on the host the visitor used. Never a trailing `?`. */
+function withoutToken(req: NextRequest): string {
+  const qs = new URLSearchParams(req.nextUrl.searchParams);
+  qs.delete("pt");
+  const q = qs.toString();
+  return `${req.nextUrl.protocol}//${req.headers.get("host")}${req.nextUrl.pathname}${q ? `?${q}` : ""}`;
+}
+
 export async function proxy(req: NextRequest) {
+  const res = await route(req);
+  return req.nextUrl.searchParams.has("pt") ? harden(res) : res;
+}
+
+async function route(req: NextRequest): Promise<Response> {
   const host = normalizeHost(req.headers.get("host"));
   if (!host) return new Response("Bad request", { status: 400 });
   const { pathname, search, searchParams } = req.nextUrl;
@@ -45,33 +71,36 @@ export async function proxy(req: NextRequest) {
     return statusResponse("unavailable");
   }
 
-  // ?preview=1 is honoured only with a signed token (or the local disk harness). Anything else is ignored.
-  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && !(gate.kind === "suspended")) {
+  // A token never travels further than this function. Valid for this site: it becomes a cookie and the URL is
+  // cleaned. Anything else (expired, wrong site, no preview flag, junk): the URL is cleaned and the page renders as
+  // it would without a token, so a bad token can neither show a draft nor end up in a cached page.
+  if (searchParams.has("pt")) {
+    const pt = searchParams.get("pt") ?? "";
+    const res = NextResponse.redirect(withoutToken(req), 303);
+    if (searchParams.get("preview") === "1" && pt && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
+      const v = verifyPreviewToken(pt, { siteId: gate.siteId });
+      if (v.ok) {
+        // Host-only, httpOnly, Secure. SameSite=None; Partitioned (not Lax) because the dashboard embeds the preview
+        // in a cross-site iframe, where a Lax cookie is never sent. Lives no longer than the token (30 min at most).
+        res.cookies.set(PV_COOKIE, pt, { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/", maxAge: Math.max(1, v.claims.exp - Math.floor(Date.now() / 1000)) });
+        for (const [k, val] of Object.entries(previewHeaders())) res.headers.set(k, val);
+      }
+    }
+    return res;
+  }
+
+  // ?preview=1 is honoured only with a signed cookie (or the local disk harness). Anything else is ignored.
+  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended") {
     const rest = `${pathname === "/" ? "" : pathname}`;
     if (unsignedPreviewAllowed() && gate.kind === "published") {
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { headers: previewHeaders() });
     }
-    const pt = searchParams.get("pt");
-    if (pt) {
-      const v = verifyPreviewToken(pt, { siteId: gate.siteId });
-      if (v.ok) {
-        // Move the token out of the URL (history, Referer) into a host-only httpOnly cookie, then reload.
-        const qs = new URLSearchParams(searchParams);
-        qs.delete("pt");
-        const clean = `${req.nextUrl.protocol}//${req.headers.get("host")}${pathname}?${qs.toString()}`;
-        const res = NextResponse.redirect(clean, 303);
-        res.cookies.set(PV_COOKIE, pt, { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/", maxAge: Math.max(1, v.claims.exp - Math.floor(Date.now() / 1000)) });
-        for (const [k, val] of Object.entries(previewHeaders())) res.headers.set(k, val);
-        return res;
-      }
-    } else {
-      const cookie = req.cookies.get(PV_COOKIE)?.value;
-      const v = cookie ? verifyPreviewToken(cookie, { siteId: gate.siteId }) : null;
-      if (v?.ok) {
-        const requestHeaders = new Headers(req.headers);
-        requestHeaders.set(PV_HEADER, v.claims.ver); // set after any client-supplied value: overwritten, never trusted
-        return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { request: { headers: requestHeaders }, headers: previewHeaders() });
-      }
+    const cookie = req.cookies.get(PV_COOKIE)?.value;
+    const v = cookie ? verifyPreviewToken(cookie, { siteId: gate.siteId }) : null;
+    if (v?.ok) {
+      const requestHeaders = new Headers(req.headers);
+      requestHeaders.set(PV_HEADER, v.claims.ver); // set after any client-supplied value: overwritten, never trusted
+      return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { request: { headers: requestHeaders }, headers: previewHeaders() });
     }
   }
 
