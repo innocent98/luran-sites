@@ -38,7 +38,7 @@ visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──1
 | `RENDERER_HOSTS` | yes in compose | extra hostnames that mean "the renderer itself" so the API's purge (`Host: renderer`) is not taken for a tenant | `renderer` |
 | `LURAN_WIDGET_ENV`, `LURAN_WIDGET_API_BASE`, `LURAN_WIDGET_ORIGINS` | no | chat widget on tenant sites: stack it talks to, and the origins the page CSP allows (https only) | `staging`, `https://staging-api.luranai.com/api/v1`, cdn + staging-api + chat origins; override with `RENDERER_WIDGET_*` in `.env` |
 | `LURAN_WIDGET_SRC`, `LURAN_WIDGET_CHAT_APP_URL` | no | widget script URL / chat app URL, if not the production defaults | unset |
-| `PREVIEW_PUBLIC_KEY(S)`, `PREVIEW_FRAME_ANCESTORS` | no (warning) | editor preview iframe: Ed25519 public key and the dashboard origin that may frame it | unset until dashboard wave 2 (previews then answer "not authorised", published sites unaffected) |
+| `PREVIEW_PUBLIC_KEY(S)`, `PREVIEW_FRAME_ANCESTORS` | no (warning) | editor preview iframe: Ed25519 public key and the dashboard origin that may frame it | derived from the API env by `deploy_renderer_staging.sh`: `SITE_PREVIEW_PUBLIC_KEY` -> `PREVIEW_PUBLIC_KEY`, `SITE_PREVIEW_FRAME_ANCESTORS` -> `PREVIEW_FRAME_ANCESTORS`. Both or neither (see Step 9); neither = previews answer "not authorised", published sites unaffected |
 | `LURAN_REPORT_URL` | no | "Report this site" page | default `https://luranai.com/report-site` |
 | `PORT`, `HOSTNAME`, `NODE_ENV`, `NODE_OPTIONS` | fixed | set by the image / compose | |
 | **Refused in production** | | `SITES_SOURCE=disk`, `PREVIEW_ALLOW_UNSIGNED`, `SITES_INSECURE_ORIGIN`, `LURAN_ALLOW_DEMO_WIDGET`, `EDITOR_ENABLED`, `EDITOR_TOKEN`; a `SITES_DOMAIN` of `beyrictech.com` or any subdomain of it | local development only. A laptop can run a production build with `LURAN_LOCAL_VERIFY=1` **and** an explicitly set loopback `SITES_DOMAIN` (`localhost`, `127.0.0.1`, `*.localhost`); an unset `SITES_DOMAIN` does not count, and the boot logs `LOCAL VERIFY MODE ... checks are OFF` when it is used |
@@ -52,7 +52,7 @@ visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──1
 | `SITE_RENDERER_REVALIDATE_SECRET` | `openssl rand -hex 32` | secret, a DIFFERENT value from the key |
 | `SITE_RENDERER_REVALIDATE_URL` | `http://renderer:3000/api/revalidate` | non-secret; over the compose network, not the internet |
 | `SITE_BUILDER_ENABLED` | stays `false` | **do not change** |
-| later, dashboard wave 2 | `SITE_PREVIEW_PRIVATE_KEY`, `SITE_PREVIEW_KEY_ID`; renderer `PREVIEW_PUBLIC_KEY`, `PREVIEW_FRAME_ANCESTORS` | not needed for this runbook |
+| editor preview (dashboard wave 2), optional | `SITE_PREVIEW_PRIVATE_KEY` (secret), `SITE_PREVIEW_PUBLIC_KEY`, `SITE_PREVIEW_FRAME_ANCESTORS`, `SITE_PREVIEW_KEY_ID` (default `k1`) | **Step 9**. Not needed for the sites themselves |
 
 The staging stack lives in `/opt/luran-staging` on the VPS (compose project `luran_staging`). Check what it already holds (names only, no values):
 
@@ -185,6 +185,19 @@ Expected: `RESULT: 22 passed, 0 failed, 0 skipped` (the exact number is printed)
 
 What each part proves is in the header of `deploy/smoke-staging.sh`. The forged-IP part (D) is the one to read if it fails: it means a header a visitor sent changed who the API thinks they are.
 
+### Step 9: editor preview for the dashboard (optional; lead and owner, after Step 6)
+The dashboard's editor shows a draft in an iframe of `https://<slug>.staging-sites.luranai.com/...?preview=1&pt=<token>`. The API signs the token (Ed25519, private key in the API only); the renderer verifies it with the public key and lets only the dashboard's origin frame the page. Nothing here is needed for published sites.
+1. **Renderer fix first.** luran-sites PR "PREVIEW_PUBLIC_KEY now verifies tokens that carry a kid" must be merged and its image deployed (Step 6): the API always puts a `kid` in the token, and before the fix the single-key setting only matched kid-less tokens (`unknown_key`, so every preview failed). Check the `push` job built it; deploy the new digest.
+2. **Generate the pair** (on a Mac, backend repo, a directory OUTSIDE any git checkout; it prints paths and the key id only, never a key, and refuses to overwrite):
+   ```bash
+   cd <your backend clone> && poetry run python scripts/gen_site_preview_keypair.py --out-dir ~/luran-preview-keys
+   ```
+   It writes `site-preview-private.env` (`SITE_PREVIEW_PRIVATE_KEY=...`) and `site-preview-public.env` (`SITE_PREVIEW_PUBLIC_KEY=...`), mode 600, one line each, in the exact format the API and the renderer read.
+3. **Lead: add four names to the encrypted staging env** through the env PR (do not paste the lines in chat; append the two files with the env tooling): `SITE_PREVIEW_PRIVATE_KEY`, `SITE_PREVIEW_PUBLIC_KEY`, `SITE_PREVIEW_FRAME_ANCESTORS` (the staging dashboard origin, e.g. `https://app-staging.luranai.com`; several origins separated by spaces; https only, no wildcard, no path), and `SITE_PREVIEW_KEY_ID` only if you passed another `--kid`. Then **delete the two files**.
+4. Merge the env PR (the API redeploys and loses the renderer network: run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` while CD does not do it), then redeploy the renderer so it picks the values up: `bash scripts/deploy_renderer_staging.sh ghcr.io/innocent98/luran-sites@sha256:<digest>`.
+   The script refuses to start the renderer if only one of the two renderer values is set, if the "public" key is actually a private key, if an origin is not a plain https origin, or if the public key is not the pair of the private key the running API holds (it compares them inside the API container and prints no key). It says `editor preview ON` when it wrote them. With neither set it behaves as before and says `editor preview off`.
+5. Check: open the editor in the dashboard; the iframe shows the draft. From a shell, `curl -sI 'https://<slug>.staging-sites.luranai.com/?preview=1&pt=bad'` must not show the draft, and a normal visit to the site must be unchanged. Rotate by generating a new pair and repeating 3 and 4 (tokens live 15 minutes).
+
 ## 3. Roll back (any step, independently)
 
 | Undo | Command |
@@ -195,6 +208,7 @@ What each part proves is in the header of `deploy/smoke-staging.sh`. The forged-
 | the certificate | `sudo certbot delete --cert-name staging-sites.luranai.com` (after the vhost is removed) |
 | DNS | delete the two A records in Cloudflare |
 | the env values | revert the env PR (the renderer then refuses to start, and the API's purge URL is empty, so purges are skipped) |
+| editor preview | remove the two renderer names from the staging env (`SITE_PREVIEW_PUBLIC_KEY`, `SITE_PREVIEW_FRAME_ANCESTORS`) and redeploy the renderer: previews answer "not authorised", published sites unaffected |
 | the seed | nothing to undo: two idle sites under a tenant nobody can sign in to. Remove only if you want a clean database |
 
 ## 4. Look at it working

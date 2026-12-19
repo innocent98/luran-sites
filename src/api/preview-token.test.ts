@@ -48,3 +48,26 @@ test("every way to be wrong is refused with a reason", () => {
   tampered[1] = enc({ iss: "luran-api", aud: "luran-renderer-preview", sub: "site_a", ver: "ver_other", iat: sec - 5, exp: sec + 600, jti: "j1" });
   assert.equal(check(tampered.join(".")).ok, false, "payload tampering breaks the signature");
 });
+
+test("PREVIEW_PUBLIC_KEY (one PEM, newlines escaped as the env file holds it) verifies a token that carries a kid", () => {
+  const saved = { one: process.env.PREVIEW_PUBLIC_KEY, many: process.env.PREVIEW_PUBLIC_KEYS };
+  try {
+    delete process.env.PREVIEW_PUBLIC_KEYS;
+    process.env.PREVIEW_PUBLIC_KEY = kp.publicKey.export({ type: "spki", format: "pem" }).toString().trim().replace(/\n/g, "\\n");
+    const fromEnv = (t: string) => verifyPreviewToken(t, { siteId: "site_a", now: NOW });
+    assert.ok(fromEnv(mint({}, { kid: "k1" })).ok, "the API always sends a kid");
+    assert.ok(fromEnv(mint({}, { kid: "any-other-id" })).ok, "the single key is not tied to a kid");
+    const wrong = fromEnv(mint({}, {}, other.privateKey));
+    assert.ok(!wrong.ok && wrong.reason === "bad_signature");
+    // with the keyed form only, an unknown kid is still refused
+    delete process.env.PREVIEW_PUBLIC_KEY;
+    process.env.PREVIEW_PUBLIC_KEYS = JSON.stringify({ k1: kp.publicKey.export({ type: "spki", format: "pem" }).toString() });
+    const unknown = fromEnv(mint({}, { kid: "zzz" }));
+    assert.ok(!unknown.ok && unknown.reason === "unknown_key");
+    assert.ok(fromEnv(mint({}, { kid: "k1" })).ok);
+  } finally {
+    for (const [k, v] of [["PREVIEW_PUBLIC_KEY", saved.one], ["PREVIEW_PUBLIC_KEYS", saved.many]] as const) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
