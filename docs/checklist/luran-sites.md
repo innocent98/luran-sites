@@ -29,8 +29,26 @@ M2 renderer production (PR #4 `feature/site-renderer-production` QA fixes; PR #5
 - [ ] CSP `script-src` without `'unsafe-inline'` (blocked by ISR; see SOP)
 - [x] Form submission: `form` section + `POST /_luran/forms/{key}` against the real endpoint shape, "Report this site" footer link (2026-12-19, `docs/sop/renderer-forms-report.md`, evidence `docs/evidence/forms/`)
 - [ ] Form: Turnstile (`turnstileToken`) widget when a form enables it; real-API live capture once BE PR #285 is deployed
-- [ ] Shared ISR cache handler before running more than one instance; pin GitHub Actions SHAs
+- [ ] Shared ISR cache handler before running more than one instance
+- [ ] Pin GitHub Actions SHAs in `ci.yml` (done for `docker.yml`, 2026-12-19)
 - [ ] Real photography for the showcases (all art is generated)
+
+## Module: Renderer staging deploy (branch `feature/renderer-staging-deploy`, 2026-12-19)
+SOP: `docs/sop/renderer-staging-deploy.md`. Runbook: `docs/runbook/renderer-staging.md`. Compose, deploy script and seed live in the API repo (`feature/renderer-staging-compose`).
+
+- [x] Production Dockerfile (multi-stage, non-root, standalone, healthcheck, digest-pinned base) + `.dockerignore`
+- [x] CI "Docker Build and Push" to GHCR (tags `sha-<short>`), with image smoke and edge rehearsal before push
+- [x] Fail-closed production boot check, with unit tests and an image-level test
+- [x] Widget config moved to run-time variables (one image for every environment)
+- [x] `/api/health` liveness route
+- [x] Edge nginx config (wildcard, TLS, client-IP overwrite, header strip, rate limits, 16 KiB cap, `/api` private)
+- [x] Public staging smoke script; edge rehearsal proves forged client-IP headers never reach the API
+- [x] Owner runbook (DNS, wildcard certificate, nginx, GHCR, deploy, seed, smoke, rollback)
+- [ ] Owner: DNS, certificate, nginx files, GHCR login on the VPS
+- [ ] Lead: env PR (`SITES_BASE_DOMAIN`, `SITE_RENDERER_KEYS`, `SITE_RENDERER_REVALIDATE_SECRET`, `SITE_RENDERER_REVALIDATE_URL`), needs the owner's word
+- [ ] First run of `deploy/smoke-staging.sh` against the real staging API
+- [ ] Sync the API's vendored contract so the `form` section type is accepted
+- [ ] Preview env passthrough with dashboard wave 2; custom-domain TLS; production sites domain
 
 ## Module: Edit loop (stream C): spike DONE, productisation open
 Report: `docs/spike/c-report.md`. SOP: `docs/sop/edit-loop.md`. FE guide: `docs/fe-integration-guide-edit-api.md`.

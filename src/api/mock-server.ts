@@ -6,7 +6,7 @@
  * Hosts: `<slug>.localhost` serves sites/<slug>.json. Scenario slugs override the state:
  *   unpublished-demo, suspended-abuse-demo, suspended-paused-demo, down-demo (500), moved-demo (primaryHost differs)
  * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats,
- * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits
+ * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits, POST /__mock/reset-entries
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -14,7 +14,7 @@ import { isIP } from "node:net";
 import path from "node:path";
 
 type State = "published" | "unpublished" | "suspended_abuse" | "suspended_paused" | "down";
-export type MockOptions = { port?: number; key?: string; sitesDir?: string; boundDir?: string; domain?: string };
+export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; domain?: string };
 
 const SCENARIOS: Record<string, State> = {
   "unpublished-demo": "unpublished",
@@ -112,6 +112,10 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (p === "/__mock/entries") return send(res, 200, entries);
         if (p === "/__mock/reset-limits") {
           limits.clear();
+          return send(res, 200, { ok: true });
+        }
+        if (p === "/__mock/reset-entries") {
+          entries.length = 0;
           return send(res, 200, { ok: true });
         }
         const b = JSON.parse((await readBody(req)) || "{}");
@@ -236,5 +240,5 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
     }
   });
 
-  return { server, stats, listen: () => new Promise((r) => server.listen(opts.port ?? 4010, "127.0.0.1", () => r((server.address() as { port: number }).port))) };
+  return { server, stats, listen: () => new Promise((r) => server.listen(opts.port ?? 4010, opts.host ?? "127.0.0.1", () => r((server.address() as { port: number }).port))) };
 }

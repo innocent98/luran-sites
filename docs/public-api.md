@@ -130,6 +130,8 @@ Freshness: each `by-host` result is cached per host for at most **60 s** (safety
 
 ## 3. Purging the renderer's cache
 
+Staging and production reach it over the compose network (`http://renderer:3000/api/revalidate`, `Host: renderer`, listed in the renderer's `RENDERER_HOSTS`); the public edge answers 404 for every `/api/*` path. `GET /api/health` (liveness, `{"ok":true}`) is for the container healthcheck only and is not public either. Deploy and config contract: `docs/runbook/renderer-staging.md`.
+
 `POST https://<renderer-origin>/api/revalidate` (the renderer's own origin; one per environment)
 
 Headers: `Authorization: Bearer <REVALIDATE_SECRET>` (constant-time compare), `Content-Type: application/json`.
@@ -226,6 +228,8 @@ Every published tenant page has a footer link **Report this site** (never in the
 No endpoint. The publish step writes the widget credentials into the published spec: `spec.chat = { "enabled": true, "tenantId": "<tenant uuid>", "publicKey": "pk_live_...", "greeting": "..." }`
 (never from tenant-editable input; `publicKey` is public by design). The renderer loads the Luran widget script and calls `Luran.init({ tenantId, apiKey: publicKey })`
 **only when `chat.enabled` and both values are present**; there is no demo-credential fallback in production builds.
+
+The widget's script URL, stack and allowed origins are **run-time** settings of the renderer (`LURAN_WIDGET_SRC`, `LURAN_WIDGET_ENV`, `LURAN_WIDGET_API_BASE`, `LURAN_WIDGET_CHAT_APP_URL`, `LURAN_WIDGET_ORIGINS`), so one image serves every environment; the older `NEXT_PUBLIC_LURAN_*` names still work as fallbacks.
 
 ## 6. Preview of unpublished versions (editor iframe)
 

@@ -1,0 +1,229 @@
+# Runbook: deploy the sites renderer to STAGING
+
+Audience: Adebayo (owner), and the lead session for the merge and env steps. Nothing here touches production. `SITE_BUILDER_ENABLED` stays `false`.
+Steps marked **OWNER** need your hands (DNS, a certificate, the VPS, a GitHub token); the rest the lead does. Commands are exact; replace only `<angle brackets>`.
+
+## 0. What you are building
+
+```
+visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──127.0.0.1:3100──>  luran_staging_renderer  ──http://api:8000──>  luran_staging_api
+          *.staging-sites.luranai.com                              (renderer image)      ^                                          (purges the renderer at
+                                                                                          └──── http://renderer:3000/api/revalidate ───┘  http://renderer:3000, never via nginx)
+```
+
+| Decision | Choice | Why |
+|---|---|---|
+| Staging sites domain | **`staging-sites.luranai.com`**; tenants at `<slug>.staging-sites.luranai.com`; the bare name is the renderer's own landing page | mirrors `staging-api.luranai.com`; one label under `luranai.com`; leaves the production sites domain free (it is a config value, `SITES_BASE_DOMAIN`, never `beyrictech.com`) |
+| DNS records | `A staging-sites` and `A *.staging-sites` to the VPS, **DNS only (grey cloud)** | Cloudflare's free Universal SSL covers `*.luranai.com` only, one level. `*.staging-sites.luranai.com` is two levels, so a proxied record would have no valid certificate (it needs paid Advanced Certificate Manager). Grey cloud also gives nginx the real visitor address in `$remote_addr`, which is what the client-IP rule needs |
+| TLS, staging | **one Let's Encrypt wildcard certificate** (`staging-sites.luranai.com` + `*.staging-sites.luranai.com`) by the DNS-01 challenge with the Cloudflare plugin; certbot renews it by itself | a wildcard needs DNS-01; automatic renewal; one cert for every tenant |
+| TLS, custom domains (later) | **Cloudflare for SaaS (custom hostnames)** if the sites domain ends up in a Cloudflare zone; otherwise **Caddy with on-demand TLS** behind an `ask` endpoint on the API that answers 200 only for verified domains | a customer CNAMEs `www.shop.ng` to us and nobody edits nginx; certificates are issued per hostname on demand. Not for now: needs the real sites domain and a domain-check endpoint on the API (follow-up) |
+| Image | built by `.github/workflows/docker.yml` on every push to `main` and **deployed by digest**: `ghcr.io/innocent98/luran-sites@sha256:<64 hex>`, printed in the `push` job's summary (the tag `sha-<short>` also works) | same registry as the API image. ONE image for every environment: all settings are run-time variables. The digest names the exact bytes that passed the boot test and the edge rehearsal: the build and test job has no registry token, and the separate `push` job (the only one with `packages: write`) pushes that same tested image without running any repository code |
+| Network | the renderer is on its **own** network `luran_staging_renderer_net`, shared with the API and nothing else (not the default network, where redis and qdrant have no password). The deploy script creates it and refuses any other member; CD re-attaches the API after every staging deploy; after a manual `docker compose up -d` run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` | the renderer is the internet-facing part of the stack, so a compromise must not reach the databases |
+| Where the compose service lives | `docker-compose.renderer.yml` in the **API repo**, layered on `docker-compose.prod.yml` | the precedent: the WhatsApp sidecar. Staging runs it by `scripts/deploy_renderer_staging.sh`, never by CD (the image comes from another repo) |
+| Where the nginx files live | `deploy/edge/` in **this** repo | they are tested in CI against the real image (`deploy/edge-rehearsal.sh`); copy them to the VPS by hand (the VPS has no access to this private repo) |
+| Renderer secrets | **no new secret names.** The deploy script derives the renderer's key, purge secret and domain from the API's own `.env` values | the two sides can never drift apart |
+| Smoke data | `scripts/seed_staging_renderer_smoke.py` (API repo) creates two sites straight in the database | the builder is off, so nobody can publish a site through the app |
+
+## 1. Config contract (names and purpose only; values are never written down)
+
+**Renderer** (container `luran_staging_renderer`; set by `docker-compose.renderer.yml` and `.env.renderer`). In production mode the process **refuses to start** (exit 1, names the variable, prints no value) if a required one is missing or a placeholder: `src/config/production-env.ts`, tested in `src/config/production-env.test.ts` and in `deploy/image-smoke.sh`.
+
+| Variable | Required | Purpose | Staging value / source |
+|---|---|---|---|
+| `LURAN_API_BASE` | yes | the API the renderer reads (`/public/sites/*`). Must end `/api/v1`, not loopback | `http://api:8000/api/v1` (compose default) |
+| `RENDERER_KEY` | yes, 32+ chars | sent as `X-Renderer-Key`; the API must hold it in `SITE_RENDERER_KEYS` | derived: first entry of `SITE_RENDERER_KEYS` |
+| `REVALIDATE_SECRET` | yes, 32+ chars, different from the key | the bearer the API sends to purge the cache | derived: `SITE_RENDERER_REVALIDATE_SECRET` |
+| `SITES_DOMAIN` | yes | the sites domain: the bare name is the renderer's own host, `<slug>.<it>` are tenants | derived: `SITES_BASE_DOMAIN` |
+| `RENDERER_CLIENT_IP_HEADER` | yes | the ONE header trusted for the visitor's IP | `x-real-ip` (nginx overwrites it) |
+| `RENDERER_HOSTS` | yes in compose | extra hostnames that mean "the renderer itself" so the API's purge (`Host: renderer`) is not taken for a tenant | `renderer` |
+| `LURAN_WIDGET_ENV`, `LURAN_WIDGET_API_BASE`, `LURAN_WIDGET_ORIGINS` | no | chat widget on tenant sites: stack it talks to, and the origins the page CSP allows (https only) | `staging`, `https://staging-api.luranai.com/api/v1`, cdn + staging-api + chat origins; override with `RENDERER_WIDGET_*` in `.env` |
+| `LURAN_WIDGET_SRC`, `LURAN_WIDGET_CHAT_APP_URL` | no | widget script URL / chat app URL, if not the production defaults | unset |
+| `PREVIEW_PUBLIC_KEY(S)`, `PREVIEW_FRAME_ANCESTORS` | no (warning) | editor preview iframe: Ed25519 public key and the dashboard origin that may frame it | unset until dashboard wave 2 (previews then answer "not authorised", published sites unaffected) |
+| `LURAN_REPORT_URL` | no | "Report this site" page | default `https://luranai.com/report-site` |
+| `PORT`, `HOSTNAME`, `NODE_ENV`, `NODE_OPTIONS` | fixed | set by the image / compose | |
+| **Refused in production** | | `SITES_SOURCE=disk`, `PREVIEW_ALLOW_UNSIGNED`, `SITES_INSECURE_ORIGIN`, `LURAN_ALLOW_DEMO_WIDGET`, `EDITOR_ENABLED`, `EDITOR_TOKEN`; a `SITES_DOMAIN` of `beyrictech.com` or any subdomain of it | local development only. A laptop can run a production build with `LURAN_LOCAL_VERIFY=1` **and** an explicitly set loopback `SITES_DOMAIN` (`localhost`, `127.0.0.1`, `*.localhost`); an unset `SITES_DOMAIN` does not count, and the boot logs `LOCAL VERIFY MODE ... checks are OFF` when it is used |
+
+**API** (the staging env file `.env.staging.enc`, through the env PR). Names the lead must ask your word for:
+
+| Variable | Value | Notes |
+|---|---|---|
+| `SITES_BASE_DOMAIN` | `staging-sites.luranai.com` | non-secret |
+| `SITE_RENDERER_KEYS` | `openssl rand -hex 32` | secret. One value now; during a rotation `new,old` (the API accepts two; the renderer uses the first) |
+| `SITE_RENDERER_REVALIDATE_SECRET` | `openssl rand -hex 32` | secret, a DIFFERENT value from the key |
+| `SITE_RENDERER_REVALIDATE_URL` | `http://renderer:3000/api/revalidate` | non-secret; over the compose network, not the internet |
+| `SITE_BUILDER_ENABLED` | stays `false` | **do not change** |
+| later, dashboard wave 2 | `SITE_PREVIEW_PRIVATE_KEY`, `SITE_PREVIEW_KEY_ID`; renderer `PREVIEW_PUBLIC_KEY`, `PREVIEW_FRAME_ANCESTORS` | not needed for this runbook |
+
+Check what the VPS already holds (names only, no values):
+
+```bash
+cd /opt/luran
+for n in SITES_BASE_DOMAIN SITE_RENDERER_KEYS SITE_RENDERER_REVALIDATE_SECRET SITE_RENDERER_REVALIDATE_URL COMPOSE_PROJECT_NAME; do printf '%-34s' "$n"; grep -qE "^$n=.+" .env && echo set || echo MISSING; done
+```
+
+## 2. Order of operations
+
+Do them in this order. Each step says who and how to check it worked.
+
+### Step 1: merge the two PRs (lead, after your "merge")
+1. luran-sites PR (Dockerfile, image CI, boot check, edge files, smoke, this runbook) into `main`. Its push builds, tests and pushes the image. Check: GitHub → luran-sites → Actions → "Docker Build and Push" green (jobs `build-and-test` then `push`); open the `push` job's **Summary**: it shows the line `ghcr.io/innocent98/luran-sites@sha256:...`. Copy that line: it is what Step 6 deploys.
+2. API PR (`docker-compose.renderer.yml`, deploy script, seed script) into `develop`. CD copies the files to `/opt/luran` on its next staging deploy. Check on the VPS: `ls /opt/luran/docker-compose.renderer.yml /opt/luran/scripts/deploy_renderer_staging.sh /opt/luran/scripts/seed_staging_renderer_smoke.py`.
+
+### Step 2: the env values (**OWNER** gives the word; lead makes the env PR)
+Generate two different secrets on your Mac and keep them in a password manager (do not paste them into chat):
+```bash
+openssl rand -hex 32   # -> SITE_RENDERER_KEYS
+openssl rand -hex 32   # -> SITE_RENDERER_REVALIDATE_SECRET
+```
+The lead sets the four names of section 1 in `.env.staging.enc` with `scripts/env.sh` in its own PR; merging it to `develop` deploys the API with them. Check: the names-only loop above prints `set` four times.
+
+### Step 3: DNS (**OWNER**, Cloudflare dashboard)
+Cloudflare → `luranai.com` → DNS → Records → Add record, twice:
+
+| Type | Name | IPv4 address | Proxy status | TTL |
+|---|---|---|---|---|
+| A | `staging-sites` | the VPS public IPv4 (the same as `staging-api`) | **DNS only** (grey cloud) | Auto |
+| A | `*.staging-sites` | the same IP | **DNS only** (grey cloud) | Auto |
+
+Check (from your Mac, after a minute): `dig +short staging-sites.luranai.com` and `dig +short anything.staging-sites.luranai.com` both print the VPS IP, not a Cloudflare address.
+
+### Step 4: the certificate (**OWNER**, on the VPS)
+1. Cloudflare → My Profile → API Tokens → Create Token → template **Edit zone DNS** → Zone Resources: Include → Specific zone → `luranai.com` → Continue → Create. Copy the token once. It can edit DNS for that one zone only; treat it like a password.
+2. On the VPS (`sudo certbot --version` first; if certbot came from `snap`, use `sudo snap install certbot-dns-cloudflare` and `sudo snap set certbot trust-plugin-with-root=ok` instead of apt):
+```bash
+sudo apt install -y certbot python3-certbot-dns-cloudflare
+sudo install -m 600 /dev/null /etc/letsencrypt/cloudflare-staging-sites.ini
+sudo nano /etc/letsencrypt/cloudflare-staging-sites.ini      # one line:  dns_cloudflare_api_token = <the token>
+sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/letsencrypt/cloudflare-staging-sites.ini \
+  --dns-cloudflare-propagation-seconds 30 --cert-name staging-sites.luranai.com \
+  -d staging-sites.luranai.com -d '*.staging-sites.luranai.com' --dry-run
+```
+3. If the dry run says "The dry run was successful", run the same command again without `--dry-run`. Then make renewals reload nginx and test them:
+```bash
+printf '#!/bin/sh\nsystemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh >/dev/null
+sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+sudo certbot renew --dry-run --cert-name staging-sites.luranai.com
+sudo ls /etc/letsencrypt/live/staging-sites.luranai.com/      # fullchain.pem and privkey.pem
+```
+
+### Step 5: nginx (**OWNER**, files from the luran-sites repo on your Mac)
+```bash
+cd <your clone>/luran-sites/deploy/edge
+scp luran-sites-http.conf luran-sites-staging.conf luran-sites-proxy.conf luran-sites-default.conf <user>@<vps>:/tmp/
+ssh <user>@<vps>
+sudo nginx -v                                                     # any 1.18 or newer works
+sudo ss -ltnp | grep -E ':3100\b' || echo "port 3100 is free"
+sudo install -m 644 /tmp/luran-sites-http.conf    /etc/nginx/conf.d/luran-sites-http.conf
+sudo install -m 644 /tmp/luran-sites-proxy.conf   /etc/nginx/luran-sites-proxy.conf
+sudo install -m 644 /tmp/luran-sites-staging.conf /etc/nginx/sites-available/luran-sites-staging
+sudo ln -s /etc/nginx/sites-available/luran-sites-staging /etc/nginx/sites-enabled/luran-sites-staging
+sudo nginx -t                                                     # MUST say "test is successful" before the next line
+sudo systemctl reload nginx
+```
+**Catch-all (recommended).** A request whose Host matches no `server_name` goes to the first server block on that port, which on this shared VPS is whichever vhost nginx read first. `luran-sites-default.conf` makes it explicit: unknown https names are refused at the handshake, unknown http names get no reply. Check first, because a second `default_server` makes nginx refuse to start:
+```bash
+sudo nginx -T 2>/dev/null | grep -n default_server      # nothing printed -> safe to install; a line printed -> an existing catch-all, skip this file
+sudo nginx -v                                           # needs 1.19.4 or newer for ssl_reject_handshake
+sudo install -m 644 /tmp/luran-sites-default.conf /etc/nginx/conf.d/05-luran-sites-default.conf
+sudo nginx -t && sudo systemctl reload nginx            # if it says "duplicate default server": sudo rm /etc/nginx/conf.d/05-luran-sites-default.conf, then nginx -t again
+```
+**Host exposure check.** The renderer's container can reach services on the VPS that listen on a non-loopback address (through the Docker gateway). Nothing but nginx (80, 443) and ssh should:
+```bash
+sudo ss -ltnH | awk '$4 !~ /^(127\.|\[::1\])/ {print $4}' | sort -u     # expect only :22, :80, :443 (and anything you know about)
+```
+Anything else listening on `0.0.0.0` or `[::]` should be bound to `127.0.0.1` or firewalled (`ufw`/`iptables` INPUT rules) before the renderer goes live. A Docker `DOCKER-USER` rule only governs traffic that is forwarded to other hosts and containers, not traffic to the VPS itself; restricting the renderer's outbound traffic that way is a possible later hardening, to be tested on staging first.
+If `nginx -t` complains, do not reload: remove the symlink (`sudo rm /etc/nginx/sites-enabled/luran-sites-staging`), run `sudo nginx -t` again, and send me the message. The API's own vhosts are untouched either way. Until Step 6 the sites answer 502, which is expected.
+
+### Step 6: the renderer (**OWNER**, on the VPS)
+**Getting the image onto the VPS: use the tarball path, or an expiring token you log out of.** GitHub's fine-grained tokens do not support the container registry, so a pull needs a classic personal access token with the single scope `read:packages`.
+
+*Tarball (no token on the VPS at all; preferred).* From your Mac, with `gh auth refresh -s read:packages` done once:
+```bash
+gh auth token | docker login ghcr.io -u innocent98 --password-stdin
+docker pull ghcr.io/innocent98/luran-sites@sha256:<digest>
+docker logout ghcr.io
+docker save ghcr.io/innocent98/luran-sites@sha256:<digest> | gzip | ssh <user>@<vps> 'gunzip | docker load'
+```
+*Pull on the VPS.* GitHub → Settings → Developer settings → Personal access tokens → **Tokens (classic)** → Generate → scope **`read:packages`** only → **Expiration: 7 days**. Then, on the VPS:
+```bash
+echo '<the token>' | docker login ghcr.io -u innocent98 --password-stdin
+docker pull ghcr.io/innocent98/luran-sites@sha256:<digest>
+docker logout ghcr.io        # removes the token from ~/.docker/config.json; do this every time
+```
+Then delete the token in GitHub if you do not need it again.
+
+Deploy by the digest from the push job's summary (the script accepts only `ghcr.io/innocent98/luran-sites@sha256:<64 hex>` or `ghcr.io/innocent98/luran-sites:sha-<7 to 40 hex>`, and refuses anything else, including `latest`):
+```bash
+cd /opt/luran
+bash scripts/deploy_renderer_staging.sh ghcr.io/innocent98/luran-sites@sha256:<64 hex>
+```
+Each deploy appends a line (time, image, registry digest) to `/opt/luran/.renderer-deploys.log`.
+It prints six numbered steps (it creates the private network and attaches the API first) and `DONE: luran_staging_renderer is running ...`. A failed start rolls itself back (or stops, on a first deploy) and prints the renderer's own log, whose first lines name the settings it refused. Check any time: `bash scripts/deploy_renderer_staging.sh --status`.
+
+### Step 7: the smoke sites (**OWNER**, on the VPS)
+```bash
+cd /opt/luran
+docker exec -i luran_staging_api python - < scripts/seed_staging_renderer_smoke.py
+```
+Prints `smoke-live: published` and `smoke-suspended: suspended` with their URLs. Safe to repeat. It refuses to run unless `ENVIRONMENT` is not production and `SITES_BASE_DOMAIN` is set.
+
+### Step 8: the smoke test (anyone, from your Mac)
+```bash
+cd <your clone>/luran-sites
+export SMOKE_MY_IP="$(curl -4 -s https://checkip.amazonaws.com)"     # your public IPv4, as the VPS sees you. Run this from your Mac, NOT from the VPS
+SMOKE_SITES_DOMAIN=staging-sites.luranai.com SMOKE_SSH=<user>@<vps> SMOKE_REQUIRE_STORED_IP=1 deploy/smoke-staging.sh
+```
+Expected: `RESULT: 22 passed, 0 failed, 0 skipped` (the exact number is printed). The last section (F) is the one that proves the API stored YOUR address and not nginx's, a Docker gateway's or Cloudflare's: it runs `scripts/check_smoke_client_ip.py` inside `luran_staging_api` over ssh, compares keyed hashes, and prints no address. Without `SMOKE_SSH` it prints `SKIP`, and the run does **not** prove the real client address. Run it **once** per change, not in a loop: the form check uses 9 of the 30 posts per visitor address per site per day that the API allows. Before DNS has propagated, point it at the VPS: `SMOKE_CONNECT_TO=":443:<vps-ip>:443 :80:<vps-ip>:80"` (add `SMOKE_INSECURE_TLS=1` only if the certificate is not installed yet).
+
+What each part proves is in the header of `deploy/smoke-staging.sh`. The forged-IP part (D) is the one to read if it fails: it means a header a visitor sent changed who the API thinks they are.
+
+## 3. Roll back (any step, independently)
+
+| Undo | Command |
+|---|---|
+| a bad renderer image | on the VPS: `bash scripts/deploy_renderer_staging.sh --rollback` (the previous image is recorded in `/opt/luran/.renderer-previous-image`) |
+| switch the renderer off | `bash scripts/deploy_renderer_staging.sh --stop` (visitors get 502; the API is unaffected; `docker start luran_staging_renderer` brings it back). To remove the private network afterwards: `docker network rm luran_staging_renderer_net` |
+| the nginx vhost | `sudo rm /etc/nginx/sites-enabled/luran-sites-staging && sudo nginx -t && sudo systemctl reload nginx` |
+| the certificate | `sudo certbot delete --cert-name staging-sites.luranai.com` (after the vhost is removed) |
+| DNS | delete the two A records in Cloudflare |
+| the env values | revert the env PR (the renderer then refuses to start, and the API's purge URL is empty, so purges are skipped) |
+| the seed | nothing to undo: two idle sites under a tenant nobody can sign in to. Remove only if you want a clean database |
+
+## 4. Look at it working
+
+```bash
+docker logs --since 10m luran_staging_renderer                       # one line at start; warnings for the preview settings are expected
+sudo tail -f /var/log/nginx/luran-sites-staging.access.log            # no query strings: a preview link's pt= token is never logged
+docker ps --filter name=luran_staging_renderer --format '{{.Status}}'  # (healthy)
+docker stats --no-stream luran_staging_renderer                        # limit is 512 MB; expect about 120 to 250 MB
+```
+
+## 5. What was verified, and what could not be
+
+| Claim | Status | Evidence |
+|---|---|---|
+| Image builds, runs as uid 1000 on a read-only filesystem, is healthy, no secret baked in | **verified live (local Docker)** | `deploy/image-smoke.sh`, run in CI on every PR |
+| Boots **refuse** with an empty environment and with a placeholder secret, name the variables, print no value | **verified live** | `deploy/image-smoke.sh` steps 1 and 2; unit tests in `src/config/production-env.test.ts` |
+| ISR cache writes work on the read-only filesystem (tmpfs owned by uid 1000) | **verified live** | found and fixed by the rehearsal; step 5 of `deploy/edge-rehearsal.sh` fails on any cache write error |
+| nginx files are valid, and with them in front of the real image the whole smoke passes (200 / 404 / 410 / 202 / 429, `/api` private, 413, http to https) | **verified live (nginx 1.27, self-signed certificate)** | `deploy/edge-rehearsal.sh` step 1 |
+| The API stores the real peer address: exactly one address, equal to the TCP peer nginx saw, never a forged one, never nginx's or the renderer's own. Two control edges **fail** the smoke: one that trusts the inbound header (check D), one that passes its own address (check F, where D still passes) | **verified live** | rehearsal steps 2, 3 and 3b |
+| The same check against the real API database on staging | **not verifiable here** | Step 8, section F (`scripts/check_smoke_client_ip.py`; its verdict logic is unit tested in the API repo) |
+| An unknown host name gets no certificate and no reply (catch-all) | **verified live (nginx 1.27)** | rehearsal step 1; the VPS's own nginx version and any existing `default_server` are checked in Step 5 |
+| The deploy script only accepts a `sha-` tag or `@sha256:` digest of our repository, pins the compose project, never removes the rollback image | **verified against a stub `docker`** | `tests/deploy/test_deploy_renderer_staging.py` (API repo) |
+| `X-Luran-*`, `X-Renderer-Key`, `Authorization`, `Forwarded`, `CF-Connecting-IP`, `True-Client-IP` never reach the renderer; `X-Real-IP` and `X-Forwarded-For` are overwritten with the TCP peer; `pt=` is not in the access log | **verified live** | step 4 of the rehearsal |
+| Compose renders with limits, loopback-only port, tmpfs, no extra capabilities, and the renderer on `renderer_net` only | **verified** (`docker compose config`) | |
+| The renderer cannot resolve redis, qdrant or the database | **not verified live** (needs the VPS): by construction it is not on their network; check with `docker exec luran_staging_renderer node -e "require('dns').lookup('redis',e=>console.log(e?'cannot resolve (good)':'RESOLVES'))"` | |
+| The deploy script: derives `.env.renderer` (mode 600), refuses wrong project / short keys / moving tags, rolls back an unhealthy start, never starts anything but the renderer, prints no secret | **verified against a stub `docker`** | `tests/deploy/test_deploy_renderer_staging.py` (API repo) |
+| The seed sites are served by the real public endpoint as published and as a takedown (410 reason) | **tested in CI** (needs Postgres; not run on the author's machine) | `tests/site_builder/test_staging_smoke_seed.py` |
+| Against the **mock** API, not the real one | **not verified live** | the form POST and the 429 shape match the real endpoint's captures; Step 8 on staging is the first run against the real API |
+| DNS, Let's Encrypt issuance and renewal, Cloudflare behaviour, GHCR push and pull, the VPS's nginx version and memory headroom | **not verifiable here** | first real run is Steps 3 to 6; each has a check line |
+| `docker.yml` on a GitHub runner | **CI on the PR** | |
+
+## 6. Known gaps (also in `docs/checklist/luran-sites.md`)
+
+- **The API's vendored contract does not know the `form` section type yet.** The renderer renders it, but the API's spec gate refuses it, so no generated site can carry a form section until `scripts/sync_site_contract.py` is run in the API repo. The smoke does not need it (a form post needs only the collection).
+- One renderer instance only: the data cache and the host gate are per instance (`docs/sop/renderer-hosting-isr-binding.md`).
+- Editor preview in staging needs dashboard wave 2 and the preview env names above.
+- Custom domains (CNAME) and their certificates: section 0, "TLS, custom domains".
+- GitHub Actions in `ci.yml` are still on tags; the new `docker.yml` is pinned to commit SHAs.
+- The staging record is DNS-only, so the VPS address is public and there is no Cloudflare DDoS shield on `*.staging-sites`; acceptable for staging, to be decided for production.
