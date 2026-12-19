@@ -13,7 +13,7 @@
 #      visitor sharing one bucket. F asks the API's database through the VPS (scripts/check_smoke_client_ip.py in the API repo, which
 #      compares keyed hashes and prints no address). Needs SSH to the VPS and the caller's public IPv4:
 #        export SMOKE_MY_IP="$(curl -4 -s https://checkip.amazonaws.com)"   SMOKE_SSH=<user>@<vps>
-#      (SMOKE_STACK_DIR=/opt/luran, SMOKE_API_CONTAINER=luran_staging_api are the defaults.) Without them F is reported as SKIPPED, and
+#      (SMOKE_STACK_DIR=/opt/luran-staging, SMOKE_API_CONTAINER=luran_staging_api are the defaults.) Without them F is reported as SKIPPED, and
 #      SMOKE_REQUIRE_STORED_IP=1 turns a skip into a failure. Run the smoke from outside the VPS, or F proves nothing.
 #      SMOKE_STORED_IP_CHECK="<command>" replaces the ssh command (the rehearsal uses it); it runs with SMOKE_MY_IP in its environment.
 #
@@ -127,7 +127,7 @@ fi
 echo "F. the stored visitor address is the caller's own, not the edge's"
 STORED_CMD="${SMOKE_STORED_IP_CHECK:-}"; F_REPORTED=0
 if [ -z "$STORED_CMD" ] && [ -n "${SMOKE_SSH:-}" ]; then
-  STACK="${SMOKE_STACK_DIR:-/opt/luran}"; CONT="${SMOKE_API_CONTAINER:-luran_staging_api}"
+  STACK="${SMOKE_STACK_DIR:-/opt/luran-staging}"; CONT="${SMOKE_API_CONTAINER:-luran_staging_api}"
   if ! printf '%s' "${SMOKE_MY_IP:-}" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[0-9a-fA-F:]+$'; then
     F_REPORTED=1; bad "SMOKE_MY_IP is not set to a public IP address (curl -4 -s https://checkip.amazonaws.com)"
   elif ! printf '%s' "$SMOKE_SSH" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9._@-]*$' || ! printf '%s' "$STACK" | grep -Eq '^/[A-Za-z0-9._/-]+$' \

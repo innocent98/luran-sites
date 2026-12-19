@@ -18,7 +18,7 @@ visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──1
 | TLS, staging | **one Let's Encrypt wildcard certificate** (`staging-sites.luranai.com` + `*.staging-sites.luranai.com`) by the DNS-01 challenge with the Cloudflare plugin; certbot renews it by itself | a wildcard needs DNS-01; automatic renewal; one cert for every tenant |
 | TLS, custom domains (later) | **Cloudflare for SaaS (custom hostnames)** if the sites domain ends up in a Cloudflare zone; otherwise **Caddy with on-demand TLS** behind an `ask` endpoint on the API that answers 200 only for verified domains | a customer CNAMEs `www.shop.ng` to us and nobody edits nginx; certificates are issued per hostname on demand. Not for now: needs the real sites domain and a domain-check endpoint on the API (follow-up) |
 | Image | built by `.github/workflows/docker.yml` on every push to `main` and **deployed by digest**: `ghcr.io/innocent98/luran-sites@sha256:<64 hex>`, printed in the `push` job's summary (the tag `sha-<short>` also works) | same registry as the API image. ONE image for every environment: all settings are run-time variables. The digest names the exact bytes that passed the boot test and the edge rehearsal: the build and test job has no registry token, and the separate `push` job (the only one with `packages: write`) pushes that same tested image without running any repository code |
-| Network | the renderer is on its **own** network `luran_staging_renderer_net`, shared with the API and nothing else (not the default network, where redis and qdrant have no password). The deploy script creates it and refuses any other member; CD re-attaches the API after every staging deploy; after a manual `docker compose up -d` run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` | the renderer is the internet-facing part of the stack, so a compromise must not reach the databases |
+| Network | the renderer is on its **own** network `luran_staging_renderer_net`, shared with the API and nothing else (not the default network, where redis and qdrant have no password). The deploy script creates it and refuses any other member; once `develop` is promoted to `main`, CD re-attaches the API after every staging deploy; **until then it does not** (see Step 1), so after every staging deploy or manual `docker compose up -d` run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` in `/opt/luran-staging` | the renderer is the internet-facing part of the stack, so a compromise must not reach the databases |
 | Where the compose service lives | `docker-compose.renderer.yml` in the **API repo**, layered on `docker-compose.prod.yml` | the precedent: the WhatsApp sidecar. Staging runs it by `scripts/deploy_renderer_staging.sh`, never by CD (the image comes from another repo) |
 | Where the nginx files live | `deploy/edge/` in **this** repo | they are tested in CI against the real image (`deploy/edge-rehearsal.sh`); copy them to the VPS by hand (the VPS has no access to this private repo) |
 | Renderer secrets | **no new secret names.** The deploy script derives the renderer's key, purge secret and domain from the API's own `.env` values | the two sides can never drift apart |
@@ -43,7 +43,7 @@ visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──1
 | `PORT`, `HOSTNAME`, `NODE_ENV`, `NODE_OPTIONS` | fixed | set by the image / compose | |
 | **Refused in production** | | `SITES_SOURCE=disk`, `PREVIEW_ALLOW_UNSIGNED`, `SITES_INSECURE_ORIGIN`, `LURAN_ALLOW_DEMO_WIDGET`, `EDITOR_ENABLED`, `EDITOR_TOKEN`; a `SITES_DOMAIN` of `beyrictech.com` or any subdomain of it | local development only. A laptop can run a production build with `LURAN_LOCAL_VERIFY=1` **and** an explicitly set loopback `SITES_DOMAIN` (`localhost`, `127.0.0.1`, `*.localhost`); an unset `SITES_DOMAIN` does not count, and the boot logs `LOCAL VERIFY MODE ... checks are OFF` when it is used |
 
-**API** (the staging env file `.env.staging.enc`, through the env PR). Names the lead must ask your word for:
+**API** (the staging env file `.env.staging.enc`). **Already added** by the lead in the env PR (`luranai-api#290`, merged to `develop`; nothing for you to generate or paste). The four names, for reference:
 
 | Variable | Value | Notes |
 |---|---|---|
@@ -54,10 +54,10 @@ visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──1
 | `SITE_BUILDER_ENABLED` | stays `false` | **do not change** |
 | later, dashboard wave 2 | `SITE_PREVIEW_PRIVATE_KEY`, `SITE_PREVIEW_KEY_ID`; renderer `PREVIEW_PUBLIC_KEY`, `PREVIEW_FRAME_ANCESTORS` | not needed for this runbook |
 
-Check what the VPS already holds (names only, no values):
+The staging stack lives in `/opt/luran-staging` on the VPS (compose project `luran_staging`). Check what it already holds (names only, no values):
 
 ```bash
-cd /opt/luran
+cd /opt/luran-staging
 for n in SITES_BASE_DOMAIN SITE_RENDERER_KEYS SITE_RENDERER_REVALIDATE_SECRET SITE_RENDERER_REVALIDATE_URL COMPOSE_PROJECT_NAME; do printf '%-34s' "$n"; grep -qE "^$n=.+" .env && echo set || echo MISSING; done
 ```
 
@@ -65,17 +65,25 @@ for n in SITES_BASE_DOMAIN SITE_RENDERER_KEYS SITE_RENDERER_REVALIDATE_SECRET SI
 
 Do them in this order. Each step says who and how to check it worked.
 
-### Step 1: merge the two PRs (lead, after your "merge")
-1. luran-sites PR (Dockerfile, image CI, boot check, edge files, smoke, this runbook) into `main`. Its push builds, tests and pushes the image. Check: GitHub → luran-sites → Actions → "Docker Build and Push" green (jobs `build-and-test` then `push`); open the `push` job's **Summary**: it shows the line `ghcr.io/innocent98/luran-sites@sha256:...`. Copy that line: it is what Step 6 deploys.
-2. API PR (`docker-compose.renderer.yml`, deploy script, seed script) into `develop`. CD copies the files to `/opt/luran` on its next staging deploy. Check on the VPS: `ls /opt/luran/docker-compose.renderer.yml /opt/luran/scripts/deploy_renderer_staging.sh /opt/luran/scripts/seed_staging_renderer_smoke.py`.
+### Step 1: the PRs, and the three files CD does not copy yet (**OWNER**, from your Mac)
+1. luran-sites PR #10 is merged to `main`. Its push built, tested and pushed the image. Check: GitHub → luran-sites → Actions → "Docker Build and Push" green (jobs `build-and-test` then `push`); open the `push` job's **Summary**: it shows the line `ghcr.io/innocent98/luran-sites@sha256:...`. Copy that line: it is what Step 6 deploys.
+2. API PRs #289 (`docker-compose.renderer.yml`, deploy script, seed script, check script) and #290 (env) are merged to `develop`. **CD did not copy the new files.** The staging deploy is the workflow `CD - Staging Gate and Deploy`, which GitHub starts with `workflow_run`, and a `workflow_run` workflow always runs the file from the **default branch** (`main`), not from `develop`. The `cd.yml` change that adds the new files to the copy list (and the API re-attach step) therefore takes effect only after `develop` is promoted to `main`. Until then CD copies only the old list (`docker-compose.prod.yml`, `alembic/`, `.env`, `scripts/backup_cron.sh`, ...).
 
-### Step 2: the env values (**OWNER** gives the word; lead makes the env PR)
-Generate two different secrets on your Mac and keep them in a password manager (do not paste them into chat):
-```bash
-openssl rand -hex 32   # -> SITE_RENDERER_KEYS
-openssl rand -hex 32   # -> SITE_RENDERER_REVALIDATE_SECRET
-```
-The lead sets the four names of section 1 in `.env.staging.enc` with `scripts/env.sh` in its own PR; merging it to `develop` deploys the API with them. Check: the names-only loop above prints `set` four times.
+   So copy them by hand. From the **backend repo root** on your Mac, on an up-to-date `develop`:
+   ```bash
+   scp docker-compose.renderer.yml <user>@<vps>:/opt/luran-staging/
+   scp scripts/deploy_renderer_staging.sh scripts/seed_staging_renderer_smoke.py scripts/check_smoke_client_ip.py <user>@<vps>:/opt/luran-staging/scripts/
+   ```
+   Check on the VPS: `ls -l /opt/luran-staging/docker-compose.renderer.yml /opt/luran-staging/scripts/deploy_renderer_staging.sh /opt/luran-staging/scripts/seed_staging_renderer_smoke.py /opt/luran-staging/scripts/check_smoke_client_ip.py`.
+
+   **The API re-attach is NOT automatic until that promotion.** Every staging CD deploy recreates `luran_staging_api`, which detaches it from the renderer network (`luran_staging_renderer_net`); the renderer then cannot reach the API and the sites answer 503. So **after each merge to `develop` that deploys staging**, run on the VPS:
+   ```bash
+   cd /opt/luran-staging && bash scripts/deploy_renderer_staging.sh --attach-if-exists
+   ```
+   It only re-attaches the API (never restarts anything) and is safe to repeat. Once `develop` is promoted to `main` and the new `cd.yml` is live, CD does it for you and this paragraph can go. (The re-attach step's warning, if it ever fails, is the thing to alert on after that; before then there is no such step to alert on.)
+
+### Step 2: the env values (**done**, nothing to do)
+The lead already put the four names of section 1 into `.env.staging.enc` through env PR `luranai-api#290`; the secrets were generated for that PR, and you do not generate or hold them. Merging it to `develop` deployed the API with them. Check on the VPS: the names-only loop in section 1 prints `set` five times (the four names and `COMPOSE_PROJECT_NAME`). If any prints `MISSING`, tell the lead; do not create the values yourself.
 
 ### Step 3: DNS (**OWNER**, Cloudflare dashboard)
 Cloudflare → `luranai.com` → DNS → Records → Add record, twice:
@@ -154,15 +162,15 @@ Then delete the token in GitHub if you do not need it again.
 
 Deploy by the digest from the push job's summary (the script accepts only `ghcr.io/innocent98/luran-sites@sha256:<64 hex>` or `ghcr.io/innocent98/luran-sites:sha-<7 to 40 hex>`, and refuses anything else, including `latest`):
 ```bash
-cd /opt/luran
+cd /opt/luran-staging
 bash scripts/deploy_renderer_staging.sh ghcr.io/innocent98/luran-sites@sha256:<64 hex>
 ```
-Each deploy appends a line (time, image, registry digest) to `/opt/luran/.renderer-deploys.log`.
+Each deploy appends a line (time, image, registry digest) to `/opt/luran-staging/.renderer-deploys.log`.
 It prints six numbered steps (it creates the private network and attaches the API first) and `DONE: luran_staging_renderer is running ...`. A failed start rolls itself back (or stops, on a first deploy) and prints the renderer's own log, whose first lines name the settings it refused. Check any time: `bash scripts/deploy_renderer_staging.sh --status`.
 
 ### Step 7: the smoke sites (**OWNER**, on the VPS)
 ```bash
-cd /opt/luran
+cd /opt/luran-staging
 docker exec -i luran_staging_api python - < scripts/seed_staging_renderer_smoke.py
 ```
 Prints `smoke-live: published` and `smoke-suspended: suspended` with their URLs. Safe to repeat. It refuses to run unless `ENVIRONMENT` is not production and `SITES_BASE_DOMAIN` is set.
@@ -181,7 +189,7 @@ What each part proves is in the header of `deploy/smoke-staging.sh`. The forged-
 
 | Undo | Command |
 |---|---|
-| a bad renderer image | on the VPS: `bash scripts/deploy_renderer_staging.sh --rollback` (the previous image is recorded in `/opt/luran/.renderer-previous-image`) |
+| a bad renderer image | on the VPS: `bash scripts/deploy_renderer_staging.sh --rollback` (the previous image is recorded in `/opt/luran-staging/.renderer-previous-image`) |
 | switch the renderer off | `bash scripts/deploy_renderer_staging.sh --stop` (visitors get 502; the API is unaffected; `docker start luran_staging_renderer` brings it back). To remove the private network afterwards: `docker network rm luran_staging_renderer_net` |
 | the nginx vhost | `sudo rm /etc/nginx/sites-enabled/luran-sites-staging && sudo nginx -t && sudo systemctl reload nginx` |
 | the certificate | `sudo certbot delete --cert-name staging-sites.luranai.com` (after the vhost is removed) |

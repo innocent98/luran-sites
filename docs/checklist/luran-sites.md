@@ -45,7 +45,10 @@ SOP: `docs/sop/renderer-staging-deploy.md`. Runbook: `docs/runbook/renderer-stag
 - [x] Public staging smoke script; edge rehearsal proves forged client-IP headers never reach the API
 - [x] Owner runbook (DNS, wildcard certificate, nginx, GHCR, deploy, seed, smoke, rollback)
 - [ ] Owner: DNS, certificate, nginx files, GHCR login on the VPS
-- [ ] Lead: env PR (`SITES_BASE_DOMAIN`, `SITE_RENDERER_KEYS`, `SITE_RENDERER_REVALIDATE_SECRET`, `SITE_RENDERER_REVALIDATE_URL`), needs the owner's word
+- [x] Renderer image PR #10 merged to `main`; image pushed to GHCR by CI
+- [x] Lead: env PR `luranai-api#290` merged to `develop` (`SITES_BASE_DOMAIN`, `SITE_RENDERER_KEYS`, `SITE_RENDERER_REVALIDATE_SECRET`, `SITE_RENDERER_REVALIDATE_URL`); the owner generates nothing
+- [ ] Owner: copy the three API-repo files CD did not copy (`docker-compose.renderer.yml`, `scripts/deploy_renderer_staging.sh`, `scripts/seed_staging_renderer_smoke.py`, `scripts/check_smoke_client_ip.py`) to `/opt/luran-staging` by `scp` (runbook Step 1): the API repo's CD change reaches `main` only when `develop` is promoted
+- [ ] Until that promotion: after every staging CD deploy run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` in `/opt/luran-staging` (CD does not re-attach the API yet)
 - [ ] First run of `deploy/smoke-staging.sh` against the real staging API
 - [ ] Sync the API's vendored contract so the `form` section type is accepted
 - [ ] Preview env passthrough with dashboard wave 2; custom-domain TLS; production sites domain
