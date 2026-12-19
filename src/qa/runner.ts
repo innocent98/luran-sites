@@ -33,8 +33,8 @@ export type QaOptions = {
   /** Probe external links too (publish check). Off for generate-time QA: it is slow and flaky offline. */
   checkExternalLinks?: boolean;
   budget?: Partial<Budget>;
-  /** Reuse a browser (the server does); otherwise one is launched and closed. */
-  browser?: Browser;
+  /** Reuse a browser (the server does, lazily: a draft that cannot be shown fails before Chromium is started); otherwise one is launched and closed. */
+  browser?: Browser | (() => Promise<Browser>);
   /** Record/replay third-party images on disk so runs are deterministic and offline-safe. */
   imageCacheDir?: string;
   /** Runs on each new page before navigation (e.g. to mock a fixture host with page.route). Benchmark only. */
@@ -125,7 +125,10 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   const pageUrl = (p: string) => (preview ? withPreviewFlag(new URL(p, base)) : new URL(p, base).href);
   const policy = new NetPolicy([base.origin]);
   const ownBrowser = !opts.browser;
-  const browser = opts.browser ?? (await launchBrowser());
+  // One exchange per job, not per viewport (with PREVIEW_SINGLE_USE a second exchange of the same token is refused), and before
+  // Chromium starts: a token the renderer refuses fails fast and cheaply.
+  const previewCookie = preview ? await exchangePreview(base, preview) : undefined;
+  const browser = typeof opts.browser === "function" ? await opts.browser() : (opts.browser ?? (await launchBrowser()));
   const axeSource = readFileSync(require_.resolve("axe-core/axe.min.js"), "utf8");
   const all: Finding[] = [];
   const vpReports: ViewportReport[] = [];
@@ -135,8 +138,6 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   if (opts.outDir) mkdirSync(opts.outDir, { recursive: true });
 
   try {
-    // One exchange per job, not per viewport: with PREVIEW_SINGLE_USE a second exchange of the same token is refused.
-    const previewCookie = preview ? await exchangePreview(base, preview) : undefined;
     const trustedHeaders = qaHeaders(preview);
     for (const vp of viewports) {
       const ctx = await browser.newContext({

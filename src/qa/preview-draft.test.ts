@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
-import { launchBrowser } from "./browser";
+import { findChromium, launchBrowser } from "./browser";
 import { NetPolicy, type publicOnlyLookup } from "./net-policy";
 import { exchangePreview, PreviewError, QA_HEADER, redactSecrets, withPreviewFlag } from "./preview-session";
 import { runQa } from "./runner";
@@ -26,7 +26,9 @@ let origin = "";
 let seen: Seen[] = [];
 let exchanges = 0;
 let serveDraft = true;
-let browser: Browser;
+let browser: Browser | undefined;
+// CI has no Chromium installed: the tests that drive a real browser are skipped there (they run locally and in the live check).
+const CHROME = { skip: findChromium() ? false : "no Chromium available" };
 
 const page = (title: string, draft: boolean, links: string[]) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body><div ${draft ? 'data-preview="1"' : ""}><main><h1>${title}</h1><p>Hello</p>${links.map((l) => `<a href="${l}">link</a>`).join(" ")}</div></main></body></html>`;
@@ -58,7 +60,7 @@ before(async () => {
   });
   await new Promise<void>((r) => renderer.listen(0, "127.0.0.1", r));
   origin = `http://qa-draft.localhost:${(renderer.address() as AddressInfo).port}`;
-  browser = await launchBrowser();
+  if (!CHROME.skip) browser = await launchBrowser();
 });
 after(async () => {
   await browser?.close();
@@ -72,7 +74,7 @@ const reset = () => {
 };
 const opts = { skipAxe: true, skipPixelContrast: true, viewports: DEFAULT_VIEWPORTS.slice(0, 2), maxPages: 4 } as const;
 
-test("the worker checks the DRAFT: every crawled page keeps preview rendering, internal links are probed as the draft, the token is exchanged once", async () => {
+test("the worker checks the DRAFT: every crawled page keeps preview rendering, internal links are probed as the draft, the token is exchanged once", CHROME, async () => {
   reset();
   const report = await runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN, secret: SECRET } });
   const slugs = report.viewports[0].pages.map((p) => p.slug).sort();
@@ -105,13 +107,13 @@ test("the worker checks the DRAFT: every crawled page keeps preview rendering, i
   assert.ok(report.notVerified.some((n) => /preview mode/.test(n)));
 });
 
-test("a draft the renderer will not show fails the job as PreviewError, never as a verdict on the published page", async () => {
+test("a draft the renderer will not show fails the job as PreviewError, never as a verdict on the published page", CHROME, async () => {
   reset();
   serveDraft = false; // the renderer answers the published page whatever the cookie says
   await assert.rejects(runQa({ ...opts, baseUrl: origin, browser, preview: { token: TOKEN, secret: SECRET } }), (e: unknown) => e instanceof PreviewError && /did not show the draft/.test((e as Error).message));
 });
 
-test("without the worker's secret the renderer refuses the exchange (top-level load), and the error leaks nothing", async () => {
+test("without the worker's secret the renderer refuses the exchange (top-level load), and the error leaks nothing", CHROME, async () => {
   reset();
   const noSecret = { token: TOKEN };
   // Node sends no Sec-Fetch-Dest, so the exchange itself passes; it is the later document loads that need the secret

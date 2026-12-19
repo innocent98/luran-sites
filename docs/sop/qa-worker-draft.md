@@ -29,6 +29,7 @@ The Opus review of the publish gate found that it checked the wrong page. The ba
 
 ## Verification
 * Tests (`tsx --test src/qa/preview-draft.test.ts src/qa/server.test.ts`): the draft is crawled with every page preview-flagged; one exchange for two viewports; every top-level load carries the secret and cookie; Chromium's requests never contain `pt=`; a draft-only page is crawled and not reported broken; the report holds no token; a renderer that will not show the draft fails the job; the secret and cookie are never replayed to another host; https and rotation rules.
+* **CI limit:** the three tests that drive a real browser are skipped where no Chromium is installed (CI has none; the other tests there run), so CI proves the rules (https, token split, secrets, scrubbing, replay guard, exchange failures) but not the crawl itself. The crawl is proved by running them locally (17 pass) and by the live check below.
 * **Live, real renderer** (the preview-hardening build with `PREVIEW_SINGLE_USE=1` and a real `QA_RENDER_SECRET`, mock API): 8 PASS, 0 FAIL, including an unpublished site (first publish), no secret, a tampered token and another site's token. Findings seen on the glow-salon draft (one contrast error, page weight) are real findings about that sample site, not artifacts of the mechanism.
 * **Not verified:** the production edge rule for `X-Luran-Qa`, a Linux host, a real https tenant domain (the cookie there is `Secure`; the live run used `http://*.localhost`), live rotation of the secrets, and the backend's HTTP client (not on `develop`).
 

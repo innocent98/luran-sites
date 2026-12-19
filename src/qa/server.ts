@@ -175,7 +175,7 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
             outDir: path.join(cfg.outDir, id),
             checkExternalLinks: body.checkExternalLinks,
             maxPages: body.maxPages,
-            browser: await getBrowser(),
+            browser: getBrowser,
           });
           let timer: NodeJS.Timeout | undefined;
           const timeout = new Promise<never>((_, rej) => (timer = setTimeout(() => rej(new Error("qa job timed out")), cfg.jobTimeoutMs)));
