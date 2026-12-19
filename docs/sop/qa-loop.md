@@ -45,3 +45,7 @@ Generated sites can be broken in ways a schema cannot see (overflowing headings,
 
 ## Packaging (2026-12-18)
 The worker ships as `deploy/qa/Dockerfile` (3.7 GB, Playwright v1.66.1 noble base, only the four runtime deps and tsx at lockfile versions, non-root `pwuser`). Contract, env table, hardened `docker run`, egress rules and the Python arq call pattern are in `docs/qa/service.md`; real responses are in `docs/qa/captures/service-*`. New worker settings: `QA_HOST` (listen address; a token is mandatory off loopback) and `QA_ALLOW_SPEC` (off in the image). Roll back by running the previous image tag; the worker keeps no state.
+
+## Security fix: redirects and DNS rebinding (2026-12-19)
+An automated review found that the image cache used Playwright's `route.fetch()`, which follows redirects in Node, so a public tenant-influenced URL could 30x the worker to an internal address (metadata, 10/8, 127/8, ...) after the egress policy had checked only the first URL. Fixed in `src/qa/safe-fetch.ts` (manual redirects, policy re-run on every hop, 5-hop cap, public-only connect-time lookup) and `src/qa/runner.ts` (all cross-origin GET/HEAD requests now go through it, so Chromium never connects to them), plus `NetPolicy` now refuses credentials and trailing-dot names. Details, tests and what remains open: `docs/qa/service.md`, "Network rules". Roll back by reverting the PR; the network-level egress deny stays required either way.
+

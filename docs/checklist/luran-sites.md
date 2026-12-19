@@ -65,6 +65,7 @@ SOP: `docs/sop/qa-loop.md`. Reports: `docs/qa/seeded-defect-report.md`, `docs/qa
 - [x] Docker measurement at `--memory=1536m --cpus=2` (`docs/qa/resource-report.md`)
 - [x] Claude in the critique comparison: `claude-sonnet-5-5` on a 5-case subset, about $0.52 total (`docs/qa/critique-report.md`, `docs/qa/spend.md`)
 - [x] Container image: `deploy/qa/Dockerfile` (Playwright base, non-root, read-only fs, caps dropped, 2 GB / 2 CPU, health check, token mandatory off-loopback), contract in `docs/qa/service.md`; tested on Docker Desktop
+- [x] SSRF via redirects and DNS rebinding closed in the worker (2026-12-19, `fix/qa-ssrf-redirects`): manual redirects, per-hop policy, 5-hop cap, public-only connect-time lookup, cross-origin GET/HEAD fetched by the worker
 - [ ] Network-level egress deny for the production worker (sketch in `docs/qa/service.md`, untested); worker run on a Linux production host and a real tenant domain
 - [ ] Detection and critique re-measured on the 20 benchmark briefs; human raters on a sample
 - [ ] Contrast over photos/gradients (currently `QA_CONTRAST_UNVERIFIABLE`, never blocks)

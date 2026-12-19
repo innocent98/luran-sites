@@ -60,16 +60,27 @@ docker run -d --name luran-qa --memory=2g --memory-swap=2g --cpus=2 --pids-limit
 Verified on Docker Desktop (the container ran healthy; 2 jobs of 2 viewports x 3 pages took 9.6 s and 8.8 s; **memory 280 to 300 MB at rest after a job, 535 MB peak seen by `docker stats`**, 108 processes): non-root (`pwuser`, uid 1001), read-only root filesystem, all capabilities dropped, memory 2 GB with swap off, 2 CPUs, a 512-process limit, a health check, and **Chromium's own sandbox enabled** (it started fine with `--cap-drop=ALL` and the default seccomp profile here). **Not verified:** a Linux production host. If its kernel or seccomp profile blocks unprivileged user namespaces Chromium will fail to start with a clear error; then pass Playwright's seccomp profile (`--security-opt seccomp=seccomp_profile.json`) or, as a last resort, `-e QA_NO_SANDBOX=1`, which weakens isolation from hostile pages.
 
 ## Network rules ("no outbound access except the target")
-Two layers, and only the first is verified:
-1. **In the worker (tested, `src/qa/net-policy.ts`, 40+ unit cases):** every request the browser or link prober makes is allowed only to the origin under test or to a host that resolves **only to public addresses**. Private, loopback, link-local (cloud metadata), CGNAT, multicast and IPv6 non-global ranges are refused, including IPv4-mapped and 6to4 forms. The prober pins the checked address at connect time.
-2. **At the network (recommended, NOT tested here):** a DNS-rebinding race against the browser remains possible, so also deny the container egress to private ranges on the host. Sketch for a Linux Docker host (put the QA container on its own bridge network, `docker network create --subnet 172.30.0.0/24 qa-net`, run with `--network qa-net`):
-   ```bash
-   for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 127.0.0.0/8; do
-     iptables -I DOCKER-USER -s 172.30.0.0/24 -d "$net" -j DROP
-   done
-   iptables -I DOCKER-USER -s 172.30.0.0/24 -d <renderer private address, if any> -j ACCEPT   # inserted last = evaluated first
-   ```
-   (Also block the IPv6 equivalents with `ip6tables`.) Allowing only the renderer's own address is the strict form; the worker still needs public egress for tenant image CDNs and, if `checkExternalLinks` is on, for the tenants' external links, so a full allow-list by hostname is not possible without a proxy.
+Two layers. **The network layer below is still required in production**: the worker-level layer reduces the risk, it does not replace a firewall.
+
+**1. In the worker (tested):** `src/qa/net-policy.ts` and `src/qa/safe-fetch.ts`.
+- Every cross-origin GET/HEAD the page makes (images, fonts, scripts, iframes, XHR) is fetched **by the worker in Node**, not by Chromium (`ctx.route` in `src/qa/runner.ts`), and handed to the page. Chromium therefore never opens a socket to a tenant-influenced host.
+- That fetch **never follows redirects automatically** (the earlier `route.fetch()` did, which let a public host 30x the worker to an internal address after only the first URL had been checked). Each redirect is read, resolved against the current URL, and **re-checked as a new request**: scheme, credentials, host. At most 5 hops (`DEFAULT_MAX_HOPS`), then it gives up; the page sees a blocked request.
+- A hop is allowed only if it is http(s), carries no credentials, and its host is a public IP literal or a name whose every resolved address is public. Private, loopback, link-local (cloud metadata), CGNAT, multicast, reserved and non-global IPv6 ranges are refused, including IPv4-mapped IPv6 and 6to4; decimal, octal and hex spellings of an address are normalised by the URL parser before the check; names are lower-cased and a trailing dot is stripped; `localhost`, `*.localhost`, `*.internal` and `*.local` are refused by name.
+- **DNS-rebinding pin:** the connection uses `publicOnlyLookup`, which resolves the name and vets all returned addresses in the same call the socket then connects with, so there is no second, unchecked resolution between check and connect. A name that answers public to the policy and private to the socket is refused at connect time (unit-tested).
+- Methods other than GET/HEAD (for example a tenant script POSTing to an analytics host) are policy-checked per request but still connect from Chromium, so they are **not** pinned.
+- The link prober (`src/qa/link-probe.ts`) reads only the status of each URL and does not follow redirects, so a redirect target is never requested.
+- Tests: `src/qa/safe-fetch.test.ts` (16 cases: redirect to 127.0.0.1, 169.254.169.254, `[::1]`, 10/8, 172.16/12, 192.168/16, fd00::/8, IPv4-mapped IPv6, a hostname resolving to a private address, decimal/hex/octal/short/trailing-dot/mixed-case spellings, non-http schemes, credentials, a chain over the cap, DNS rebinding), `src/qa/runner-egress.test.ts` (reproduces the old hole: it fails on the previous `route.fetch()` code, where the internal server receives the request), `src/qa/net-policy.test.ts`.
+
+**What remains unmitigated at this layer:** (a) non-GET requests from Chromium (above); (b) the render origin under test is trusted by definition, so a tenant site that redirects from its own origin to another host is handled by the checks above, but a tenant able to run services behind the render host itself is out of scope; (c) each Node-side fetch buffers up to 15 MB and is cut at an overall 30 s deadline across all hops (a trickling response cannot hold a job); (d) Chromium resolves names for `*.localhost`-style test origins itself; (e) a Linux production host has not been tested.
+
+**2. At the network (required, NOT tested here):** deny the container egress to private ranges on the host, so a bug in layer 1 or a request that bypasses it still cannot reach internal services. Sketch for a Linux Docker host (put the QA container on its own bridge network, `docker network create --subnet 172.30.0.0/24 qa-net`, run with `--network qa-net`):
+```bash
+for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 127.0.0.0/8; do
+  iptables -I DOCKER-USER -s 172.30.0.0/24 -d "$net" -j DROP
+done
+iptables -I DOCKER-USER -s 172.30.0.0/24 -d <renderer private address, if any> -j ACCEPT   # inserted last = evaluated first
+```
+(Also block the IPv6 equivalents with `ip6tables`, and block the cloud metadata address `169.254.169.254` explicitly if the provider routes it differently.) Allowing only the renderer's own address is the strict form; the worker still needs public egress for tenant image CDNs and, if `checkExternalLinks` is on, for the tenants' external links, so a full allow-list by hostname is not possible without a proxy.
 
 ## How the Python arq job calls it
 ```python
