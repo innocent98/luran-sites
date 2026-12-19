@@ -28,6 +28,7 @@ M2 renderer production (PR #4 `feature/site-renderer-production` QA fixes; PR #5
 - [ ] Lighthouse performance >= 90 is stable on the 4 showcases (92-96); the generated blueprint site with remote stock images is borderline (78-90 across runs), see `docs/evidence/g2/lighthouse.md`
 - [ ] CSP `script-src` without `'unsafe-inline'` (blocked by ISR; see SOP)
 - [x] Form submission: `form` section + `POST /_luran/forms/{key}` against the real endpoint shape, "Report this site" footer link (2026-12-19, `docs/sop/renderer-forms-report.md`, evidence `docs/evidence/forms/`)
+- [x] Signed `startedAt` for form posts (2026-12-19, `feature/form-signed-started-at`, `docs/sop/renderer-signed-started-at.md`): `GET /_luran/forms/{key}/start`, the form waits 2.5 s, smoke C2, smoke `$?` bug fixed. **Deploy after the API half; then the API flips to `enforce`**
 - [ ] Form: Turnstile (`turnstileToken`) widget when a form enables it; real-API live capture once BE PR #285 is deployed
 - [ ] Shared ISR cache handler before running more than one instance
 - [ ] Pin GitHub Actions SHAs in `ci.yml` (done for `docker.yml`, 2026-12-19)

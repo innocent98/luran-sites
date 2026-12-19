@@ -112,3 +112,18 @@ test("form submissions: POST /_luran/forms/<key> is rewritten to the internal ha
   assert.equal((await post("/_luran/forms/enquiry", "nobody-here.sites.test")).status, 404, "unknown host");
   assert.equal((await call("/f/danfo-strength.sites.test/enquiry")).status, 404, "the internal prefix is not reachable from outside");
 });
+
+const get = (path: string, host = "danfo-strength.sites.test") => proxy(new NextRequest(`https://${host}${path}`, { headers: { host } }));
+
+test("form start: GET /_luran/forms/<key>/start is rewritten to the signing handler, no-store; other methods and hosts are not", async () => {
+  const ok = await get("/_luran/forms/enquiry/start");
+  assert.match(ok.headers.get("x-middleware-rewrite") ?? "", /\/f\/danfo-strength\.sites\.test\/enquiry\/start$/);
+  assert.equal(ok.headers.get("cache-control"), "no-store");
+  const wrong = await post("/_luran/forms/enquiry/start");
+  assert.equal(wrong.status, 405);
+  assert.equal(wrong.headers.get("allow"), "GET");
+  assert.equal((await get("/_luran/forms/enquiry/start", "nobody-here.sites.test")).status, 404, "unknown host");
+  assert.doesNotMatch((await get("/_luran/forms/Bad_Key/start")).headers.get("x-middleware-rewrite") ?? "", /\/f\//, "a malformed key is not routed");
+  assert.doesNotMatch((await get("/_luran/forms/enquiry/start/extra")).headers.get("x-middleware-rewrite") ?? "", /\/f\//, "nothing deeper");
+  assert.equal((await get("/f/danfo-strength.sites.test/enquiry/start")).status, 404, "the internal prefix is still closed");
+});
