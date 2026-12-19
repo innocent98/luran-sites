@@ -154,7 +154,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
       // routed; the render origin is therefore fetched in Node (below) so that no redirect is ever followed by Chromium.
       // Cross-origin GET/HEAD requests are fetched by the worker itself (safeFetch: every hop vetted, connection pinned to a
       // public address) and handed to the page, so Chromium never opens a socket to a tenant-influenced host; a DNS answer
-      // that changes between the check and the connection cannot reach the browser. Other methods are policy-checked only.
+      // that changes between the check and the connection cannot reach the browser. Other methods to another origin are refused (below).
       await ctx.route("**/*", async (route) => {
         const req = route.request();
         const url = req.url();
@@ -186,7 +186,10 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           if (out.kind === "failed") return route.abort("failed");
           return route.fulfill({ status: out.res.status, headers: out.res.headers as Record<string, string>, body: out.res.body });
         }
-        if (!/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback();
+        if (!/^https?:$/.test(u.protocol)) return route.fallback(); // data:, blob:, about: (the policy has allowed them)
+        // A POST (beacon, form) to another origin would go to Chromium's own network stack, which follows a 307/308 by itself to an
+        // address nobody vetted. A QA crawl does not need to send data to third parties, so it is refused, not passed through.
+        if (req.method() !== "GET" && req.method() !== "HEAD") return route.abort("blockedbyclient");
         const res = await safeFetch(url, { policy, method: req.method() as "GET" | "HEAD", headers: req.headers(), timeoutMs: 20000 });
         if (!res.ok) return route.abort("blockedbyclient");
         return route.fulfill({ status: res.status, headers: res.headers, body: res.body });
