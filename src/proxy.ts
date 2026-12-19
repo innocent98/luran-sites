@@ -7,7 +7,8 @@
  *       published + ?preview=1    -> /p/<host>/<path>     dynamic page (never cached; token check lives there)
  *       anything else             -> a self-contained status page with the REAL status (404/410/503)
  *
- * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t and /p are not reachable directly.
+ * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p and /f are not reachable directly.
+ *   POST /_luran/forms/<key> (published tenant host) -> /f/<host>/<key>   form submission handler (docs/public-api.md section 4)
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { peekHost } from "@/api/client";
@@ -59,7 +60,7 @@ async function route(req: NextRequest): Promise<Response> {
   const { pathname, search, searchParams } = req.nextUrl;
 
   // Internal route prefixes are never addressable from outside.
-  if (pathname === "/t" || pathname.startsWith("/t/") || pathname === "/p" || pathname.startsWith("/p/")) {
+  if (/^\/[tpf](\/|$)/.test(pathname)) {
     return new Response("Not found", { status: 404 });
   }
   if (isRendererHost(host)) return NextResponse.next();
@@ -102,6 +103,16 @@ async function route(req: NextRequest): Promise<Response> {
       requestHeaders.set(PV_HEADER, v.claims.ver); // set after any client-supplied value: overwritten, never trusted
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { request: { headers: requestHeaders }, headers: previewHeaders() });
     }
+  }
+
+  // Form submissions: POST /_luran/forms/<key> on the tenant's own host, rewritten to the internal handler.
+  const form = /^\/_luran\/forms\/([a-z][a-z0-9-]{0,39})$/.exec(pathname);
+  if (form) {
+    const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
+      Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", ...extra } });
+    if (req.method !== "POST") return json(405, "method_not_allowed", "Use POST.", { allow: "POST" });
+    if (gate.kind !== "published") return json(404, "form_not_found", "This form is not available.");
+    return NextResponse.rewrite(new URL(`/f/${host}/${form[1]}`, req.url), { headers: { "cache-control": "no-store" } });
   }
 
   switch (gate.kind) {

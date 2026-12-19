@@ -124,5 +124,54 @@
   "geo": null,
   "social": []
  },
- "collections": []
+ "collections": [
+  {
+   "key": "quote",
+   "title": "Ask for a quote",
+   "submitLabel": "Send request",
+   "successMessage": "Thanks. Ada will reply with a price and a fitting slot within a day.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Your name",
+     "required": true,
+     "maxLength": 80
+    },
+    {
+     "name": "email",
+     "type": "email",
+     "label": "Email",
+     "required": false,
+     "maxLength": 254
+    },
+    {
+     "name": "phone",
+     "type": "phone",
+     "label": "WhatsApp number",
+     "required": true,
+     "maxLength": 30
+    },
+    {
+     "name": "needed_by",
+     "type": "date",
+     "label": "Needed by",
+     "required": false
+    },
+    {
+     "name": "details",
+     "type": "textarea",
+     "label": "Describe the outfit",
+     "required": true,
+     "maxLength": 1500
+    },
+    {
+     "name": "fabric_ready",
+     "type": "checkbox",
+     "label": "I already have the fabric",
+     "required": false
+    }
+   ]
+  }
+ ]
 }

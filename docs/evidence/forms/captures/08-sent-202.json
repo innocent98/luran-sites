@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "http://<site-host>/_luran/forms/order",
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-key": "<per-view uuid>"
+    },
+    "body": {
+      "fields": {
+        "name": "Chioma Example",
+        "phone": "0803 456 7890",
+        "items": "2 trays of jollof and small chops",
+        "guests": "30"
+      },
+      "hp": "",
+      "startedAt": "2026-12-19T01:34:47.602Z",
+      "page": "/menu"
+    }
+  },
+  "response": {
+    "status": 202,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex"
+    },
+    "body": {
+      "status": "received",
+      "message": "Thanks, we got your order and will confirm it on WhatsApp."
+    }
+  }
+}

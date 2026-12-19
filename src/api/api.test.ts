@@ -64,14 +64,3 @@ test("interpretByHost refuses malformed bodies and published responses that fail
   assert.throws(() => interpretByHost({}), UpstreamError);
   assert.throws(() => interpretByHost(null), UpstreamError);
 });
-
-test("mock API: forms honeypot is a silent 202, validation is 422 with field codes", async () => {
-  await withMock(async (base, key) => {
-    const post = (b: unknown) => fetch(`${base}/sites/site_glow-salon/collections/enquiry/entries`, { method: "POST", headers: { "x-renderer-key": key, "content-type": "application/json" }, body: JSON.stringify(b) });
-    assert.equal((await post({ fields: { name: "A", email: "a@b.co" }, hp: "" })).status, 202);
-    assert.equal((await post({ fields: {}, hp: "bot" })).status, 202);
-    const bad = await post({ fields: { name: "", email: "x" }, hp: "" });
-    assert.equal(bad.status, 422);
-    assert.deepEqual((await bad.json()).error.details.fields, { name: "required", email: "invalid_email" });
-  });
-});

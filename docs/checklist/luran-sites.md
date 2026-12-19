@@ -27,7 +27,8 @@ M2 renderer production (PR #4 `feature/site-renderer-production` QA fixes; PR #5
 - [x] G2 evidence committed under `docs/evidence/g2/`: screenshots (4 families x 3 widths), Lighthouse mobile, safety grep
 - [ ] Lighthouse performance >= 90 is stable on the 4 showcases (92-96); the generated blueprint site with remote stock images is borderline (78-90 across runs), see `docs/evidence/g2/lighthouse.md`
 - [ ] CSP `script-src` without `'unsafe-inline'` (blocked by ISR; see SOP)
-- [ ] Form submission route `/_luran/forms/{key}` (contract revision 2)
+- [x] Form submission: `form` section + `POST /_luran/forms/{key}` against the real endpoint shape, "Report this site" footer link (2026-12-19, `docs/sop/renderer-forms-report.md`, evidence `docs/evidence/forms/`)
+- [ ] Form: Turnstile (`turnstileToken`) widget when a form enables it; real-API live capture once BE PR #285 is deployed
 - [ ] Shared ISR cache handler before running more than one instance; pin GitHub Actions SHAs
 - [ ] Real photography for the showcases (all art is generated)
 

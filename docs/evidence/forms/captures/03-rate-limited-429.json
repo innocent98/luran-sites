@@ -1,0 +1,40 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "http://<site-host>/_luran/forms/booking",
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-key": "<per-view uuid>"
+    },
+    "body": {
+      "fields": {
+        "name": "Ada Example",
+        "phone": "0801 234 5678",
+        "service": "Silk press",
+        "date": "2026-12-30",
+        "message": "Afternoon please"
+      },
+      "hp": "",
+      "startedAt": "2026-12-19T01:34:09.407Z",
+      "page": "/"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "retry-after": "60",
+      "x-robots-tag": "noindex"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many submissions. Try again in a few minutes.",
+        "details": {
+          "retryAfterSeconds": 60
+        }
+      }
+    }
+  }
+}

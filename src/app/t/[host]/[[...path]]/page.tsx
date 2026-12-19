@@ -45,7 +45,7 @@ export default async function TenantPage({ params }: { params: Promise<TenantPar
     <>
       <FontAssets fonts={[site.spec.theme.fonts]} />
       <JsonLd data={jsonLdFor(site, page.slug)} />
-      <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />
+      <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} host={site.primaryHost} />
     </>
   );
 }

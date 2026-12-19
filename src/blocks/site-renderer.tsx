@@ -26,6 +26,7 @@ import { Team } from "./sections/team";
 import { ProcessSteps } from "./sections/process-steps";
 import { LogoStrip } from "./sections/logo-strip";
 import { Location } from "./sections/location";
+import { FormBlock } from "./sections/form";
 import type { Ctx } from "./ui";
 import { themeStyle } from "@/theme/tokens";
 
@@ -46,13 +47,14 @@ function Block({ s, ctx }: { s: Section; ctx: Ctx }) {
     case "process_steps": return <ProcessSteps s={s} ctx={ctx} />;
     case "logo_strip": return <LogoStrip s={s} ctx={ctx} />;
     case "location": return <Location s={s} ctx={ctx} />;
+    case "form": return <FormBlock s={s} ctx={ctx} />;
   }
 }
 
-export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound = EMPTY_BOUND }: { spec: SiteSpec; pageSlug: string; preview?: boolean; bound?: Bound }) {
+export function SiteRenderer({ spec: rawSpec, pageSlug, preview = false, bound = EMPTY_BOUND, host }: { spec: SiteSpec; pageSlug: string; preview?: boolean; bound?: Bound; host?: string }) {
   const spec = withBoundContact(rawSpec, bound);
   const page = spec.pages.find((p) => p.slug === pageSlug) ?? spec.pages.find((p) => p.slug === "") ?? spec.pages[0];
-  const ctx: Ctx = { site: spec, page, preview, bound };
+  const ctx: Ctx = { site: spec, page, preview, bound, host };
   const t = spec.theme;
   const demo = {
     tenantId: process.env.NEXT_PUBLIC_LURAN_DEMO_TENANT_ID,

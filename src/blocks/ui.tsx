@@ -18,6 +18,8 @@ export interface Ctx {
   preview: boolean;
   /** Live tenant data (offerings, reviews, hours); EMPTY_BOUND when there is none. */
   bound: Bound;
+  /** The site's public host (for "Report this site"); absent in the editor harness. */
+  host?: string;
 }
 
 export function actionCtx(ctx: Ctx): ActionContext {

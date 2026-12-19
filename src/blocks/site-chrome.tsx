@@ -4,6 +4,7 @@ import { pageHref, whatsappHref } from "./lib/actions";
 import { SocialIcon } from "./lib/social-icons";
 import { safeHref, telHref } from "./lib/url-guard";
 import { OpenNow } from "./client/open-now";
+import { reportUrl } from "./lib/forms";
 import { Btn, Img, type Ctx } from "./ui";
 
 const SOCIAL_LABEL: Record<SiteSpec["contact"]["social"][number]["network"], string> = {
@@ -122,6 +123,11 @@ export function SiteFooter({ ctx }: { ctx: Ctx }) {
             © {new Date().getFullYear()} {site.meta.name}
             {site.footer.note ? <span className="ftr__note">{site.footer.note}</span> : null}
           </p>
+          {ctx.host && !preview ? (
+            <a className="ftr__report" href={reportUrl(ctx.host)} target="_blank" rel="noopener noreferrer nofollow">
+              Report this site
+            </a>
+          ) : null}
           {site.footer.showPoweredBy ? (
             <a className="ftr__luran" href="https://luranai.com" target="_blank" rel="noopener noreferrer">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">

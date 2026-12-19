@@ -1,0 +1,196 @@
+{
+  "problems": [],
+  "summary": [
+    {
+      "site": "glow-salon",
+      "form": "booking",
+      "axe_375": [],
+      "axe_768": [],
+      "axe_1280": [],
+      "keyboard": {
+        "stops": [
+          "name",
+          "phone",
+          "service",
+          "date",
+          "date",
+          "date",
+          "date",
+          "message",
+          "button"
+        ],
+        "withoutRing": [],
+        "honeypotReached": false
+      },
+      "honeypot": {
+        "offscreen": true,
+        "ariaHidden": "true",
+        "tabIndex": -1
+      },
+      "errorsShown": [
+        "Enter a valid phone number."
+      ],
+      "focusAfterError": "phone",
+      "ariaInvalid": 1,
+      "sentMessage": "Thanks, we got your request and will confirm on WhatsApp today.",
+      "storedAfterSuccess": 1,
+      "retrySameKey": {
+        "status": 202,
+        "storedTotal": 1
+      },
+      "priorStatuses": [
+        202,
+        202,
+        202,
+        202,
+        202
+      ],
+      "rateLimit": {
+        "status": 429,
+        "retryAfter": "60",
+        "text": "Too many messages from this connection. Please try again in 1 minute.",
+        "valuesKept": "Ada Example"
+      },
+      "reportLink": {
+        "count": 1,
+        "href": "https://luranai.com/report-site?site=glow-salon.localhost",
+        "rel": "noopener noreferrer nofollow",
+        "target": "_blank",
+        "height": 44
+      },
+      "consoleErrors": []
+    },
+    {
+      "site": "adebayo-fashion",
+      "form": "quote",
+      "axe_375": [],
+      "axe_768": [],
+      "axe_1280": [],
+      "keyboard": {
+        "stops": [
+          "name",
+          "email",
+          "phone",
+          "needed_by",
+          "needed_by",
+          "needed_by",
+          "needed_by",
+          "details",
+          "fabric_ready",
+          "button"
+        ],
+        "withoutRing": [],
+        "honeypotReached": false
+      },
+      "honeypot": {
+        "offscreen": true,
+        "ariaHidden": "true",
+        "tabIndex": -1
+      },
+      "errorsShown": [
+        "Enter a valid email address."
+      ],
+      "focusAfterError": "email",
+      "ariaInvalid": 1,
+      "sentMessage": "Thanks. Ada will reply with a price and a fitting slot within a day.",
+      "storedAfterSuccess": 1,
+      "retrySameKey": {
+        "status": 202,
+        "storedTotal": 1
+      },
+      "priorStatuses": [
+        202,
+        202,
+        202,
+        202,
+        202
+      ],
+      "rateLimit": {
+        "status": 429,
+        "retryAfter": "60",
+        "text": "Too many messages from this connection. Please try again in 1 minute.",
+        "valuesKept": "Tunde Example"
+      },
+      "reportLink": {
+        "count": 1,
+        "href": "https://luranai.com/report-site?site=adebayo-fashion.localhost",
+        "rel": "noopener noreferrer nofollow",
+        "target": "_blank",
+        "height": 44
+      },
+      "consoleErrors": []
+    },
+    {
+      "site": "mama-nkechi-kitchen",
+      "form": "order",
+      "axe_375": [],
+      "axe_768": [],
+      "axe_1280": [],
+      "keyboard": {
+        "stops": [
+          "name",
+          "phone",
+          "items",
+          "guests",
+          "address",
+          "button"
+        ],
+        "withoutRing": [],
+        "honeypotReached": false
+      },
+      "honeypot": {
+        "offscreen": true,
+        "ariaHidden": "true",
+        "tabIndex": -1
+      },
+      "errorsShown": [
+        "Enter a valid phone number."
+      ],
+      "focusAfterError": "phone",
+      "ariaInvalid": 1,
+      "sentMessage": "Thanks, we got your order and will confirm it on WhatsApp.",
+      "storedAfterSuccess": 1,
+      "retrySameKey": {
+        "status": 202,
+        "storedTotal": 1
+      },
+      "priorStatuses": [
+        202,
+        202,
+        202,
+        202,
+        202
+      ],
+      "rateLimit": {
+        "status": 429,
+        "retryAfter": "60",
+        "text": "Too many messages from this connection. Please try again in 1 minute.",
+        "valuesKept": "Chioma Example"
+      },
+      "reportLink": {
+        "count": 1,
+        "href": "https://luranai.com/report-site?site=mama-nkechi-kitchen.localhost",
+        "rel": "noopener noreferrer nofollow",
+        "target": "_blank",
+        "height": 44
+      },
+      "consoleErrors": []
+    },
+    {
+      "boundary": {
+        "crossSite": 403,
+        "noOrigin": 403,
+        "get": 405,
+        "textPlain": 415,
+        "tooBig": 413,
+        "unknownForm": 404,
+        "otherHostUnknown": 404,
+        "directInternal": 404,
+        "noEdgeHeader": 400,
+        "submitDisabledBeforeScript": true,
+        "forgedHeadersStatus": 202,
+        "storedIpAfterForgery": "203.0.113.50"
+      }
+    }
+  ]
+}

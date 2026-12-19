@@ -365,6 +365,21 @@ export const Location = z.strictObject({
   cta: Cta.optional(),
 });
 
+/**
+ * A visitor form (enquiry, quote, booking, order). The section names one of the site's Luran forms by key; the
+ * fields, labels, button text and success message are the owner's, served live in `bound.collections` (so editing a
+ * form never needs a publish). The renderer shows nothing when the key is not an active form.
+ */
+export const FormSection = z.strictObject({
+  ...sectionBase,
+  type: z.literal("form"),
+  variant: z.enum(["card", "split"]),
+  heading: z.string().min(1).max(90),
+  body: z.string().max(220).optional(),
+  /** `bound.collections[].key` of an active form. */
+  collection: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, "form key like enquiry"),
+});
+
 export const Section = z.discriminatedUnion("type", [
   Hero,
   ProductGrid,
@@ -381,6 +396,7 @@ export const Section = z.discriminatedUnion("type", [
   ProcessSteps,
   LogoStrip,
   Location,
+  FormSection,
 ]);
 export type Section = z.infer<typeof Section>;
 export type SectionType = Section["type"];
