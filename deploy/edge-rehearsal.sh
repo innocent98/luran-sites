@@ -22,7 +22,7 @@ ID="$$"; NET="luran-reh-$ID"; WORK="$(mktemp -d)"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/.." && pwd)"
 MOCK_PID=""
 cleanup() {
-  docker rm -f "luran-reh-nginx-$ID" "luran-reh-bad-$ID" "luran-reh-echo-$ID" "luran-reh-renderer-$ID" >/dev/null 2>&1 || true
+  docker rm -f "luran-reh-nginx-$ID" "luran-reh-bad-$ID" "luran-reh-own-$ID" "luran-reh-echo-$ID" "luran-reh-renderer-$ID" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   # the mock runs under npx/tsx, so stop its whole process group, not just the subshell
   [ -n "$MOCK_PID" ] && { pkill -P "$MOCK_PID" 2>/dev/null || true; kill "$MOCK_PID" 2>/dev/null || true; pkill -f "edge-rehearsal-mock.ts" 2>/dev/null || true; }
@@ -62,38 +62,52 @@ done
 mkdir -p "$WORK/nginx"
 sed 's#server 127.0.0.1:3100;#server renderer:3000;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
 cp "$ROOT/deploy/edge/luran-sites-staging.conf" "$WORK/nginx/10-staging.conf"
+cp "$ROOT/deploy/edge/luran-sites-default.conf" "$WORK/nginx/05-default-server.conf"
 : > "$WORK/nginx/default.conf"
 start_nginx() { # start_nginx <name> <proxy include file>
   docker rm -f "$1" >/dev/null 2>&1 || true
   docker run -d --name "$1" --network "$NET" -p "127.0.0.1:$TLS_PORT:443" -p "127.0.0.1:$HTTP_PORT:80" \
     -v "$WORK/nginx/00-http.conf:/etc/nginx/conf.d/00-http.conf:ro" -v "$WORK/nginx/10-staging.conf:/etc/nginx/conf.d/10-staging.conf:ro" \
-    -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" -v "$2:/etc/nginx/luran-sites-proxy.conf:ro" \
+    -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" -v "$WORK/nginx/05-default-server.conf:/etc/nginx/conf.d/05-default-server.conf:ro" -v "$2:/etc/nginx/luran-sites-proxy.conf:ro" \
     -v "$WORK/le:/etc/letsencrypt/live/$DOMAIN:ro" "$NGINX_IMAGE" >/dev/null
-  for _ in $(seq 1 20); do curl -sk -o /dev/null "https://127.0.0.1:$TLS_PORT/" 2>/dev/null && return 0; sleep 0.5; done
+  for _ in $(seq 1 20); do curl -sk -o /dev/null --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/" 2>/dev/null && return 0; sleep 0.5; done
   docker logs "$1" 2>&1 | tail -20 >&2; fail "nginx did not come up"
 }
 if ! docker run --rm -v "$WORK/nginx/00-http.conf:/etc/nginx/conf.d/00-http.conf:ro" -v "$WORK/nginx/10-staging.conf:/etc/nginx/conf.d/10-staging.conf:ro" \
-  -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" -v "$ROOT/deploy/edge/luran-sites-proxy.conf:/etc/nginx/luran-sites-proxy.conf:ro" \
+  -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" -v "$WORK/nginx/05-default-server.conf:/etc/nginx/conf.d/05-default-server.conf:ro" -v "$ROOT/deploy/edge/luran-sites-proxy.conf:/etc/nginx/luran-sites-proxy.conf:ro" \
   -v "$WORK/le:/etc/letsencrypt/live/$DOMAIN:ro" --network "$NET" --add-host renderer:127.0.0.1 "$NGINX_IMAGE" nginx -t > "$WORK/nginx-t.out" 2>&1; then
   cat "$WORK/nginx-t.out"; fail "nginx -t rejected the edge files"
 fi
 tail -2 "$WORK/nginx-t.out"
 
+# The address nginx sees as its TCP peer when this script curls the published port is the gateway of the rehearsal network: that is
+# the "visitor". The stack's own addresses (nginx, renderer, ...) must never be what the API stores.
+peer_ip() { docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' "$NET"; }
+stack_ips() { docker network inspect --format '{{range .Containers}}{{.IPv4Address}} {{end}}' "$NET" | sed 's#/[0-9]*##g'; }
 smoke() {
-  SMOKE_SITES_DOMAIN="$DOMAIN" SMOKE_INSECURE_TLS=1 SMOKE_CONNECT_TO=":443:127.0.0.1:$TLS_PORT :80:127.0.0.1:$HTTP_PORT" "$HERE/smoke-staging.sh"
+  SMOKE_MY_IP="$(peer_ip)" REH_EDGE_IPS="$(stack_ips)" MOCK_PORT="$MOCK_PORT" SMOKE_REQUIRE_STORED_IP=1 \
+    SMOKE_STORED_IP_CHECK="node $HERE/edge-rehearsal-check-ip.mjs" \
+    SMOKE_SITES_DOMAIN="$DOMAIN" SMOKE_INSECURE_TLS=1 SMOKE_CONNECT_TO=":443:127.0.0.1:$TLS_PORT :80:127.0.0.1:$HTTP_PORT" "$HERE/smoke-staging.sh"
 }
-reset_mock() { curl -s -X POST "http://127.0.0.1:$MOCK_PORT/__mock/reset-limits" >/dev/null; }
+reset_mock() { curl -s -X POST "http://127.0.0.1:$MOCK_PORT/__mock/reset-limits" >/dev/null; curl -s -X POST "http://127.0.0.1:$MOCK_PORT/__mock/reset-entries" >/dev/null; }
 
 echo; echo "== 1. the real edge files: the full staging smoke must pass"
 start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
 smoke || fail "the staging smoke failed against the real edge files"
+echo "-- a name nobody configured gets nothing (catch-all default_server)"
+if curl -sk -o /dev/null --max-time 5 --connect-to "stranger.invalid:443:127.0.0.1:$TLS_PORT" "https://stranger.invalid/" 2>/dev/null; then fail "https for an unknown host name was answered (expected the handshake to be refused)"; fi
+if curl -s -o /dev/null --max-time 5 -H 'Host: stranger.invalid' "http://127.0.0.1:$HTTP_PORT/" 2>/dev/null; then fail "plain http for an unknown host name was answered (expected an empty reply, 444)"; fi
+echo "ok: unknown https host refused at the handshake, unknown http host dropped"
 
-echo; echo "== 2. what the API stored: one real address for every entry, none of the forged ones"
+echo; echo "== 2. what the API stored: exactly ONE address, and it is the real peer (not forged, not nginx's, not the renderer's)"
 entries="$(curl -s "http://127.0.0.1:$MOCK_PORT/__mock/entries")"
 ips="$(echo "$entries" | node -e 'const e=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log([...new Set(e.map(x=>x.ip))].join(" ")); console.error(e.length+" stored entries")')"
-echo "addresses the API saw: $ips"
+want="$(peer_ip)"
+echo "addresses the API saw: $ips   (expected peer: $want; the stack's own: $(stack_ips))"
 [ "$(echo "$ips" | wc -w | tr -d ' ')" = "1" ] || fail "the API saw more than one address: $ips"
 echo "$ips" | grep -qE '^(203\.0\.113|198\.51\.100|192\.0\.2)\.' && fail "the API saw a FORGED address: $ips"
+[ "$ips" = "$want" ] || fail "the API stored $ips, but the real peer was $want: the edge is passing some other address"
+for own in $(stack_ips); do [ "$ips" != "$own" ] || fail "the API stored the address of one of the stack's own containers ($own): every visitor would share one bucket"; done
 echo "ok"
 
 echo; echo "== 3. control experiment: an edge that trusts the inbound X-Real-IP must FAIL the same smoke"
@@ -105,6 +119,18 @@ if smoke > "$WORK/bad-smoke.out" 2>&1; then cat "$WORK/bad-smoke.out"; fail "the
 grep -q "FAIL  never limited: forged client-IP headers are being trusted" "$WORK/bad-smoke.out" || { cat "$WORK/bad-smoke.out"; fail "the smoke failed, but not on the forged-IP check"; }
 echo "ok: the forged-IP check caught the bad edge"
 docker rm -f "luran-reh-bad-$ID" >/dev/null
+
+echo; echo "== 3b. control experiment: an edge that passes ITS OWN address rate-limits fine (check D passes) but must FAIL the stored-address check (F)"
+reset_mock
+sed -e 's#proxy_set_header X-Real-IP        \$remote_addr;#proxy_set_header X-Real-IP        $server_addr;#' "$ROOT/deploy/edge/luran-sites-proxy.conf" > "$WORK/own-ip-proxy.conf"
+grep -q 'server_addr' "$WORK/own-ip-proxy.conf" || fail "could not build the own-address proxy include"
+start_nginx "luran-reh-own-$ID" "$WORK/own-ip-proxy.conf"
+if smoke > "$WORK/own-smoke.out" 2>&1; then cat "$WORK/own-smoke.out"; fail "the smoke PASSED against an edge that stores its own address for every visitor: check F is vacuous"; fi
+grep -q "PASS  the API rate-limited this one real address" "$WORK/own-smoke.out" || { cat "$WORK/own-smoke.out"; fail "expected the forged-header check D to pass against this edge (it cannot see the difference): the control is not testing what it claims"; }
+grep -q "FAIL  stored-address check failed" "$WORK/own-smoke.out" || { cat "$WORK/own-smoke.out"; fail "the smoke failed, but not on the stored-address check"; }
+echo "ok: D passed and F caught the edge that stores its own address"
+docker rm -f "luran-reh-own-$ID" >/dev/null
+reset_mock
 
 echo; echo "== 4. inbound X-Luran-* / X-Renderer-Key / Authorization are stripped before the renderer (echo upstream behind the same include)"
 cat > "$WORK/echo.js" <<'JS'

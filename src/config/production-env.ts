@@ -34,11 +34,18 @@ function secretProblem(value: string | undefined): string | null {
   return null;
 }
 
-/** `SITES_DOMAIN=localhost` with `LURAN_LOCAL_VERIFY=1` is the one documented way to run a production build on a laptop. */
+/**
+ * `LURAN_LOCAL_VERIFY=1` together with an EXPLICIT loopback `SITES_DOMAIN` (localhost, 127.0.0.1, *.localhost) is the one documented way
+ * to run a production build on a laptop. An unset SITES_DOMAIN does not count: a deployment that lost its settings must be refused, not
+ * mistaken for a laptop.
+ */
 function localVerify(env: Env): boolean {
-  const domain = (env.SITES_DOMAIN ?? "localhost").trim().toLowerCase();
-  return on(env.LURAN_LOCAL_VERIFY) && isLoopbackName(domain);
+  const domain = (env.SITES_DOMAIN ?? "").trim().toLowerCase();
+  return on(env.LURAN_LOCAL_VERIFY) && domain !== "" && isLoopbackName(domain);
 }
+
+/** The sites domain must never be (a subdomain of) beyrictech.com: decision 2026-12-18, tenant sites never live there. */
+const FORBIDDEN_SITES_DOMAIN = /(^|\.)beyrictech\.com$/;
 
 export function checkProductionEnv(env: Env): EnvReport {
   const problems: EnvProblem[] = [];
@@ -80,6 +87,7 @@ export function checkProductionEnv(env: Env): EnvReport {
   if (!domain) bad("SITES_DOMAIN", "is not set");
   else if (!HOST_RE.test(domain)) bad("SITES_DOMAIN", "must be a bare hostname with at least one dot: no scheme, port, path or wildcard");
   else if (isLoopbackName(domain)) bad("SITES_DOMAIN", "is a loopback name");
+  else if (FORBIDDEN_SITES_DOMAIN.test(domain)) bad("SITES_DOMAIN", "must not be beyrictech.com or a subdomain of it (tenant sites never live there)");
 
   // --- the visitor's real IP -------------------------------------------------------------------------------------
   const ipHeader = (env.RENDERER_CLIENT_IP_HEADER ?? "").trim();
@@ -107,7 +115,10 @@ export function checkProductionEnv(env: Env): EnvReport {
 export function assertBootEnv(env: Env = process.env, log: (line: string) => void = (l) => console.error(l)): void {
   if (env.NODE_ENV !== "production") return;
   if (env.NEXT_PHASE === "phase-production-build") return; // the image is built without secrets
-  if (localVerify(env)) return;
+  if (localVerify(env)) {
+    log("[luran-sites] LOCAL VERIFY MODE (LURAN_LOCAL_VERIFY=1, SITES_DOMAIN is a loopback name): the production boot checks are OFF. Never set LURAN_LOCAL_VERIFY on a deployed instance.");
+    return;
+  }
   const { problems, warnings } = checkProductionEnv(env);
   for (const w of warnings) log(`[luran-sites] warning: ${w.name} ${w.rule}`);
   if (problems.length === 0) return;

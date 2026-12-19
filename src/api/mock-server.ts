@@ -6,7 +6,7 @@
  * Hosts: `<slug>.localhost` serves sites/<slug>.json. Scenario slugs override the state:
  *   unpublished-demo, suspended-abuse-demo, suspended-paused-demo, down-demo (500), moved-demo (primaryHost differs)
  * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats,
- * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits
+ * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits, POST /__mock/reset-entries
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -112,6 +112,10 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (p === "/__mock/entries") return send(res, 200, entries);
         if (p === "/__mock/reset-limits") {
           limits.clear();
+          return send(res, 200, { ok: true });
+        }
+        if (p === "/__mock/reset-entries") {
+          entries.length = 0;
           return send(res, 200, { ok: true });
         }
         const b = JSON.parse((await readBody(req)) || "{}");

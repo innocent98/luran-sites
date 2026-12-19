@@ -1,6 +1,13 @@
 name: Docker Build and Push
 
-# Actions are pinned to commit SHAs (this workflow holds a packages:write token); the tag each SHA was resolved from is in the comment.
+# Actions are pinned to commit SHAs; the tag each SHA was resolved from is in the comment.
+#
+# Two jobs, so the registry token never sits next to code that runs scripts:
+#   build-and-test  contents:read ONLY. Checkout without persisted credentials, `npm ci --ignore-scripts` (the only install scripts in the
+#                   lockfile are esbuild's binary check and fsevents; tsx works without them), builds the image, runs the boot test and the
+#                   edge rehearsal, then hands the TESTED image over as an artifact.
+#   push            packages:write, and nothing else but the artifact: loads that exact image, logs in, pushes, and prints the DIGEST
+#                   (deploy by `ghcr.io/<owner>/luran-sites@sha256:...`, which is the bytes that passed the tests). It never checks out or runs repo code.
 
 # Mirrors the API repo's docker.yml: same registry (GHCR), same tag scheme, same action versions. The renderer image is ONE image for
 # every environment (settings arrive at run time), so the tag is simply the git commit: ghcr.io/<owner>/luran-sites:<short sha>
@@ -25,43 +32,24 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-and-push:
+  build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
-      packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
-      - name: Log in to Container registry
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=sha
-            type=sha,format=long
-
       # Build once into the local daemon and test THAT image before anything is pushed: it must refuse to boot without its
       # settings, and with them be healthy, non-root and happy on a read-only filesystem (deploy/image-smoke.sh).
-      - name: Build image (local, for the boot test)
+      - name: Build image (local, for the tests)
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
@@ -76,24 +64,91 @@ jobs:
         run: deploy/image-smoke.sh luran-sites:ci
 
       # The real nginx files (deploy/edge) in front of this image and a mock Luran API: the whole staging smoke, the forged-header
-      # control experiment, header stripping. Needs node only to run the mock (src/api/mock-server.ts).
+      # control experiment, header stripping. Needs node only to run the mock (src/api/mock-server.ts); no install scripts run.
       - name: Set up Node (for the mock API)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Edge rehearsal (nginx + image + mock API)
         run: deploy/edge-rehearsal.sh luran-sites:ci
 
-      # Same layers, so this is a cache hit; it only adds the registry tags.
-      - name: Push image
+      - name: Save the tested image
         if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        run: docker save luran-sites:ci | gzip -1 > luran-sites-image.tar.gz
+      - name: Hand the tested image to the push job
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+          name: luran-sites-image
+          path: luran-sites-image.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  push:
+    needs: build-and-test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+
+    steps:
+      - name: Fetch the tested image
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: luran-sites-image
+
+      - name: Load it
+        run: gunzip -c luran-sites-image.tar.gz | docker load
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha
+            type=sha,format=long
+
+      # The token is written to disk only now, after every step that runs repository code has finished.
+      - name: Log in to Container registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the tested image and record its digest
+        id: push
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            docker tag luran-sites:ci "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"
+          first="$(printf '%s\n' "$TAGS" | head -1)"
+          ref="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$first" | grep -F "${REGISTRY}/${IMAGE_NAME}@" | head -1)"
+          digest="${ref#*@}"
+          case "$digest" in sha256:????????????????????????????????????????????????????????????????) ;; *) echo "no digest for $first" >&2; exit 1;; esac
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Image pushed"
+            echo
+            echo "Deploy by digest (the exact bytes that passed the boot test and the edge rehearsal):"
+            echo
+            echo '```'
+            echo "${REGISTRY}/${IMAGE_NAME}@${digest}"
+            echo '```'
+            echo
+            echo "Tags: $(printf '%s' "$TAGS" | tr '\n' ' ')"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -33,7 +33,7 @@ Generated sites can be broken in ways a schema cannot see (overflowing headings,
 - Real renderer defects found on the way, fixed on `feature/site-renderer-production` (`bc0be97`): body margin, sub-44px tap targets, unfocusable gallery strip.
 
 ## Operate / roll back
-- Run: `npm run build && LURAN_LOCAL_VERIFY=1 npx next start -p 3110`, then `npx tsx scripts/qa.ts sites/<x>.json` or `QA_TOKEN=... npx tsx scripts/qa-server.ts`. Never commit temp specs (`sites/qa-*.json` is git-ignored).
+- Run: `npm run build && LURAN_LOCAL_VERIFY=1 SITES_DOMAIN=localhost npx next start -p 3110`, then `npx tsx scripts/qa.ts sites/<x>.json` or `QA_TOKEN=... npx tsx scripts/qa-server.ts`. Never commit temp specs (`sites/qa-*.json` is git-ignored).
 - Roll back: the worker is additive and nothing imports it from the renderer; remove the branch's `src/qa`, `scripts/qa*` and the three dependencies. `proposeEdit`'s new options are optional.
 - Do NOT deploy without the network egress deny rule in the resource report.
 

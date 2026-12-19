@@ -94,14 +94,37 @@ test("the error names settings and rules but never a value", () => {
   assert.doesNotMatch(message, /changeme|hunter2|XYZ/);
 });
 
-test("the check is a no-op outside production, during the image build, and in the documented local-verify mode", () => {
+test("the check is a no-op outside production and during the image build", () => {
   assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "development" }, quiet));
   assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "test" }, quiet));
   assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" }, quiet));
-  assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1" }, quiet));
-  assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1", SITES_DOMAIN: "localhost" }, quiet));
-  // The local bypass cannot be used with a real sites domain: it would otherwise be a one-variable way to switch the check off.
+});
+
+test("local-verify mode needs an EXPLICIT loopback SITES_DOMAIN and says so loudly", () => {
+  const logged: string[] = [];
+  assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1", SITES_DOMAIN: "localhost" }, (l) => logged.push(l)));
+  assert.ok(logged.some((l) => l.includes("LOCAL VERIFY MODE") && l.includes("checks are OFF")), "it must log that the checks are off");
+  assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1", SITES_DOMAIN: "127.0.0.1" }, quiet));
+  assert.doesNotThrow(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1", SITES_DOMAIN: "sites.localhost" }, quiet));
+});
+
+test("local-verify mode is NOT a one-variable off switch", () => {
+  // SITES_DOMAIN unset (a deployment that lost its settings) or empty or a real domain: still refused.
+  assert.throws(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1" }, quiet), /SITES_DOMAIN/);
+  assert.throws(() => assertBootEnv({ NODE_ENV: "production", LURAN_LOCAL_VERIFY: "1", SITES_DOMAIN: "" }, quiet), /SITES_DOMAIN/);
   assert.throws(() => assertBootEnv({ ...good(), RENDERER_KEY: "short", LURAN_LOCAL_VERIFY: "1" }, quiet), /RENDERER_KEY/);
+  assert.throws(() => assertBootEnv({ ...good(), LURAN_LOCAL_VERIFY: "1", SITES_DOMAIN: "staging-sites.luranai.com", REVALIDATE_SECRET: "" }, quiet), /REVALIDATE_SECRET/);
+});
+
+test("beyrictech.com and its subdomains are refused as the sites domain", () => {
+  for (const d of ["beyrictech.com", "sites.beyrictech.com", "A.B.BeyricTech.com"]) {
+    const r = checkProductionEnv({ ...good(), SITES_DOMAIN: d });
+    assert.ok(r.problems.some((p) => p.name === "SITES_DOMAIN" && /beyrictech/.test(p.rule)), d);
+  }
+  // look-alikes that merely contain the string are different domains and stay allowed
+  for (const d of ["notbeyrictech.com", "beyrictech.com.example.org", "beyrictech.co"]) {
+    assert.deepEqual(checkProductionEnv({ ...good(), SITES_DOMAIN: d }).problems, [], d);
+  }
 });
 
 test("missing preview settings are warnings, not failures", () => {

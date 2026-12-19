@@ -8,6 +8,14 @@
 #      address in every header a visitor could forge, must still run into the API's per-visitor limit (429 rate_limited from
 #      the API, not from the edge). If the edge trusted a forged header, every post would look like a new visitor and never be limited.
 #   E. the edge refuses what must not be public (/api/*, the dev editor) and forces TLS
+#   F. the address the API STORED for those posts is the caller's own public address, and not the edge's. D alone cannot tell the two
+#      apart: an edge that passed its own address (or a Docker gateway's, or Cloudflare's) would still hit the limit, with every
+#      visitor sharing one bucket. F asks the API's database through the VPS (scripts/check_smoke_client_ip.py in the API repo, which
+#      compares keyed hashes and prints no address). Needs SSH to the VPS and the caller's public IPv4:
+#        export SMOKE_MY_IP="$(curl -4 -s https://checkip.amazonaws.com)"   SMOKE_SSH=<user>@<vps>
+#      (SMOKE_STACK_DIR=/opt/luran, SMOKE_API_CONTAINER=luran_staging_api are the defaults.) Without them F is reported as SKIPPED, and
+#      SMOKE_REQUIRE_STORED_IP=1 turns a skip into a failure. Run the smoke from outside the VPS, or F proves nothing.
+#      SMOKE_STORED_IP_CHECK="<command>" replaces the ssh command (the rehearsal uses it); it runs with SMOKE_MY_IP in its environment.
 #
 # Needs the two test sites (smoke-live, smoke-suspended): scripts/seed_staging_renderer_smoke.py in the API repo creates them.
 #
@@ -30,7 +38,7 @@ EDGE="${SMOKE_EDGE:-1}"
 CT=(); for c in ${SMOKE_CONNECT_TO:-}; do CT+=(--connect-to "$c"); done
 [ "${SMOKE_INSECURE_TLS:-0}" = 1 ] && CT+=(-k)
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-PASS=0; FAILS=0
+PASS=0; FAILS=0; SKIPPED=0
 
 ok()   { PASS=$((PASS+1)); echo "  PASS  $*"; }
 bad()  { FAILS=$((FAILS+1)); echo "  FAIL  $*"; }
@@ -116,6 +124,29 @@ if [ "$EDGE" = 1 ]; then
   [ "$(code big)" = 413 ]; check "a 20 KB form body is refused at the edge with 413 (got $(code big))" $?
 fi
 
+echo "F. the stored visitor address is the caller's own, not the edge's"
+STORED_CMD="${SMOKE_STORED_IP_CHECK:-}"; F_REPORTED=0
+if [ -z "$STORED_CMD" ] && [ -n "${SMOKE_SSH:-}" ]; then
+  STACK="${SMOKE_STACK_DIR:-/opt/luran}"; CONT="${SMOKE_API_CONTAINER:-luran_staging_api}"
+  if ! printf '%s' "${SMOKE_MY_IP:-}" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[0-9a-fA-F:]+$'; then
+    F_REPORTED=1; bad "SMOKE_MY_IP is not set to a public IP address (curl -4 -s https://checkip.amazonaws.com)"
+  elif ! printf '%s' "$SMOKE_SSH" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9._@-]*$' || ! printf '%s' "$STACK" | grep -Eq '^/[A-Za-z0-9._/-]+$' \
+       || ! printf '%s' "$CONT" | grep -Eq '^[A-Za-z0-9_.-]+$'; then
+    F_REPORTED=1; bad "SMOKE_SSH, SMOKE_STACK_DIR or SMOKE_API_CONTAINER holds characters that are not allowed"
+  else
+    STORED_CMD="ssh -o BatchMode=yes -- \"$SMOKE_SSH\" \"cd '$STACK' && docker exec -i '$CONT' python - --expect-ip '$SMOKE_MY_IP' < scripts/check_smoke_client_ip.py\""
+  fi
+fi
+if [ -n "$STORED_CMD" ]; then
+  if bash -c "$STORED_CMD" > "$TMP/f.out" 2>&1; then ok "stored address matches the caller: $(head -c 200 "$TMP/f.out")"
+  else bad "stored-address check failed: $(head -c 400 "$TMP/f.out")"; fi
+elif [ "$F_REPORTED" = 1 ]; then :
+elif [ "${SMOKE_REQUIRE_STORED_IP:-0}" = 1 ]; then
+  bad "the stored-address check is required (SMOKE_REQUIRE_STORED_IP=1) but not configured: set SMOKE_SSH and SMOKE_MY_IP"
+else
+  SKIPPED=$((SKIPPED+1)); echo "  SKIP  stored-address check not run (set SMOKE_SSH and SMOKE_MY_IP): the real client address is NOT proven by this run"
+fi
+
 echo
-echo "RESULT: $PASS passed, $FAILS failed"
+echo "RESULT: $PASS passed, $FAILS failed, $SKIPPED skipped"
 [ "$FAILS" = 0 ]
