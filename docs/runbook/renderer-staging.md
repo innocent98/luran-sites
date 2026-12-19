@@ -18,6 +18,7 @@ visitor ──https──> nginx on the VPS (the files in deploy/edge/)  ──1
 | TLS, staging | **one Let's Encrypt wildcard certificate** (`staging-sites.luranai.com` + `*.staging-sites.luranai.com`) by the DNS-01 challenge with the Cloudflare plugin; certbot renews it by itself | a wildcard needs DNS-01; automatic renewal; one cert for every tenant |
 | TLS, custom domains (later) | **Cloudflare for SaaS (custom hostnames)** if the sites domain ends up in a Cloudflare zone; otherwise **Caddy with on-demand TLS** behind an `ask` endpoint on the API that answers 200 only for verified domains | a customer CNAMEs `www.shop.ng` to us and nobody edits nginx; certificates are issued per hostname on demand. Not for now: needs the real sites domain and a domain-check endpoint on the API (follow-up) |
 | Image | `ghcr.io/innocent98/luran-sites:sha-<short git sha>`, built by `.github/workflows/docker.yml` on every push to `main` | same registry, same tags as the API image. ONE image for every environment: all settings are run-time variables |
+| Network | the renderer is on its **own** network `luran_staging_renderer_net`, shared with the API and nothing else (not the default network, where redis and qdrant have no password). The deploy script creates it and refuses any other member; CD re-attaches the API after every staging deploy; after a manual `docker compose up -d` run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` | the renderer is the internet-facing part of the stack, so a compromise must not reach the databases |
 | Where the compose service lives | `docker-compose.renderer.yml` in the **API repo**, layered on `docker-compose.prod.yml` | the precedent: the WhatsApp sidecar. Staging runs it by `scripts/deploy_renderer_staging.sh`, never by CD (the image comes from another repo) |
 | Where the nginx files live | `deploy/edge/` in **this** repo | they are tested in CI against the real image (`deploy/edge-rehearsal.sh`); copy them to the VPS by hand (the VPS has no access to this private repo) |
 | Renderer secrets | **no new secret names.** The deploy script derives the renderer's key, purge secret and domain from the API's own `.env` values | the two sides can never drift apart |
@@ -133,7 +134,7 @@ Deploy. The tag is `sha-` plus the first 7 characters of the luran-sites `main` 
 cd /opt/luran
 bash scripts/deploy_renderer_staging.sh ghcr.io/innocent98/luran-sites:sha-<short sha>
 ```
-It prints six numbered steps and `DONE: luran_staging_renderer is running ...`. A failed start rolls itself back (or stops, on a first deploy) and prints the renderer's own log, whose first lines name the settings it refused. Check any time: `bash scripts/deploy_renderer_staging.sh --status`.
+It prints six numbered steps (it creates the private network and attaches the API first) and `DONE: luran_staging_renderer is running ...`. A failed start rolls itself back (or stops, on a first deploy) and prints the renderer's own log, whose first lines name the settings it refused. Check any time: `bash scripts/deploy_renderer_staging.sh --status`.
 
 ### Step 7: the smoke sites (**OWNER**, on the VPS)
 ```bash
@@ -156,7 +157,7 @@ What each part proves is in the header of `deploy/smoke-staging.sh`. The forged-
 | Undo | Command |
 |---|---|
 | a bad renderer image | on the VPS: `bash scripts/deploy_renderer_staging.sh --rollback` (the previous image is recorded in `/opt/luran/.renderer-previous-image`) |
-| switch the renderer off | `bash scripts/deploy_renderer_staging.sh --stop` (visitors get 502; the API is unaffected; `docker start luran_staging_renderer` brings it back) |
+| switch the renderer off | `bash scripts/deploy_renderer_staging.sh --stop` (visitors get 502; the API is unaffected; `docker start luran_staging_renderer` brings it back). To remove the private network afterwards: `docker network rm luran_staging_renderer_net` |
 | the nginx vhost | `sudo rm /etc/nginx/sites-enabled/luran-sites-staging && sudo nginx -t && sudo systemctl reload nginx` |
 | the certificate | `sudo certbot delete --cert-name staging-sites.luranai.com` (after the vhost is removed) |
 | DNS | delete the two A records in Cloudflare |
@@ -182,7 +183,8 @@ docker stats --no-stream luran_staging_renderer                        # limit i
 | nginx files are valid, and with them in front of the real image the whole smoke passes (200 / 404 / 410 / 202 / 429, `/api` private, 413, http to https) | **verified live (nginx 1.27, self-signed certificate)** | `deploy/edge-rehearsal.sh` step 1 |
 | The API sees ONE real address and never a forged one; an edge that trusted the inbound header **fails** the same smoke | **verified live** | steps 2 and 3 of the rehearsal (the second is a control experiment) |
 | `X-Luran-*`, `X-Renderer-Key`, `Authorization`, `Forwarded`, `CF-Connecting-IP`, `True-Client-IP` never reach the renderer; `X-Real-IP` and `X-Forwarded-For` are overwritten with the TCP peer; `pt=` is not in the access log | **verified live** | step 4 of the rehearsal |
-| Compose renders with limits, loopback-only port, tmpfs, no extra capabilities | **verified** (`docker compose config`) | |
+| Compose renders with limits, loopback-only port, tmpfs, no extra capabilities, and the renderer on `renderer_net` only | **verified** (`docker compose config`) | |
+| The renderer cannot resolve redis, qdrant or the database | **not verified live** (needs the VPS): by construction it is not on their network; check with `docker exec luran_staging_renderer node -e "require('dns').lookup('redis',e=>console.log(e?'cannot resolve (good)':'RESOLVES'))"` | |
 | The deploy script: derives `.env.renderer` (mode 600), refuses wrong project / short keys / moving tags, rolls back an unhealthy start, never starts anything but the renderer, prints no secret | **verified against a stub `docker`** | `tests/deploy/test_deploy_renderer_staging.py` (API repo) |
 | The seed sites are served by the real public endpoint as published and as a takedown (410 reason) | **tested in CI** (needs Postgres; not run on the author's machine) | `tests/site_builder/test_staging_smoke_seed.py` |
 | Against the **mock** API, not the real one | **not verified live** | the form POST and the 429 shape match the real endpoint's captures; Step 8 on staging is the first run against the real API |

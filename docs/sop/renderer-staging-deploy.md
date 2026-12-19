@@ -16,6 +16,7 @@ The renderer was merged (PRs 1 to 9) but could not run anywhere: no image, no ed
 | Edge | `deploy/edge/*.conf`: wildcard server block, 301 to https, HSTS, `client_max_body_size 16k`, request and form rate zones, `/api/*` and `/__editor` answer 404, forms matched by an anchored regex, upstream `127.0.0.1:3100` | Files live here, not in the API repo, because CI tests them against the real image (`deploy/edge-rehearsal.sh`). The access log uses `$uri`, so a preview `pt=` token is never logged |
 | TLS | staging: DNS-only A records plus one Let's Encrypt wildcard (DNS-01, Cloudflare token scoped to the zone). Custom domains later: Cloudflare for SaaS or Caddy on-demand TLS behind an `ask` endpoint | Cloudflare proxy: Universal SSL covers one label only, so `*.staging-sites.luranai.com` would have no valid certificate |
 | Domain | `staging-sites.luranai.com` (config value `SITES_BASE_DOMAIN`, never `beyrictech.com`) | |
+| Compose network (API repo) | renderer on its own network with the API only, enforced by the deploy script; not on the default network where redis and qdrant have no password | |
 | Smoke | `deploy/smoke-staging.sh` (public, no secret): published site, 404, suspended, form 202, eight forged-IP posts must reach API `429 rate_limited` (an edge 429 has a different body), edge checks | Uses 9 of the API's 30 daily form posts per address per site: run once per change |
 
 ## What is involved
