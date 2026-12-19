@@ -1,0 +1,8 @@
+PASS  published site, draft URL, worker has the secret: 200 with a report of the draft  pages (home), services; errors 1, blocked true
+PASS  the report names the origin only and contains no token
+PASS  the report says it was the editor's preview mode
+PASS  an UNPUBLISHED site (first publish): the draft is checked, not the status page  status 200; errors 0
+PASS  worker WITHOUT the secret: 502 preview_unavailable (the old behaviour would have checked the wrong page)  the renderer did not show the draft for "/" (it showed the published page or a status page)
+PASS  a tampered token: 502 preview_unavailable, nothing about the token in the answer  the renderer did not accept the preview link (answered 303, no preview cookie)
+PASS  another site's token: 502 preview_unavailable  the renderer did not accept the preview link (answered 303, no preview cookie)
+PASS  no preview at all (a published-site check): still works, 200

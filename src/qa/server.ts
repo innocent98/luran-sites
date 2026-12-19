@@ -9,10 +9,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { Browser } from "playwright-core";
 import { launchBrowser } from "./browser";
+import { PreviewError, redactSecrets } from "./preview-session";
 import { tempSite } from "./render-target";
 import { runQa } from "./runner";
 import { DEFAULT_VIEWPORTS } from "./types";
@@ -27,7 +28,7 @@ const Body = z
   })
   .refine((b) => !!b.renderUrl !== !!b.spec, "give exactly one of renderUrl or spec");
 
-export type ServerConfig = { port: number; /** listen address; 127.0.0.1 unless the service runs in a container (then 0.0.0.0, and a token is mandatory) */ host: string; /** accept `spec` bodies (needs a renderer on the same machine sharing `sites/`); off in the container image */ allowSpec: boolean; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number };
+export type ServerConfig = { port: number; /** listen address; 127.0.0.1 unless the service runs in a container (then 0.0.0.0, and a token is mandatory) */ host: string; /** accept `spec` bodies (needs a renderer on the same machine sharing `sites/`); off in the container image */ allowSpec: boolean; /** Ports a `*.localhost` render URL may use (the renderer's). */ allowedLocalPorts: number[]; token?: string; concurrency: number; jobTimeoutMs: number; /** reject with 429 once this many jobs are waiting */ maxQueue: number; /** close and relaunch Chromium after this many jobs (bounds slow memory growth) */ recycleAfterJobs: number; outDir: string; allowedHostSuffixes: string[]; renderPort: number; /** the renderer's `QA_RENDER_SECRET` (sent as `X-Luran-Qa` to the render origin only); with several, the first is used */ renderSecret?: string };
 
 export function configFromEnv(): ServerConfig {
   return {
@@ -43,6 +44,7 @@ export function configFromEnv(): ServerConfig {
     outDir: path.resolve(process.env.QA_OUT_DIR ?? "qa-out/server"),
     allowedHostSuffixes: (process.env.QA_ALLOWED_HOSTS ?? ".localhost").split(",").map((s) => s.trim()).filter(Boolean),
     renderPort: Number(process.env.QA_RENDER_PORT ?? 3110),
+    renderSecret: process.env.QA_RENDER_SECRET?.split(",").map((s) => s.trim()).find(Boolean),
   };
 }
 
@@ -53,17 +55,37 @@ export function hostAllowed(url: string, suffixes: string[], localPorts?: number
   } catch {
     return false;
   }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  // https only: a preview token and the QA secret travel in this request's URL and headers. The one exception is a
+  // development `*.localhost` render URL, which never leaves the machine (and is port-pinned below).
+  const loopback = u.hostname === "localhost" || u.hostname.endsWith(".localhost");
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && loopback)) return false;
   if (u.username || u.password) return false;
   // a loopback render URL may only target the renderer's own port, never another local service
   if (localPorts && (u.hostname === "localhost" || u.hostname.endsWith(".localhost")) && !localPorts.includes(Number(u.port || (u.protocol === "https:" ? 443 : 80)))) return false;
   return suffixes.some((s) => (s.startsWith(".") ? u.hostname.endsWith(s) : u.hostname === s));
 }
 
-function tokenOk(header: string | undefined, token: string): boolean {
-  const given = Buffer.from((header ?? "").replace(/^Bearer /i, ""));
-  const want = Buffer.from(token);
-  return given.length === want.length && timingSafeEqual(given, want);
+/** `QA_TOKEN` may hold two secrets, comma separated, so the backend and the worker can be rotated one after the other. */
+export function tokenOk(header: string | undefined, token: string): boolean {
+  const given = createHash("sha256").update((header ?? "").replace(/^Bearer /i, "")).digest();
+  let ok = false;
+  // every configured secret is compared, none exits early; hashing first makes the length irrelevant to the timing
+  for (const t of token.split(",").map((x) => x.trim()).filter(Boolean)) ok = timingSafeEqual(given, createHash("sha256").update(t).digest()) || ok;
+  return ok;
+}
+
+/**
+ * The render URL the backend sends is `https://<slug>.<sites>/?preview=1&pt=<token>`. Split it into the origin to test
+ * and the token, which is kept apart from every URL from here on. `preview=1` without a token is refused (it would
+ * silently check the published site when the caller meant the draft).
+ */
+export function splitRenderUrl(raw: string): { origin: string; token?: string } | { error: string } {
+  const u = new URL(raw);
+  const tokens = u.searchParams.getAll("pt");
+  if (tokens.length > 1) return { error: "renderUrl carries more than one pt" };
+  const token = tokens[0] || undefined;
+  if (u.searchParams.get("preview") === "1" && !token) return { error: "renderUrl asks for a preview but carries no pt" };
+  return { origin: u.origin, token };
 }
 
 export class JobQueue {
@@ -88,9 +110,10 @@ export class JobQueue {
   }
 }
 
+/** Everything the worker answers is scrubbed of anything token-shaped: a preview token must not come back in a report or an error. */
 const send = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { "content-type": "application/json" });
-  res.end(JSON.stringify(body));
+  res.end(redactSecrets(JSON.stringify(body)));
 };
 
 async function readJson(req: IncomingMessage, limit = 2_000_000): Promise<unknown> {
@@ -137,13 +160,16 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       if (body.renderUrl && !hostAllowed(body.renderUrl, cfg.allowedHostSuffixes, cfg.allowedLocalPorts)) return send(res, 400, { error: "renderUrl host is not allowed" });
 
       if (queue.depth >= cfg.maxQueue) return send(res, 429, { error: "queue full, retry later", queued: queue.depth });
+      const split = body.renderUrl ? splitRenderUrl(body.renderUrl) : undefined;
+      if (split && "error" in split) return send(res, 400, { error: split.error });
       const id = `qa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       const viewports = body.viewports ? DEFAULT_VIEWPORTS.filter((v) => body.viewports!.includes(v.width)) : undefined;
       const report = await queue.run(async () => {
         const temp = body.spec ? tempSite(body.spec, { port: cfg.renderPort }) : undefined;
         try {
           const job = runQa({
-            baseUrl: temp?.baseUrl ?? body.renderUrl!,
+            baseUrl: temp?.baseUrl ?? (split as { origin: string }).origin,
+            preview: split && "token" in split && split.token ? { token: split.token, secret: cfg.renderSecret } : undefined,
             id,
             viewports: viewports?.length ? viewports : undefined,
             outDir: path.join(cfg.outDir, id),
@@ -172,6 +198,10 @@ export function startServer(cfg: ServerConfig = configFromEnv()) {
       return send(res, 200, report);
     } catch (e) {
       const msg = (e as Error).message;
+      if (e instanceof PreviewError) {
+        // The draft could not be shown. Not a failed check and never a pass: the backend treats it as "QA unavailable".
+        return send(res, 502, { error: "preview_unavailable", reason: msg });
+      }
       if (/timed out/.test(msg)) {
         // a hung page can wedge the shared browser: drop it so the next job starts clean
         await browser?.close().catch(() => undefined);

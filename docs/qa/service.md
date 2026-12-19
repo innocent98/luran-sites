@@ -8,7 +8,7 @@ What shipped: the QA worker (`src/qa/server.ts`) packaged as a container image, 
 | `GET /healthz` | no auth. `200 {"ok":true,"queued":0}`. `queued` = jobs waiting (the running job is not counted). Used by the image's `HEALTHCHECK`. |
 | `POST /qa` | auth required. Body: exactly one of `renderUrl` (string URL) or `spec` (disabled in the image), optional `viewports` (array of widths from 360, 768, 1280), `checkExternalLinks` (bool), `maxPages` (1 to 12). Returns the full `QaReport` (fields below). Blocks until the job is done (typically 5 to 20 s). |
 | `GET /qa/<id>/<file>.png` | auth required. Screenshots named in the report, `image/png`. Kept in `QA_OUT_DIR` (a tmpfs in the recommended run, so lost on restart). |
-| Auth | shared secret in `Authorization: Bearer <QA_TOKEN>` (constant-time compare). The process **refuses to start** on a non-loopback address without `QA_TOKEN`. `/healthz` is the only unauthenticated route. |
+| Auth | shared secret in `Authorization: Bearer <QA_TOKEN>` (constant-time compare). `QA_TOKEN` may hold two secrets, comma separated, so the backend and the worker can be rotated one after the other: add the new one, switch the backend, drop the old one. The process **refuses to start** on a non-loopback address without `QA_TOKEN`. `/healthz` is the only unauthenticated route. |
 
 Report fields the backend needs: `blocked` (true if any error-level finding: do not publish), `summary` `{errors, warnings, info}`, `findings[]` (each: `code`, `severity`, `message`, `viewports`, `page`, `sectionId`, `detail`), `notVerified[]` (what the check could not prove: show it, never imply a clean pass beyond it), `viewports[].pages[]` (`screenshot` path, `metrics`, `sections`), `durationMs`. Full shape and finding codes: `docs/fe-integration-guide-qa-api.md`.
 
@@ -30,6 +30,8 @@ Clean render, trimmed (`service-06-ok-trimmed.body`; the full body is about 12 k
 | 400 | `{"error":"spec mode is disabled on this worker; send renderUrl"}` | `spec` sent to the image | send `renderUrl` |
 | 401 | `{"error":"unauthorized"}` | missing or wrong token | fix config |
 | 404 | `{"error":"not found"}` | unknown route or screenshot | |
+| 400 | `{"error":"renderUrl asks for a preview but carries no pt"}` (or `more than one pt`) | a draft URL without its token; refused rather than silently checking the published site | fix the caller |
+| 502 | `{"error":"preview_unavailable","reason":"the renderer did not show the draft for \"/\" ..."}` | the draft could not be shown to the worker: bad, expired, other site's or already used token; a worker without the matching `QA_RENDER_SECRET`; renderer unreachable. **Captured live** (`docs/qa/captures/draft-live-check.txt`) | treat exactly like 504: "QA unavailable", never "passed"; mint a new preview token before a retry |
 | 429 | `{"error":"queue full, retry later","queued":0}` (captured with `QA_MAX_QUEUE=0`, so `queued` was 0; in normal operation it equals the limit) | more than `QA_MAX_QUEUE` jobs waiting | retry with backoff (2 s, 4 s, 8 s) |
 | 504 | `{"error":"qa job timed out"}` (captured with `QA_JOB_TIMEOUT_MS=300`) | job exceeded `QA_JOB_TIMEOUT_MS`; the shared browser is restarted | retry once; if it repeats, mark the site "QA unavailable", never "passed" |
 | 500 | `{"error":"<first 200 chars>"}` | unexpected failure. **Not captured live.** | treat like 504 |
@@ -37,9 +39,10 @@ Clean render, trimmed (`service-06-ok-trimmed.body`; the full body is about 12 k
 ## Environment
 | Variable | Image default | Meaning |
 |---|---|---|
-| `QA_TOKEN` | none, **required** | shared secret for `Authorization: Bearer` |
+| `QA_TOKEN` | none, **required** | shared secret for `Authorization: Bearer`; two, comma separated, are accepted during a rotation |
+| `QA_RENDER_SECRET` | none; **required to check drafts** | the renderer's `QA_RENDER_SECRET` (24+ random characters). Sent as `X-Luran-Qa` to the render origin and to nothing else. Without it a draft URL answers 502. Never log it |
 | `QA_HOST` / `QA_PORT` | `0.0.0.0` / `3120` | listen address (loopback outside containers) |
-| `QA_ALLOWED_HOSTS` | `.localhost` | comma list of host suffixes a `renderUrl` may use. **Set to the real tenant domain** (for example `.luran.site`), or the worker rejects everything |
+| `QA_ALLOWED_HOSTS` | `.localhost` | comma list of host suffixes a `renderUrl` may use (**https only**, except a development `*.localhost` URL, so a token and the secret never cross a network in clear). **Set to the real tenant domain** (for example `.luran.site`), or the worker rejects everything |
 | `QA_ALLOWED_LOCAL_PORTS` / `QA_RENDER_PORT` | `3110` | only for `*.localhost` targets in development |
 | `QA_CONCURRENCY` | `1` | jobs at once; **keep 1** (resource report) |
 | `QA_JOB_TIMEOUT_MS` | `60000` | per-job timeout (measured 20 s for 3 pages; 6 pages about 40 s) |
@@ -82,6 +85,37 @@ iptables -I DOCKER-USER -s 172.30.0.0/24 -d <renderer private address, if any> -
 ```
 (Also block the IPv6 equivalents with `ip6tables`, and block the cloud metadata address `169.254.169.254` explicitly if the provider routes it differently.) Allowing only the renderer's own address is the strict form; the worker still needs public egress for tenant image CDNs and, if `checkExternalLinks` is on, for the tenants' external links, so a full allow-list by hostname is not possible without a proxy.
 
+## Checking a draft (what the publish gate sends)
+The backend sends the draft's own preview URL: `renderUrl = https://<slug>.<sites domain>/?preview=1&pt=<signed preview token>` (the same kind of token the editor's iframe uses). Before this change the worker threw the query away (`new URL('/', base)`), so a first publish was checked against the "not published yet" status page and a republish against the OLD published version. And with the iframe-only rule (`Sec-Fetch-Dest`, renderer preview hardening) a headless top-level load could not have redeemed the token anyway.
+
+**Design, in the order things happen (`src/qa/preview-session.ts`, `src/qa/runner.ts`, `src/qa/server.ts`):**
+1. `server.ts` splits the URL: the **origin** is what gets tested, the **token** is kept apart. `preview=1` without a token, or two tokens, is a 400. A non-https URL is refused, except a development `*.localhost` one.
+2. **The worker, not Chromium, exchanges the token, once per job**, with a Node request to the render origin (`GET /?preview=1&pt=...`, redirects not followed). It carries `X-Luran-Qa: <QA_RENDER_SECRET>`. The `luran_pv` cookie from the 303 is put in each viewport's browser context. So Chromium never sees the token (it cannot reach a page, a request log, a finding, a screenshot name or the report), and `PREVIEW_SINGLE_USE=1` is respected (one exchange per job, not one per viewport).
+3. **Only the page loads Chromium makes to the render origin carry the `X-Luran-Qa` header**: top-level navigations whose URL has `?preview=1` (`ctx.route`); sub-resources do not need it, so they do not get it. The renderer treats a request with a valid secret as framed, so its `Sec-Fetch-Dest: document` is accepted. The header is not added to cross-origin requests; those go through `safeFetch`, which drops it, and a request that is not to the render origin has it removed even if Chromium carried it over a redirect from the render origin. (A redirect from the render origin to another host cannot be provoked by a tenant: the renderer only redirects GET requests, which `safeFetch` fetches from Node. Not reproducible in a test, because the egress policy blocks every loopback target a test can use.)
+4. **Every crawled page is requested with `?preview=1`**, and internal links are probed as the draft too (cookie, secret, `?preview=1`), so a link to a page that exists only in the draft is not reported broken.
+5. **The page must prove it is a draft** (`data-preview="1"` on the rendered site). If the renderer answered the published page or a status page, the job fails with 502 `preview_unavailable`. A verdict about the wrong page is worse than none.
+6. Everything the worker answers is scrubbed of `pt=` values and anything shaped like a token.
+
+**Why this and not the alternatives**
+| Option | Verdict |
+|---|---|
+| Load the preview URL in Chromium and let the 303 set the cookie | Does not work alone: the first load is `Sec-Fetch-Dest: document`, which the renderer refuses. It also puts the token in Chromium's request log and in findings |
+| An iframe harness page (the worker serves a page that frames the preview) | Satisfies the iframe rule, but every measurement (viewport units, fixed elements, screenshots, axe, scroll) would run inside a nested frame of a worker-controlled page, which changes what is measured, and the harness origin would have to be in `PREVIEW_FRAME_ANCESTORS` |
+| Spoof `Sec-Fetch-Dest: iframe` from the worker | Fragile (the browser owns that header), and it teaches the renderer to trust a header the worker invents |
+| **A shared-secret header (`X-Luran-Qa`) that lifts only the iframe rule; the token is still required (chosen)** | The smallest change that keeps the rule for everyone else. The secret alone shows nothing. Rotation by overlap. The renderer drops the header before rendering |
+
+**Chromium and tenant hosts (the core property).** Chromium still connects directly to the **render origin**, as it always did: that origin is the site under test and is trusted by definition (point (b) under "What remains unmitigated"). What is kept is that Chromium never connects to a tenant-INFLUENCED host (images, fonts, scripts and links on the page): those are fetched by `safeFetch` in Node, every hop vetted. The new design adds only what Chromium sends to the render origin (the secret header and the cookie) and one Node-side request to it (the exchange), and only after `hostAllowed` accepted the origin (an allow-listed suffix, https, no credentials, never an IP literal). It adds no other destination.
+
+**Renderer side (the luran-sites preview-hardening PR):** `QA_RENDER_SECRET` (a comma list for rotation, 24+ characters, constant-time compare). Unset, the exception does not exist. **Edge (defence in depth, NOT tested here):** drop `X-Luran-Qa` from every request that does not come from the worker's egress address, for example in nginx on the sites vhosts:
+```nginx
+geo $qa_worker { default 0; 203.0.113.10 1; }          # the QA worker's egress address (placeholder)
+map $qa_worker $x_luran_qa { 0 ""; 1 $http_x_luran_qa; }
+proxy_set_header X-Luran-Qa $x_luran_qa;
+```
+**Verified live** (`docs/qa/captures/draft-live-check.txt`, produced by `scripts/qa-draft-live.ts`): the worker's real HTTP server against the real renderer build with `PREVIEW_SINGLE_USE=1` and a real `QA_RENDER_SECRET`: a published site's draft URL, an UNPUBLISHED site's draft URL (first publish), a worker without the secret, a tampered token, another site's token, and a plain published URL. **Not verified:** the production edge rule above, a Linux host, rotating the secrets live, and a real tenant domain over https (the live run used `http://*.localhost`, where the cookie is not `Secure`).
+
+**The report says what it looked at:** `notVerified` carries "This is the draft in the editor's preview mode: the chat widget is not injected and scroll-reveal animations are off", because the preview renders the same blocks but not the widget or the reveal animation.
+
 ## How the Python arq job calls it
 ```python
 import asyncio, httpx, os
@@ -97,7 +131,7 @@ async def run_qa(render_url: str) -> dict:
             r = await c.post(f"{QA_URL}/qa", headers=HEADERS, json={"renderUrl": render_url, "viewports": [360, 768, 1280]})
             if r.status_code == 200:
                 return r.json()
-            if r.status_code not in (429, 504):
+            if r.status_code not in (429, 504, 502):   # 502 = the draft could not be shown (new token needed): also "unavailable"
                 r.raise_for_status()
         raise QaUnavailable(render_url)                      # leave the site unpublished-by-QA; never treat as "passed"
 ```

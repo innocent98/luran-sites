@@ -13,6 +13,7 @@ import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
 import { probeAll } from "./link-probe";
 import { NetPolicy } from "./net-policy";
+import { cookieForContext, exchangePreview, PreviewError, QA_HEADER, qaHeaders, redactSecrets, withoutQaHeader, withPreviewFlag, type PreviewAuth } from "./preview-session";
 import { safeFetch, type SafeFetchOptions } from "./safe-fetch";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
@@ -45,6 +46,12 @@ export type QaOptions = {
   skipAxe?: boolean;
   /** Only these page paths (default: discover from the home page). */
   pages?: string[];
+  /**
+   * Check the DRAFT the signed preview token points at, not the published site (see preview-session.ts). The token is
+   * exchanged once in Node; every page is then loaded with `?preview=1` and must prove it is a draft. Throws
+   * `PreviewError` when it cannot be shown: the caller reports "QA unavailable", never "passed".
+   */
+  preview?: PreviewAuth;
 };
 
 const DEBUG = process.env.QA_DEBUG === "1";
@@ -113,7 +120,9 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   const started = Date.now();
   const viewports = opts.viewports ?? DEFAULT_VIEWPORTS;
   const budget: Budget = { ...DEFAULT_BUDGET, ...opts.budget };
-  const base = new URL(opts.baseUrl);
+  const base = new URL(new URL(opts.baseUrl).origin); // the origin only: a path, query or token on the input is never used
+  const preview = opts.preview;
+  const pageUrl = (p: string) => (preview ? withPreviewFlag(new URL(p, base)) : new URL(p, base).href);
   const policy = new NetPolicy([base.origin]);
   const ownBrowser = !opts.browser;
   const browser = opts.browser ?? (await launchBrowser());
@@ -126,6 +135,9 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   if (opts.outDir) mkdirSync(opts.outDir, { recursive: true });
 
   try {
+    // One exchange per job, not per viewport: with PREVIEW_SINGLE_USE a second exchange of the same token is refused.
+    const previewCookie = preview ? await exchangePreview(base, preview) : undefined;
+    const trustedHeaders = qaHeaders(preview);
     for (const vp of viewports) {
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
@@ -135,6 +147,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         reducedMotion: "reduce",
         ignoreHTTPSErrors: true,
       });
+      if (previewCookie) await ctx.addCookies([cookieForContext(previewCookie, base)]);
       // Egress policy: nothing but the site under test and public hosts (see net-policy.ts). Redirect hops are routed too.
       // Cross-origin GET/HEAD requests are fetched by the worker itself (safeFetch: every hop vetted, connection pinned to a
       // public address) and handed to the page, so Chromium never opens a socket to a tenant-influenced host; a DNS answer
@@ -144,7 +157,16 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
         const url = req.url();
         if (!(await policy.allows(url))) return route.abort("blockedbyclient");
         const u = new URL(url);
-        if (u.origin === base.origin || !/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback();
+        // The render origin is the only host that ever receives the QA secret, and only on the page loads that need it: a
+        // navigation carrying `?preview=1` (the renderer's iframe rule applies to nothing else). Chromium connects to it directly.
+        if (u.origin === base.origin) {
+          const needsSecret = !!preview?.secret && req.isNavigationRequest() && u.searchParams.get("preview") === "1";
+          return route.fallback(needsSecret ? { headers: { ...req.headers(), ...trustedHeaders } } : undefined);
+        }
+        // Anything that is not the render origin never carries the secret, even if Chromium carried it over a redirect from the
+        // render origin (a redirect to another host); the Node-side fetch below drops it too.
+        const carried = Object.keys(req.headers()).some((h) => h.toLowerCase() === QA_HEADER);
+        if (!/^https?:$/.test(u.protocol) || (req.method() !== "GET" && req.method() !== "HEAD")) return route.fallback(carried ? { headers: withoutQaHeader(req.headers()) } : undefined);
         const res = await safeFetch(url, { policy, method: req.method() as "GET" | "HEAD", headers: req.headers(), timeoutMs: 20000 });
         if (!res.ok) return route.abort("blockedbyclient");
         return route.fulfill({ status: res.status, headers: res.headers, body: res.body });
@@ -169,10 +191,10 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const t0 = Date.now();
           let navStatus = 0;
           try {
-            const res = await page.goto(new URL(pagePath, base).href, { waitUntil: "load", timeout: 30000 });
+            const res = await page.goto(pageUrl(pagePath), { waitUntil: "load", timeout: 30000 });
             navStatus = res?.status() ?? 0;
           } catch (e) {
-            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${(e as Error).message.slice(0, 120)}`, viewports: [vp.width], page: slug });
+            all.push({ code: "QA_PAGE_LOAD_FAILED", severity: "error", message: `The page "/${slug}" did not load: ${redactSecrets((e as Error).message).slice(0, 120)}`, viewports: [vp.width], page: slug });
             await page.close();
             continue;
           }
@@ -182,6 +204,12 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             continue;
           }
           tick("goto", t0);
+          // A verdict about the wrong page is worse than none: the draft marks itself (`data-preview`), and a published or
+          // status page does not. Refuse to go on when the renderer did not hand the draft over.
+          if (preview && !(await page.evaluate("!!document.querySelector('[data-preview=\"1\"]')"))) {
+            await page.close();
+            throw new PreviewError(`the renderer did not show the draft for "/${slug}" (it showed the published page or a status page)`);
+          }
           await settle(page, vp);
           tick("settle", t0);
           const loadMs = Date.now() - t0;
@@ -255,7 +283,10 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const toProbe = [...new Set(raw.links.filter((l) => /^https?:/i.test(l.href) && (l.internal || opts.checkExternalLinks)).map((l) => l.href.split("#")[0]))].filter((u) => !statusCache.has(u));
           const internal = toProbe.filter((u) => new URL(u).origin === base.origin);
           const external = toProbe.filter((u) => new URL(u).origin !== base.origin);
-          for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin })) statusCache.set(u, s);
+          // On a draft, an internal link is probed as the draft (with the cookie and secret, `?preview=1`): the published
+          // site, or the status page of an unpublished one, would call every link of a new page broken.
+          const trusted = preview && previewCookie ? { trustedHeaders: { ...trustedHeaders, cookie: `${previewCookie.name}=${previewCookie.value}` }, rewriteTrusted: withPreviewFlag } : {};
+          for (const [u, s] of await probeAll(internal, { trustedOrigin: base.origin, ...trusted })) statusCache.set(u, s);
           for (const [u, s] of await probeAll(external, { external: true, trustedOrigin: base.origin })) statusCache.set(u, s);
 
           tick("links", t0);
@@ -290,7 +321,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
   const version = JSON.parse(readFileSync(require_.resolve("playwright-core/package.json"), "utf8")).version;
   return {
     id: opts.id ?? `qa-${Date.now().toString(36)}`,
-    target: opts.baseUrl,
+    target: `${base.origin}/`,
     startedAt: new Date(started).toISOString(),
     durationMs: Date.now() - started,
     viewports: vpReports,
@@ -301,6 +332,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
       "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
       "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
       ...(opts.checkExternalLinks ? [] : ["External links were not probed (only internal links and anchors)."]),
+      ...(preview ? ["This is the draft in the editor's preview mode: the chat widget is not injected and scroll-reveal animations are off, so layout shifts and timing caused by those are not measured."] : []),
       "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
       "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter.",
     ],

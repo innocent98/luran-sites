@@ -9,7 +9,7 @@ After a site is generated (or edited), the backend asks the worker to render it 
 | Item | Behaviour |
 |---|---|
 | Auth | `Authorization: Bearer <QA_TOKEN>` on every route except `GET /healthz`. Missing or wrong: `401 {"error":"unauthorized"}` |
-| Targets | `renderUrl` host must match `QA_ALLOWED_HOSTS` (default `.localhost`); a loopback URL may only use the renderer's port |
+| Targets | `renderUrl` must be https (development `*.localhost` excepted) and its host must match `QA_ALLOWED_HOSTS` (default `.localhost`); a loopback URL may only use the renderer's port |
 | Concurrency | 1 job at a time by default; others wait (FIFO). More than `QA_MAX_QUEUE` (10) waiting: `429` |
 | Timeout | `QA_JOB_TIMEOUT_MS` (default 120000): `504`, and the shared browser is restarted |
 | Body | JSON, at most 2 MB |
@@ -69,6 +69,7 @@ A clean run (`06-ok-renderurl.body`, glow-salon, one viewport) has `"summary":{"
 | 400 | `{"error":"renderUrl host is not allowed"}` | host not allow-listed, private IP literal, or a loopback URL on a port other than the renderer's |
 | 404 | `{"error":"not found"}` | unknown route or screenshot |
 | 429 | `{"error":"queue full, retry later","queued":0}` | more than `QA_MAX_QUEUE` jobs waiting (captured with `QA_MAX_QUEUE=0`) |
+| 502 | `{"error":"preview_unavailable","reason":"..."}` | the draft could not be shown to the worker (token refused, worker without the renderer's secret, renderer unreachable, or the renderer showed the published page). Captured live: `docs/qa/captures/draft-live-check.txt`. Show "the check is not available", never a pass |
 | 504 | `{"error":"qa job timed out"}` | captured live in the container (`docs/qa/captures/service-07-timeout.body`, `QA_JOB_TIMEOUT_MS=300`) |
 | 500 | `{"error":"<first 200 chars of the message>"}` | unexpected failure; **not captured live** |
 
