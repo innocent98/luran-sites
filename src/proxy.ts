@@ -14,6 +14,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { peekHost } from "@/api/client";
 import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
+import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
 import { previewHeaders, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
@@ -78,9 +79,10 @@ async function route(req: NextRequest): Promise<Response> {
   if (searchParams.has("pt")) {
     const pt = searchParams.get("pt") ?? "";
     const res = NextResponse.redirect(withoutToken(req), 303);
-    if (searchParams.get("preview") === "1" && pt && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
+    if (searchParams.get("preview") === "1" && pt && framedOrUnknown(req.headers) && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
       const v = verifyPreviewToken(pt, { siteId: gate.siteId });
-      if (v.ok) {
+      // PREVIEW_SINGLE_USE=1: a token is exchanged once; reloads use the cookie, which never claims anything.
+      if (v.ok && (!singleUseEnabled() || claimPreviewJti(v.claims.jti, v.claims.exp))) {
         // Host-only, httpOnly, Secure. SameSite=None; Partitioned (not Lax) because the dashboard embeds the preview
         // in a cross-site iframe, where a Lax cookie is never sent. Lives no longer than the token (30 min at most).
         res.cookies.set(PV_COOKIE, pt, { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/", maxAge: Math.max(1, v.claims.exp - Math.floor(Date.now() / 1000)) });
@@ -90,8 +92,9 @@ async function route(req: NextRequest): Promise<Response> {
     return res;
   }
 
-  // ?preview=1 is honoured only with a signed cookie (or the local disk harness). Anything else is ignored.
-  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended") {
+  // ?preview=1 is honoured only with a signed cookie (or the local disk harness), and only inside an iframe where the
+  // browser says so (Sec-Fetch-Dest). Anything else is ignored: the normal published page renders.
+  if (searchParams.get("preview") === "1" && gate.kind !== "not_found" && gate.kind !== "suspended" && (framedOrUnknown(req.headers) || unsignedPreviewAllowed())) {
     const rest = `${pathname === "/" ? "" : pathname}`;
     if (unsignedPreviewAllowed() && gate.kind === "published") {
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { headers: previewHeaders() });

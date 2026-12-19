@@ -240,6 +240,8 @@ The dashboard shows a draft by embedding `https://<slug>.<sites-domain>/<path>?p
 3. The renderer verifies signature, `aud`, `exp`, that `sub` matches the host's site, and fetches the version with `GET /public/sites/{siteId}/versions/{versionId}` (auth `X-Renderer-Key`; same body as section 1 with `state: "draft"`; `404 version_not_found`). It then sets an httpOnly, `Secure`, `SameSite=None; Partitioned` cookie scoped to that host and redirects (303) to the same URL without `pt`, so tokens never linger in history or `Referer`.
 4. Preview responses carry `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: frame-ancestors <dashboard origins>`. Non-preview responses carry `frame-ancestors 'none'`.
 5. Without a valid token `?preview=1` is ignored (the normal published page renders, not framable).
+6. **Only inside an iframe.** Where the browser sends `Sec-Fetch-Dest`, it must be `iframe`, both to redeem a token and to be shown a draft; a `document` request (a link opened in a tab) gets the `303` without a cookie, or the normal page. A request without the header is let through. It stops browser-based replay of a leaked link, not a script that sets the header.
+7. **Optional single use.** `PREVIEW_SINGLE_USE=1` makes the renderer remember each `jti` (per process) and refuse a second exchange of the same token. Reloads use the cookie and are unaffected. The API must therefore mint a fresh token for every frame load (it does for every `POST /sites/{id}/preview-token`). See `docs/sop/renderer-preview-hardening.md`.
 
 The preview-response headers above, and the handling of the `pt` parameter, are implemented and tested (luran-sites PR #6, merged; see Token hygiene below).
 
