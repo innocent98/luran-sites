@@ -51,7 +51,9 @@ SOP: `docs/sop/renderer-staging-deploy.md`. Runbook: `docs/runbook/renderer-stag
 - [ ] Until that promotion: after every staging CD deploy run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` in `/opt/luran-staging` (CD does not re-attach the API yet)
 - [ ] First run of `deploy/smoke-staging.sh` against the real staging API
 - [ ] Sync the API's vendored contract so the `form` section type is accepted
-- [ ] Preview env passthrough with dashboard wave 2; custom-domain TLS; production sites domain
+- [x] Single `PREVIEW_PUBLIC_KEY` verifies tokens that carry a `kid` (the API always sends one); test added (`fix/preview-single-key-any-kid`, 2026-12-19)
+- [ ] Editor preview on staging: merge the fix, deploy the image, generate the key pair, lead adds the four env names, redeploy the renderer (runbook Step 9)
+- [ ] Custom-domain TLS; production sites domain
 
 ## Module: Edit loop (stream C): spike DONE, productisation open
 Report: `docs/spike/c-report.md`. SOP: `docs/sop/edit-loop.md`. FE guide: `docs/fe-integration-guide-edit-api.md`.

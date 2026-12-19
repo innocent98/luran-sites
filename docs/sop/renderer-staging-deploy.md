@@ -33,10 +33,13 @@ The renderer was merged (PRs 1 to 9) but could not run anywhere: no image, no ed
 
 Runbook sections 2 to 4. Roll back the renderer with `scripts/deploy_renderer_staging.sh --rollback` or `--stop` (API repo); remove the nginx symlink to take the vhost away.
 
+## Editor preview (2026-12-19, branch `fix/preview-single-key-any-kid` here, `feature/renderer-preview-env` in the API repo)
+Dashboard wave 2 needs the renderer to verify preview tokens and let the dashboard frame the page. **Bug found while proving the key pair end to end:** `PREVIEW_PUBLIC_KEY` (one key) was registered without a key id, and `verifyPreviewToken` required a token's `kid` to match a registered id, but the API always sends one (`SITE_PREVIEW_KEY_ID`, default `k1`), so every preview would have failed with `unknown_key`. Fixed in `src/api/preview-token.ts`: the single key is the fallback for any kid; `PREVIEW_PUBLIC_KEYS` (by kid) still refuses an unknown kid. Test in `src/api/preview-token.test.ts`. Env flow: the API env gains public names `SITE_PREVIEW_PUBLIC_KEY` and `SITE_PREVIEW_FRAME_ANCESTORS`; `deploy_renderer_staging.sh` derives `PREVIEW_PUBLIC_KEY` and `PREVIEW_FRAME_ANCESTORS` from them (both or neither; fail closed otherwise) rather than deriving a public key from the private one in shell. Runbook Step 9. Proof: a token signed by the API's `preview.mint` with a pair from `scripts/gen_site_preview_keypair.py` verified in this repo's `verifyPreviewToken` with the public line as written to the env file (and `wrong_site` for another site).
+
 ## Follow-ups
 - API vendored contract lacks the `form` section type, so a spec with a form is refused by the API gate until `scripts/sync_site_contract.py` runs.
 - One instance only until a shared ISR cache handler exists.
-- Preview env passthrough (`PREVIEW_PUBLIC_KEY`, `PREVIEW_FRAME_ANCESTORS`) and `NEXT_PUBLIC_PREVIEW_PARENT_ORIGIN` with dashboard wave 2.
+- `NEXT_PUBLIC_PREVIEW_PARENT_ORIGIN` for the editor harness, if wanted.
 - Custom-domain TLS decision; production needs its own sites domain and a decision on the Cloudflare proxy.
 - Optional: a `workflow_dispatch` deploy job holding VPS secrets, so the owner need not ssh.
 - Host hygiene (review notes 11, 12): the runbook checks that nothing but nginx and ssh listens on a non-loopback address (the container can reach the VPS through the Docker gateway) and pulls with an expiring classic `read:packages` token that is logged out afterwards, or uses the tarball path. Restricting the renderer's outbound traffic with `DOCKER-USER` rules is a later, tested hardening.
