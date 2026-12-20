@@ -85,6 +85,8 @@ export const SuspensionReason = z.enum(["abuse", "plan_lapsed", "owner_paused"])
 
 /** 12 lowercase hex characters: the first 12 of a sha256. Anything else never reaches a URL. */
 const PartsHash = z.string().regex(/^[0-9a-f]{12}$/);
+/** The chat widget credentials of a bundle site: the tenant id and the PUBLIC key (`pk_live_...`, shipped to browsers by design). */
+const WidgetCreds = z.strictObject({ tenantId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/), publicKey: z.string().regex(/^pk_live_[A-Za-z0-9_-]{8,128}$/) });
 
 export const ByHostResponse = z.object({
   state: z.enum(["published", "unpublished", "suspended", "draft"]),
@@ -104,6 +106,8 @@ export const ByHostResponse = z.object({
   /** The parts runtime this published version is pinned to (`parts.<hash>.js`). camelCase on the wire; snake_case accepted. */
   partsHash: PartsHash.nullable().optional(),
   parts_hash: PartsHash.nullable().optional(),
+  /** Chat widget credentials for a bundle version (absent/null: no chat widget). Never the secret key. */
+  widget: WidgetCreds.nullable().optional(),
   bound: Bound.nullable(),
 });
 export type ByHostResponse = z.infer<typeof ByHostResponse>;

@@ -109,5 +109,6 @@ Plan: `PLAN-chat-first-site-builder.md` section 4 (lead's notes folder). SOP: `d
 - [x] T4 Parts runtime (2026-12-20): 8 elements, one minified `parts.<hash>.js`, text via `textContent` only, browser tests under the real CSP
 - [x] T5 Versioned runtime pinning (2026-12-20): manifest of shipped hashes, old hashes kept, CI `check:parts`; backend records `parts_hash` per published version (follow-up)
 - [x] T6 Preview and selection bridge (2026-12-20): `src/bridge/preview-bridge.ts`, served only to a signed preview; tests with a fake parent origin
-- [x] T7 Widget `Luran.open({prompt})` (2026-12-20): vendored widget patched; chat app must act on `luran:prefill` (follow-up); same-origin widget loading on bundle pages is NOT done (see SOP follow-ups)
+- [x] T7 Widget `Luran.open({prompt})` (2026-12-20): vendored widget patched; chat app must act on `luran:prefill` (follow-up); same-origin widget on bundle pages done in the PR D line below
+- [x] Chat widget on bundle pages (2026-12-20, lead-approved CSP deviation): `frame-src` + `LURAN_WIDGET_CHAT_ORIGIN`, same-origin widget, config proxy; backend must send `widget` credentials
 - [x] T8 Docs, public-api bundle section, evidence screenshots (2026-12-20): `docs/evidence/bundle-renderer/`

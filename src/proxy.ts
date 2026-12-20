@@ -13,6 +13,8 @@
  *       signed preview of one     -> /lsb/preview/<host>/<path>   HTML, never cached
  *       /_luran/site.<hash>.css|js, /_luran/parts.<hash>.js     -> /lsb/asset/<host>/<file>
  *       /_luran/data/{products|reviews|hours|contact}           -> /lsb/data/<host>/<kind>
+ *       /_luran/{widget.js,widget-init.js}                       -> /lsb/asset/<host>/<file>   (live bundle sites only; the chat widget, same origin)
+ *       /_luran/widget-api/widget/public/config/<tenant>        -> /lsb/wapi/<host>/<tenant>  (live bundle sites only; GET)
  *       the same two, for a signed preview of a draft             -> /lsb/passet and /lsb/pdata (cookie-gated, never publicly cached)
  *
  * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p, /f and /lsb are not reachable directly.
@@ -76,7 +78,8 @@ function previewClaims(req: NextRequest, siteId: string) {
   return cookie ? verifyPreviewToken(cookie, { siteId }) : null;
 }
 
-const ASSET_FILE = /^\/_luran\/((?:site\.[0-9a-f]{12}\.(?:css|js)|parts\.[0-9a-f]{12}\.js|preview-bridge\.js))$/;
+const ASSET_FILE = /^\/_luran\/((?:site\.[0-9a-f]{12}\.(?:css|js)|parts\.[0-9a-f]{12}\.js|preview-bridge\.js|widget\.js|widget-init\.js))$/;
+const WIDGET_API = /^\/_luran\/widget-api\/widget\/public\/config\/([A-Za-z0-9_-]{8,64})$/;
 const DATA_KIND = /^\/_luran\/data\/(products|reviews|hours|contact)$/;
 
 type GateOf = Awaited<ReturnType<typeof peekHost>>;
@@ -87,7 +90,8 @@ function luranResource(req: NextRequest, host: string, pathname: string, gate: G
     Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", ...extra } });
   const asset = ASSET_FILE.exec(pathname);
   const data = DATA_KIND.exec(pathname);
-  if (!asset && !data) return json(404, "not_found", "Not found.");
+  const wapi = WIDGET_API.exec(pathname);
+  if (!asset && !data && !wapi) return json(404, "not_found", "Not found.");
   if (req.method !== "GET" && req.method !== "HEAD") return json(405, "method_not_allowed", "Use GET.", { allow: "GET, HEAD" });
   if (gate.kind === "not_found" || gate.kind === "suspended") return json(404, "not_found", "Not found.");
 
@@ -95,8 +99,10 @@ function luranResource(req: NextRequest, host: string, pathname: string, gate: G
   let target: string;
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete(PV_HEADER);
+  if (wapi && !liveBundle) return json(404, "not_found", "Not found."); // no chat widget in a preview, nor on a site that is not a live bundle
+  if (asset && /^(widget|widget-init)\.js$/.test(asset[1]) && !liveBundle) return json(404, "not_found", "Not found.");
   if (liveBundle) {
-    target = asset ? `/lsb/asset/${host}/${asset[1]}` : `/lsb/data/${host}/${data![1]}`;
+    target = wapi ? `/lsb/wapi/${host}/${wapi[1]}` : asset ? `/lsb/asset/${host}/${asset[1]}` : `/lsb/data/${host}/${data![1]}`;
   } else {
     // Not a live bundle site: only the preview of one (a draft being edited, possibly before its first publish) may ask,
     // and only with the signed cookie it earned. Anyone else gets a plain 404.

@@ -149,3 +149,12 @@ test("the four corpus sites assemble on every page", () => {
     for (const p of b.pages) assert.ok(assembleDocument(b, p.path, ctx), `${n} ${p.path}`);
   }
 });
+
+test("the widget scripts are on a published page only when asked for, in order, and never in a preview", () => {
+  const b = load("restaurant");
+  const html = (over: Partial<AssembleCtx>) => assembleDocument(b, "/", { origin: "https://x.test", partsHash: "0123456789ab", poweredBy: false, preview: false, ...over })!.html;
+  assert.ok(!html({}).includes("widget"));
+  const on = html({ widget: true });
+  assert.ok(on.indexOf('<script src="/_luran/widget.js" defer>') >= 0 && on.indexOf("widget.js") < on.indexOf("widget-init.js") && on.indexOf("widget-init.js") < on.indexOf("parts.0123456789ab.js"), "widget, its init, then parts");
+  assert.ok(!html({ widget: true, preview: true }).includes("widget"));
+});

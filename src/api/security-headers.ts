@@ -57,6 +57,15 @@ export function previewHeaders(): Record<string, string> {
 }
 
 /**
+ * The ONE extra origin a bundle page may frame: the Luran chat app, from the LURAN_WIDGET_CHAT_ORIGIN environment variable only
+ * (never from tenant data or a bundle). Exactly `https://host[:port]`: no path, no wildcard, no other scheme. null when unset or invalid.
+ */
+export function widgetChatOrigin(env: Record<string, string | undefined> = process.env): string | null {
+  const v = (env.LURAN_WIDGET_CHAT_ORIGIN ?? "").trim();
+  return /^https:\/\/[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:\d{1,5})?$/.test(v) ? v : null;
+}
+
+/**
  * Content-Security-Policy of BUNDLE sites (plan S2 T3, design 5.5). The page is raw HTML with no inline script, so
  * script-src is 'self': the tenant's site.<hash>.js and the pinned parts.<hash>.js are same-origin files. connect-src
  * 'self' means tenant code can only call this site's own /_luran/* endpoints. `style-src` keeps 'unsafe-inline' for
@@ -66,8 +75,7 @@ export function previewHeaders(): Record<string, string> {
  * LURAN_WIDGET_CHAT_ORIGIN (one https origin, nothing else is accepted). Unset, the string is exactly the pinned one.
  */
 export function tenantCsp(frameAncestors = "'none'"): string {
-  const chat = (process.env.LURAN_WIDGET_CHAT_ORIGIN ?? "").trim();
-  const chatOrigin = /^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(chat) ? chat : "";
+  const chatOrigin = widgetChatOrigin() ?? "";
   return [
     "default-src 'none'",
     "script-src 'self'",

@@ -149,3 +149,19 @@ test("a published bundle site hands the bridge file to the public asset route, w
   assert.ok(rewrite(r).includes(`/lsb/asset/${STORE}/preview-bridge.js`), rewrite(r));
   assert.equal(r.headers.get("x-middleware-request-x-luran-preview-ver"), null);
 });
+
+test("chat widget paths: live bundle sites only, GET only, never in a preview or on a spec site", async () => {
+  const live = await call("/_luran/widget-api/widget/public/config/tenant_0123456789", STORE);
+  assert.ok(rewrite(live).endsWith(`/lsb/wapi/${STORE}/tenant_0123456789`), rewrite(live));
+  for (const f of ["widget.js", "widget-init.js"]) assert.ok(rewrite(await call(`/_luran/${f}`, STORE)).endsWith(`/lsb/asset/${STORE}/${f}`), f);
+  const post = await call("/_luran/widget-api/widget/public/config/tenant_0123456789", STORE, {}, "POST");
+  assert.equal(post.status, 405);
+  assert.equal((await call("/_luran/widget-api/widget/public/config/x", STORE)).status, 404, "an id that is not a tenant id");
+  assert.equal((await call("/_luran/widget-api/other", STORE)).status, 404);
+  assert.equal((await call("/_luran/widget-api/widget/public/config/tenant_0123456789", "glow-salon.sites.test")).status, 404, "a spec site has no widget api");
+  assert.equal((await call("/_luran/widget.js", "glow-salon.sites.test")).status, 404);
+  const host = "law-firm.sites.test";
+  const cookie = await previewCookie(host, "site_law-firm");
+  assert.equal((await call("/_luran/widget-init.js", host, { cookie })).status, 404, "a preview carries no chat widget");
+  assert.equal((await call("/_luran/widget-api/widget/public/config/tenant_0123456789", host, { cookie })).status, 404);
+});

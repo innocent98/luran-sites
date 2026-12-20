@@ -14,7 +14,7 @@ import { slugFromHost } from "@/app/site-store";
 export type Plan = { poweredByRequired: boolean };
 export type Resolved =
   | { kind: "published"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; publishedAt: string | null; spec: SiteSpec; bound: Bound; plan: Plan }
-  | { kind: "published_bundle"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; publishedAt: string | null; bundle: Bundle; partsHash: string | null; bound: Bound; plan: Plan }
+  | { kind: "published_bundle"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; publishedAt: string | null; bundle: Bundle; partsHash: string | null; widget?: { tenantId: string; publicKey: string } | null; bound: Bound; plan: Plan }
   | { kind: "unpublished"; siteId: string }
   | { kind: "suspended"; siteId: string; reason: "abuse" | "plan_lapsed" | "owner_paused" }
   | { kind: "not_found" }
@@ -43,7 +43,7 @@ export function interpretByHost(body: unknown, allowDraft = false): Resolved {
     // A bundle wins over a spec: a version written by the chat builder may still carry a legacy spec until stream S8.
     const b = validateBundle(r.bundle);
     if (!b.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(b.errors.slice(0, 20).map((e) => e.code))] };
-    return { kind: "published_bundle", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, publishedAt: r.publishedAt, bundle: b.bundle, partsHash: r.partsHash ?? r.parts_hash ?? null, bound: r.bound, plan: r.plan };
+    return { kind: "published_bundle", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, publishedAt: r.publishedAt, bundle: b.bundle, partsHash: r.partsHash ?? r.parts_hash ?? null, widget: r.widget ?? null, bound: r.bound, plan: r.plan };
   }
   const spec = parseSiteSpec(r.spec);
   if (!spec.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(spec.errors.slice(0, 20).map((e) => e.code))] };

@@ -12,8 +12,9 @@ export async function whatsappNumber(): Promise<string | null> {
  * this page, returns false and the caller falls back (to WhatsApp).
  */
 export function openChat(prompt: string): boolean {
-  const L = (window as unknown as { Luran?: { open?: (o: { prompt?: string }) => void } }).Luran;
-  if (typeof L?.open !== "function") return false;
+  const L = (window as unknown as { Luran?: { open?: (o: { prompt?: string }) => void; isInitialized?: () => boolean } }).Luran;
+  // Loaded but not initialised (its config call failed, or it has not finished): `open` would do nothing, so say "not open".
+  if (typeof L?.open !== "function" || (typeof L.isInitialized === "function" && !L.isInitialized())) return false;
   try {
     L.open({ prompt: clip(prompt, 300) });
     return true;
