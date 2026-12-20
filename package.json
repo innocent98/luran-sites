@@ -11,7 +11,9 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "test:contract": "tsx --test src/spec/contract.test.ts",
     "gen:schemas": "tsx scripts/gen-schemas.ts",
-    "gen:corpus": "tsx scripts/gen-contract-corpus.ts"
+    "gen:corpus": "tsx scripts/gen-contract-corpus.ts",
+    "test:bundle": "tsx --test src/bundle/schema.test.ts",
+    "gen:bundles": "tsx scripts/gen-bundle-corpus.ts"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
