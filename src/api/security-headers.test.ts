@@ -90,3 +90,24 @@ test("bundle preview: same CSP but only the dashboard origins may frame it; neve
     else process.env.PREVIEW_FRAME_ANCESTORS = prev;
   }
 });
+
+test("bundle CSP: frame-src is never anything but youtube-nocookie, google maps and the one configured chat origin", () => {
+  const prev = process.env.LURAN_WIDGET_CHAT_ORIGIN;
+  const frameSrc = () => /(?:^|; )frame-src ([^;]*)/.exec(bundleCsp())![1].split(" ");
+  try {
+    const base = ["https://www.youtube-nocookie.com", "https://www.google.com/maps/"];
+    delete process.env.LURAN_WIDGET_CHAT_ORIGIN;
+    assert.deepEqual(frameSrc(), base);
+    process.env.LURAN_WIDGET_CHAT_ORIGIN = "https://chat.example.test:8443";
+    assert.deepEqual(frameSrc(), [...base, "https://chat.example.test:8443"]);
+    // Nothing else can get in, whatever the variable holds: wildcards, lists, paths, other schemes, injected directives.
+    for (const bad of ["https://*.example.test", "https://a.test https://b.test", "https://a.test/", "https://a.test/x", "http://a.test", "data:", "'self'", "https://", "https://a.test;", "https://a.test\nscript-src *", "https://a_b.test", ""]) {
+      process.env.LURAN_WIDGET_CHAT_ORIGIN = bad;
+      assert.deepEqual(frameSrc(), base, JSON.stringify(bad));
+      assert.equal(bundleCsp(), PINNED, "unset or invalid: exactly the pinned string");
+    }
+  } finally {
+    if (prev === undefined) delete process.env.LURAN_WIDGET_CHAT_ORIGIN;
+    else process.env.LURAN_WIDGET_CHAT_ORIGIN = prev;
+  }
+});

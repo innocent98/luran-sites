@@ -97,6 +97,37 @@ Revert the PR. The previous runtime hash stays in the manifest, so published ver
 
 ### Follow-ups
 1. The chat app (`chat.luranai.com/widget`) must act on `{type:"luran:prefill", prompt}`; until then the prompt is delivered but not shown.
-2. `<luran-chat>` only opens the widget when `window.Luran` exists. A bundle page cannot load the widget today: its CSP has `script-src 'self'` and `connect-src 'self'`, and the widget calls the Luran API for its config. Needed: serve the widget from `/_luran/` on the site's own host, proxy its one config request (`/widget/public/config/<tenant>`) same-origin, and carry `tenantId` and the public key in the by-host payload. Until then `<luran-chat>` falls back to a WhatsApp link.
+2. (Done in PR D below.) `<luran-chat>` only opens the widget when `window.Luran` exists. A bundle page could not load the widget: its CSP has `script-src 'self'` and `connect-src 'self'`, and the widget calls the Luran API for its config. Needed: serve the widget from `/_luran/` on the site's own host, proxy its one config request (`/widget/public/config/<tenant>`) same-origin, and carry `tenantId` and the public key in the by-host payload. Until then `<luran-chat>` falls back to a WhatsApp link.
 3. Firefox has no `ancestorOrigins`: the dashboard must send a first message (any `luran:*`) before the bridge answers there.
 4. The corpus sites' own css has weak spots visible in the screenshots (a very tall hero image on desktop, low-contrast footer labels); that is the design guide's job (stream S3), not the renderer's.
+
+## PR D: the chat widget on bundle pages (deviation from the pinned CSP, lead-approved 2026-12-20)
+
+**What shipped (branch `feature/bundle-widget`):** a bundle page can run the Luran chat widget under the pinned CSP, which has no third-party script origin and `connect-src 'self'`.
+
+### The deviation (document of record)
+The pinned CSP string has `frame-src https://www.youtube-nocookie.com https://www.google.com/maps/` and no place for the chat app, which is an iframe. The one addition, approved by the lead:
+
+| | |
+|---|---|
+| Added | exactly one origin in `frame-src`: the Luran chat app, `LURAN_WIDGET_CHAT_ORIGIN` |
+| Where it comes from | that environment variable ONLY. Never tenant data, never a bundle, never a request |
+| Accepted shape | `https://host[:port]`: https, no path, no wildcard, no list, no other scheme. Anything else is ignored (the CSP is then exactly the pinned string and the site gets no widget) |
+| Everything else | unchanged: `script-src 'self'`, `connect-src 'self'` stay. The widget script and its config call are made same-origin (below) instead of widening those |
+| Tests | `src/api/security-headers.test.ts`: the pinned string without the variable and with it, and a parse of `frame-src` that must only ever contain youtube-nocookie, google maps and that one origin, against 12 hostile values; `src/bundle/csp.test.ts`: real Chromium runs the real widget with zero violations and still blocks a frame to any other origin |
+| Spec sites | keep `specTenantCsp()` until stream S8 removes the old renderer |
+
+### How
+| Decision | Why |
+|---|---|
+| `/_luran/widget.js` is the vendored widget served from the site's own host; `/_luran/widget-init.js` is one `Luran.init(...)` call with the site's `tenantId` and PUBLIC `pk_live_` key | `script-src 'self'`: no CDN, no inline script |
+| `/_luran/widget-api/widget/public/config/<tenantId>` is the widget's one API call, answered by the renderer (`src/bundle/widget.ts`): GET only (`405` otherwise), tenant from the HOST (a different id in the path is `404`, the client's own `x-api-key` header is never forwarded), 30 requests a minute per client address and host (`429` with `retry-after`), 60 s cache, only `tenant_id`, `position`, `primary_color`, `greeting_message` leave (each validated), upstream errors are a plain `502` | `connect-src 'self'`; nothing a tenant can influence reaches another host; no secret or internal field can leak |
+| The credentials arrive in the by-host payload as `widget: { tenantId, publicKey }` (absent or null: no widget). Backend contract item | the bundle has no place for them, and they are not tenant-editable |
+| The scripts are in the page only when the site has credentials AND `LURAN_WIDGET_CHAT_ORIGIN` is valid AND the chat app URL (`LURAN_WIDGET_CHAT_APP_URL`, default `<origin>/widget`) is on that same origin; never in a preview | one consistent switch; a half-configured environment shows no widget rather than a broken one |
+| `<luran-chat>` treats a widget that is loaded but not initialised (its config call failed) as absent and falls back to WhatsApp | no dead button |
+
+### Operate
+Set `LURAN_WIDGET_CHAT_ORIGIN` (and `LURAN_WIDGET_API_BASE` or `LURAN_WIDGET_ENV` for a non-production stack) in the renderer's environment; without the origin no bundle page shows the widget. Rollback: unset the variable. A startup check that production sets it was not added (lead: optional); a missing variable only means no chat widget.
+
+### Follow-ups
+The backend must send `widget` for bundle versions. The chat app must act on `luran:prefill`. The config cache and rate limit are per process.

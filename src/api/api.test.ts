@@ -122,3 +122,16 @@ function readdirSyncFirst(dir: string) {
   return readdirSync(dir).filter((f) => f.endsWith(".json")).sort()[0];
 }
 import { readdirSync } from "node:fs";
+
+test("widget credentials on a bundle version are read; absent or null means no widget; anything odd is refused", () => {
+  const w = { tenantId: "tenant_0123456789", publicKey: "pk_live_abcdefgh12345678" };
+  const a = interpretByHost(envelope({ bundle: corpus("law-firm"), widget: w }));
+  assert.deepEqual(a.kind === "published_bundle" && a.widget, w);
+  for (const none of [undefined, null]) {
+    const b = interpretByHost(envelope({ bundle: corpus("law-firm"), widget: none }));
+    assert.equal(b.kind === "published_bundle" && b.widget, null);
+  }
+  for (const bad of [{ ...w, publicKey: "sk_live_abcdefgh12345678" }, { ...w, tenantId: "../x" }, { ...w, extra: 1 }, { tenantId: w.tenantId }]) {
+    assert.throws(() => interpretByHost(envelope({ bundle: corpus("law-firm"), widget: bad })), UpstreamError, JSON.stringify(bad));
+  }
+});

@@ -17,7 +17,7 @@ import path from "node:path";
 
 type State = "published" | "unpublished" | "suspended_abuse" | "suspended_paused" | "down";
 /** `startedAt`: how the mock treats the signed "form shown" time, like the API's SITE_FORM_STARTED_AT_MODE (default monitor). */
-export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; bundlesDir?: string; partsHash?: string | null; domain?: string; startedAt?: "monitor" | "enforce" };
+export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; bundlesDir?: string; partsHash?: string | null; widget?: { tenantId: string; publicKey: string } | null; domain?: string; startedAt?: "monitor" | "enforce" };
 
 const SCENARIOS: Record<string, State> = {
   "unpublished-demo": "unpublished",
@@ -111,7 +111,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       suspension: suspended ? { reason: st === "suspended_abuse" ? "abuse" : "owner_paused", since: "2026-12-17T08:00:00Z" } : null,
       plan: { poweredByRequired: slug.includes("free") },
       spec: published ? (site ?? null) : null,
-      ...(bundle ? { bundle: published ? bundle : null, partsHash: published ? (opts.partsHash ?? null) : null } : {}),
+      ...(bundle ? { bundle: published ? bundle : null, partsHash: published ? (opts.partsHash ?? null) : null, widget: published ? (opts.widget ?? null) : null } : {}),
       bound,
     };
   }

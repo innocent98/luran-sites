@@ -189,6 +189,12 @@ test("chat: opens the widget with the prompt, and falls back to WhatsApp when th
   await r.page.click("luran-chat button");
   assert.deepEqual(await r.page.evaluate(() => (window as unknown as { __opened: unknown[] }).__opened), [{ prompt: "Do you deliver?" }]);
   await r.page.close();
+  await r.page.close();
+  r = await open(`<luran-chat prompt="Do you deliver?"></luran-chat>`, `window.__w=[];window.open=(u)=>{window.__w.push(u);return null};window.Luran={isInitialized:()=>false,open:()=>{throw new Error("must not be called")}}`);
+  await r.page.waitForSelector("luran-chat button");
+  await r.page.click("luran-chat button");
+  assert.match(((await r.page.evaluate(() => (window as unknown as { __w: string[] }).__w)) as string[])[0], /^https:\/\/wa\.me\//, "a widget that never initialised is not a dead button");
+  await r.page.close();
   r = await open(`<luran-chat prompt="Do you deliver?"></luran-chat>`, `window.__w=[];window.open=(u)=>{window.__w.push(u);return null}`);
   await r.page.waitForSelector("luran-chat button");
   await r.page.click("luran-chat button");

@@ -283,6 +283,7 @@ A published version may carry a **bundle** instead of a `spec` (`src/bundle/sche
 | Field | Meaning |
 |---|---|
 | `bundle` | the validated Bundle v1 document, or absent/`null` for a spec version. When both `bundle` and `spec` are present the bundle wins. A bundle that fails validation is treated like an invalid spec (the visitor sees the "needs attention" page) |
+| `widget` | `{ "tenantId": "<id>", "publicKey": "pk_live_..." }` or absent/`null`: the chat widget credentials of a bundle version (the PUBLIC key only; `tenantId` is 8 to 64 of `A-Za-z0-9_-`, the key `pk_live_` plus 8 to 128 of the same). With it, and `LURAN_WIDGET_CHAT_ORIGIN` set on the renderer, the page loads the chat widget. A malformed value is refused as an upstream error |
 | `partsHash` | 12 lowercase hex characters: the parts runtime this **published** version is pinned to (`/_luran/parts.<hash>.js`). `parts_hash` is accepted as an alias. Absent or `null` (a draft) runs the runtime the renderer image ships as current. Any other shape is refused as an upstream error and never reaches a URL |
 
 `spec` may be `null` on a bundle version. `bound` is still required: the parts read from it.
@@ -298,6 +299,8 @@ A published version may carry a **bundle** instead of a `spec` (`src/bundle/sche
 | `/_luran/data/reviews?limit=` | `{ "summary": { count, average } \| null, "items": [ { author, text, rating, date } ] }`, `limit` 1 to 12 (default 6) |
 | `/_luran/data/hours` | `{ "hours": { timezone, weekly, display } \| null }` |
 | `/_luran/data/contact` | `{ "whatsapp": string \| null, "address": string \| null, "geo": { lat, lng } \| null }` and nothing else (never the owner's phone or email) |
+| `/_luran/widget.js`, `/_luran/widget-init.js` | the chat widget and its one-line init for this site (`404` when the site has no `widget` or the renderer has no chat origin) |
+| `/_luran/widget-api/widget/public/config/<tenantId>` | the widget's config call, answered by the renderer: `GET` only, `tenantId` must equal this site's, rate limited (`429`), body `{ tenant_id, position, primary_color, greeting_message }` |
 | `/_luran/forms/<key>` | unchanged (section 4) |
 | anything else under `/_luran/` | `404` `{ "error": { "code": "not_found", ... } }` (`405` for a method other than GET/HEAD on the data and file paths) |
 
