@@ -129,6 +129,9 @@ test("preview sub-resources: a valid cookie reaches the assets and the preview d
   assert.equal(a.headers.get("x-middleware-request-x-luran-preview-ver"), "ver_1");
   const shared = await call("/_luran/parts.0123456789ab.js", host, { cookie });
   assert.ok(rewrite(shared).endsWith(`/lsb/asset/${host}/parts.0123456789ab.js`), "the runtime is the same static file for everyone");
+  const bridge = await call("/_luran/preview-bridge.js", host, { cookie });
+  assert.ok(rewrite(bridge).endsWith(`/lsb/passet/${host}/preview-bridge.js`), "the dashboard bridge is only reachable with a preview cookie");
+  assert.equal((await call("/_luran/preview-bridge.js", host)).status, 404, "no cookie on an unpublished site: no bridge");
   assert.equal((await call("/_luran/data/hours", host)).status, 404, "no cookie, no data");
   const forged = await call("/_luran/data/hours", host, { cookie: "luran_pv=abc.def.ghi" });
   assert.equal(forged.status, 404);
@@ -138,5 +141,11 @@ test("preview sub-resources: a valid cookie reaches the assets and the preview d
 
 test("a client-supplied preview-version header never reaches a live bundle request", async () => {
   const r = await call("/", STORE, { "x-luran-preview-ver": "evil" });
+  assert.equal(r.headers.get("x-middleware-request-x-luran-preview-ver"), null);
+});
+
+test("a published bundle site hands the bridge file to the public asset route, which does not have it", async () => {
+  const r = await call("/_luran/preview-bridge.js", STORE, { "x-luran-preview-ver": "evil" });
+  assert.ok(rewrite(r).includes(`/lsb/asset/${STORE}/preview-bridge.js`), rewrite(r));
   assert.equal(r.headers.get("x-middleware-request-x-luran-preview-ver"), null);
 });

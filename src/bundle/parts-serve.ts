@@ -20,3 +20,15 @@ export function partsFileResponse(file: string, dir = PARTS_DIR): Response | nul
     headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "cache-control": "public, max-age=31536000, immutable" },
   });
 }
+
+/**
+ * /_luran/preview-bridge.js: the dashboard bridge. Only the cookie-gated preview route serves it (the public asset path does not),
+ * and never with a cache header, so a published page can neither load nor keep it.
+ */
+export function bridgeFileResponse(dir = PARTS_DIR): Response {
+  const f = path.join(dir, "preview-bridge.js");
+  if (!existsSync(f)) return notFound();
+  return new Response(readFileSync(f), {
+    headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "cache-control": "private, no-store" },
+  });
+}

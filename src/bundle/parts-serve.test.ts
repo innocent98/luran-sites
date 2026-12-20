@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { partsFileResponse } from "./parts-serve";
+import { bridgeFileResponse, partsFileResponse } from "./parts-serve";
+import { assetResponse } from "./serve";
 import { readPartsManifest } from "./parts-manifest";
 import { documentResponse, type PublishedBundle } from "./serve";
 import { validateBundle } from "./schema";
@@ -76,4 +77,16 @@ test("the committed manifest lists a runtime that exists, and the shipped hashes
   const m = readPartsManifest();
   assert.ok(m.current, "public/parts has a current runtime (run: npm run build:parts)");
   assert.ok(m.hashes.includes(m.current!));
+});
+
+test("the preview bridge: served only by the preview path, never cacheable, and the public asset path does not have it", async () => {
+  const dir = shipped([OLD], OLD);
+  assert.equal(bridgeFileResponse(dir).status, 404, "nothing built means no bridge");
+  writeFileSync(path.join(dir, "preview-bridge.js"), "/* bridge */");
+  const r = bridgeFileResponse(dir);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "private, no-store");
+  assert.equal(partsFileResponse("preview-bridge.js", dir), null, "it is not a parts file");
+  for (const preview of [false, true]) assert.equal(assetResponse(site(null), "preview-bridge.js", "pin.sites.test", preview).status, 404);
+  assert.ok(readFileSync("public/parts/preview-bridge.js", "utf8").length > 200, "the committed build exists");
 });

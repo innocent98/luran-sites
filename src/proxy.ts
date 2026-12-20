@@ -105,7 +105,7 @@ function luranResource(req: NextRequest, host: string, pathname: string, gate: G
     requestHeaders.set(PV_HEADER, v.claims.ver);
     // The runtime and the bridge are the same static files for everyone; a site's own files (a draft's) and data are read through
     // the cookie-gated routes, which never send a public cache header.
-    const shared = asset && !asset[1].startsWith("site.");
+    const shared = asset && asset[1].startsWith("parts.");
     target = asset ? `/lsb/${shared ? "asset" : "passet"}/${host}/${asset[1]}` : `/lsb/pdata/${host}/${data![1]}`;
   }
   return NextResponse.rewrite(new URL(`${target}${req.nextUrl.search}`, req.url), { request: { headers: requestHeaders }, headers: { "x-content-type-options": "nosniff" } });
