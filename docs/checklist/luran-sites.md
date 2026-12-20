@@ -106,8 +106,8 @@ Plan: `PLAN-chat-first-site-builder.md` section 4 (lead's notes folder). SOP: `d
 - [x] T1 Contract and corpus (2026-12-20): `src/bundle/schema.ts` (zod, strict objects, limits, cross rules, stable `{code, path}` errors), `schema/bundle-v1.schema.json`, `fixtures/bundles/{valid,invalid}` (4 sites, 50 single-fault cases), tests, CI regenerates and diffs
 - [x] T2 Assemble and serve (2026-12-20): `assembleDocument`, `/lsb` route handlers, 404 for unknown page, `bundle` + `partsHash` in the API payload and mock server
 - [x] T3 CSP and headers (2026-12-20): `tenantCsp()` exact string, header tests, Playwright CSP test (Opus review by the lead pending)
-- [ ] T4 Parts runtime (8 elements, `/_luran/data/*` proxies, text via `textContent` only)
-- [ ] T5 Versioned runtime pinning (`parts.<hash>.js`, `parts_hash` per published version)
+- [x] T4 Parts runtime (2026-12-20): 8 elements, one minified `parts.<hash>.js`, text via `textContent` only, browser tests under the real CSP
+- [x] T5 Versioned runtime pinning (2026-12-20): manifest of shipped hashes, old hashes kept, CI `check:parts`; backend records `parts_hash` per published version (follow-up)
 - [ ] T6 Preview and selection bridge (`luran:select`, `luran:refresh`)
 - [ ] T7 Widget `Luran.open({prompt})`
 - [ ] T8 Docs, public-api bundle section, evidence screenshots (4 sites at 360 and 1280)

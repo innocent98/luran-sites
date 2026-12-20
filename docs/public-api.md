@@ -293,7 +293,7 @@ A published version may carry a **bundle** instead of a `spec` (`src/bundle/sche
 |---|---|
 | `/`, `/<page>`, `/<seg>/<seg>` | HTML assembled from the page (one `<section id data-luran-section>` per section inside `<main>`, layout header and footer outside it). A path that is not a page of the bundle is a **404 HTML page** (the site's own header, footer and css), never the home page. A trailing slash is the same page; paths are lowercase |
 | `/_luran/site.<hash>.css`, `/_luran/site.<hash>.js` | the version's own stylesheet and script, `sha256` first 12 hex of their text, `Cache-Control: public, max-age=31536000, immutable`. A hash the renderer does not know is `404` |
-| `/_luran/parts.<hash>.js` | a pinned parts runtime (PR B) |
+| `/_luran/parts.<hash>.js` | the parts runtime of that hash, `immutable`; every hash the renderer image still ships is served (a published version keeps the one it was published with), any other hash is `404` |
 | `/_luran/data/products?category=&limit=` | `{ "items": [ { id, name, description, price, imageUrl, category, available } ] }`, `limit` 1 to 48 (default 24), `imageUrl` only when it is an `https://res.cloudinary.com/` URL |
 | `/_luran/data/reviews?limit=` | `{ "summary": { count, average } \| null, "items": [ { author, text, rating, date } ] }`, `limit` 1 to 12 (default 6) |
 | `/_luran/data/hours` | `{ "hours": { timezone, weekly, display } \| null }` |
