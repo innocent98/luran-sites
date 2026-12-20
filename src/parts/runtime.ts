@@ -1,0 +1,38 @@
+import { renderCheckout } from "./checkout";
+import { injectStyles } from "./style";
+import { renderForm } from "./form";
+import { renderProducts } from "./products";
+import { renderChat, renderHours, renderMap, renderReviews, renderWhatsapp } from "./simple";
+
+type Render = (host: HTMLElement, uid: string) => void | Promise<void>;
+const PARTS: Record<string, Render> = {
+  "luran-form": renderForm,
+  "luran-products": renderProducts,
+  "luran-checkout": renderCheckout,
+  "luran-whatsapp": renderWhatsapp,
+  "luran-chat": renderChat,
+  "luran-reviews": renderReviews,
+  "luran-hours": renderHours,
+  "luran-map": renderMap,
+};
+
+let seq = 0;
+function makePart(render: Render) {
+  return class extends HTMLElement {
+    private drawn = false;
+    connectedCallback() {
+      if (this.drawn) return;
+      this.drawn = true;
+      // A part that throws draws nothing: it must never break the tenant's page.
+      Promise.resolve()
+        .then(() => render(this, `lp${++seq}`))
+        .catch(() => this.replaceChildren());
+    }
+  };
+}
+
+/** Register the elements of the plan's table 2.3. Any other `luran-*` tag is left as an unknown, inert element. */
+export function defineParts() {
+  injectStyles();
+  for (const [tag, render] of Object.entries(PARTS)) if (!customElements.get(tag)) customElements.define(tag, makePart(render));
+}

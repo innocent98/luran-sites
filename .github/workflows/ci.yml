@@ -51,7 +51,7 @@ jobs:
         run: npm run lint
       - name: Type-check
         run: npm run typecheck
-      - name: Chromium for the CSP browser test (src/bundle/csp.test.ts)
+      - name: Chromium for the browser tests (src/bundle/csp.test.ts, src/parts/parts.browser.test.ts)
         run: npx playwright-core install --with-deps chromium-headless-shell
       - name: Unit tests and contract corpus
         run: npm test
@@ -61,6 +61,8 @@ jobs:
           npx tsx scripts/gen-contract-corpus.ts
           npx tsx scripts/gen-bundle-corpus.ts
           git diff --exit-code -- schema fixtures/contract fixtures/bundles
+      - name: Parts runtime in public/parts is the build of src/parts
+        run: npm run check:parts
       - name: Python regex parity for URL rules
         run: python3 scripts/py-url-parity.py
 

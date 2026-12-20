@@ -13,7 +13,9 @@
     "gen:schemas": "tsx scripts/gen-schemas.ts",
     "gen:corpus": "tsx scripts/gen-contract-corpus.ts",
     "test:bundle": "tsx --test src/bundle/schema.test.ts",
-    "gen:bundles": "tsx scripts/gen-bundle-corpus.ts"
+    "gen:bundles": "tsx scripts/gen-bundle-corpus.ts",
+    "build:parts": "tsx scripts/build-parts.ts",
+    "check:parts": "tsx scripts/build-parts.ts --check"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
@@ -33,6 +35,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
