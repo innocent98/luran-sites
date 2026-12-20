@@ -114,10 +114,23 @@ test("data: reviews and hours; unknown kind is 404", async () => {
   assert.equal(dataResponse(site(), "orders", new URLSearchParams()).status, 404);
 });
 
-test("no published bundle: only remembered files answer (a preview before the first publish)", async () => {
+test("a draft's files are only readable through the preview path, and never with a public cache header", async () => {
   const s = site();
   documentResponse(s, [], { preview: true, parts, host: H });
   const file = `site.${hashText(s.bundle.css)}.css`;
-  assert.equal(assetResponse(null, file, H).status, 200);
-  assert.equal(assetResponse(null, "site.000000000000.css", H).status, 404);
+  assert.equal(assetResponse(null, file, H).status, 404, "the public path must not serve a draft");
+  assert.equal(assetResponse(site("law-firm"), file, H).status, 404, "nor next to a different published bundle");
+  const p = assetResponse(null, file, H, true);
+  assert.equal(p.status, 200);
+  assert.match(p.headers.get("cache-control")!, /no-store/);
+  assert.ok(!/public|immutable/.test(p.headers.get("cache-control")!));
+  assert.equal(assetResponse(null, "site.000000000000.css", H, true).status, 404);
+});
+
+test("a published document's files stay public; the preview path serves them too, but privately", async () => {
+  const s = site();
+  documentResponse(s, [], { preview: false, parts, host: H });
+  const file = `site.${hashText(s.bundle.css)}.css`;
+  assert.match(assetResponse(null, file, H).headers.get("cache-control")!, /immutable/);
+  assert.match(assetResponse(null, file, H, true).headers.get("cache-control")!, /no-store/);
 });

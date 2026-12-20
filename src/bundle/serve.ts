@@ -37,9 +37,10 @@ type Remembered = { type: string; body: string };
 const g = globalThis as unknown as { __lsAssets?: { map: Map<string, Remembered>; bytes: number } };
 const store = () => (g.__lsAssets ??= { map: new Map(), bytes: 0 });
 
-export function rememberAsset(host: string, file: string, type: string, body: string) {
+/** `preview` files are a draft: they live under their own key, and only the cookie-gated preview route may read them. */
+export function rememberAsset(host: string, file: string, type: string, body: string, preview = false) {
   const s = store();
-  const key = `${host}/${file}`;
+  const key = `${preview ? "preview:" : ""}${host}/${file}`;
   const old = s.map.get(key);
   if (old) {
     s.bytes -= old.body.length;
@@ -72,25 +73,35 @@ export function documentResponse(site: PublishedBundle, segments: string[], opts
   const path = normalizePagePath(segments);
   const doc = path === null ? null : assembleDocument(site.bundle, path, ctx);
   const done = doc ?? assembleNotFound(site.bundle, ctx);
-  rememberAsset(opts.host, `site.${done.cssHash}.css`, TYPES.css, site.bundle.css);
-  if (site.bundle.js.length) rememberAsset(opts.host, `site.${done.jsHash}.js`, TYPES.js, site.bundle.js);
+  rememberAsset(opts.host, `site.${done.cssHash}.css`, TYPES.css, site.bundle.css, opts.preview);
+  if (site.bundle.js.length) rememberAsset(opts.host, `site.${done.jsHash}.js`, TYPES.js, site.bundle.js, opts.preview);
   return new Response(done.html, { status: doc ? 200 : 404, headers });
 }
 
 // ---------------------------------------------------------------- assets
 const ASSET = /^site\.([0-9a-f]{12})\.(css|js)$/;
 
-/** `site` is null when the host has no published bundle (a preview before the first publish): only remembered files can answer. */
-export function assetResponse(site: PublishedBundle | null, file: string, host: string): Response {
+/**
+ * `site` is null when the host has no published bundle (a preview before the first publish): only remembered files can answer.
+ * `preview`: the request carried a verified preview cookie (the proxy sends those to /lsb/passet). Only then may a draft's remembered
+ * file answer, and the answer is never cacheable by anyone else. Without it, only the published version's files and the files of
+ * documents that were once published answer, with the immutable public cache.
+ */
+export function assetResponse(site: PublishedBundle | null, file: string, host: string, preview = false): Response {
   const m = ASSET.exec(file);
   const notFound = () => new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff" } });
   if (!m) return notFound();
   const [, hash, ext] = m;
   const current = site ? (ext === "css" ? site.bundle.css : site.bundle.js) : "";
   let body: string | null = site && hash === hashText(current) && (ext === "css" || current.length > 0) ? current : null;
+  let draft = false;
+  if (body === null && preview) {
+    body = store().map.get(`preview:${host}/${file}`)?.body ?? null;
+    draft = body !== null;
+  }
   if (body === null) body = store().map.get(`${host}/${file}`)?.body ?? null;
   if (body === null) return notFound();
-  return new Response(body, { status: 200, headers: { "content-type": TYPES[ext as "css" | "js"], "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
+  return new Response(body, { status: 200, headers: { "content-type": TYPES[ext as "css" | "js"], "cache-control": draft || preview ? "private, no-store" : "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
 }
 
 // ---------------------------------------------------------------- data for the parts

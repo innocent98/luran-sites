@@ -125,7 +125,10 @@ test("preview sub-resources: a valid cookie reaches the assets and the preview d
   assert.ok(rewrite(d).endsWith(`/lsb/pdata/${host}/hours`), rewrite(d));
   assert.equal(d.headers.get("x-middleware-request-x-luran-preview-ver"), "ver_1");
   const a = await call("/_luran/site.0123456789ab.css", host, { cookie });
-  assert.ok(rewrite(a).endsWith(`/lsb/asset/${host}/site.0123456789ab.css`), rewrite(a));
+  assert.ok(rewrite(a).endsWith(`/lsb/passet/${host}/site.0123456789ab.css`), rewrite(a));
+  assert.equal(a.headers.get("x-middleware-request-x-luran-preview-ver"), "ver_1");
+  const shared = await call("/_luran/parts.0123456789ab.js", host, { cookie });
+  assert.ok(rewrite(shared).endsWith(`/lsb/asset/${host}/parts.0123456789ab.js`), "the runtime is the same static file for everyone");
   assert.equal((await call("/_luran/data/hours", host)).status, 404, "no cookie, no data");
   const forged = await call("/_luran/data/hours", host, { cookie: "luran_pv=abc.def.ghi" });
   assert.equal(forged.status, 404);

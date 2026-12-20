@@ -12,7 +12,8 @@
  *       published bundle          -> /lsb/doc/<host>/<path>       HTML
  *       signed preview of one     -> /lsb/preview/<host>/<path>   HTML, never cached
  *       /_luran/site.<hash>.css|js, /_luran/parts.<hash>.js     -> /lsb/asset/<host>/<file>
- *       /_luran/data/{products|reviews|hours|contact}           -> /lsb/data/<host>/<kind>   (/lsb/pdata for an unpublished preview)
+ *       /_luran/data/{products|reviews|hours|contact}           -> /lsb/data/<host>/<kind>
+ *       the same two, for a signed preview of a draft             -> /lsb/passet and /lsb/pdata (cookie-gated, never publicly cached)
  *
  * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p, /f and /lsb are not reachable directly.
  *   POST /_luran/forms/<key> (published tenant host) -> /f/<host>/<key>   form submission handler (docs/public-api.md section 4)
@@ -102,7 +103,10 @@ function luranResource(req: NextRequest, host: string, pathname: string, gate: G
     const v = gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec" ? previewClaims(req, gate.siteId) : null;
     if (!v?.ok) return json(404, "not_found", "Not found.");
     requestHeaders.set(PV_HEADER, v.claims.ver);
-    target = asset ? `/lsb/asset/${host}/${asset[1]}` : `/lsb/pdata/${host}/${data![1]}`;
+    // The runtime and the bridge are the same static files for everyone; a site's own files (a draft's) and data are read through
+    // the cookie-gated routes, which never send a public cache header.
+    const shared = asset && !asset[1].startsWith("site.");
+    target = asset ? `/lsb/${shared ? "asset" : "passet"}/${host}/${asset[1]}` : `/lsb/pdata/${host}/${data![1]}`;
   }
   return NextResponse.rewrite(new URL(`${target}${req.nextUrl.search}`, req.url), { request: { headers: requestHeaders }, headers: { "x-content-type-options": "nosniff" } });
 }
