@@ -141,7 +141,7 @@ test("frame-ancestors is the configured dashboard origin, and closed ('none') wh
     const r = await call("/?preview=1", undefined, `luran_pv=${t}`);
     assert.equal(r.headers.get("content-security-policy"), "frame-ancestors 'none'");
     const ex = await call(`/?preview=1&pt=${t}`);
-    assert.equal(ex.headers.get("content-security-policy"), "frame-ancestors 'none'");
+    assert.equal(ex.headers.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'", "the redirect is never a document either");
   } finally {
     process.env.PREVIEW_FRAME_ANCESTORS = saved;
   }

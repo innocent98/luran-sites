@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bundleHeaders, bundlePreviewHeaders, specTenantCsp as tenantCsp, tenantCsp as bundleCsp, tenantHeaders } from "./security-headers";
+import { bundleHeaders, bundlePreviewHeaders, previewHeaders, specTenantCsp as tenantCsp, tenantCsp as bundleCsp, tenantHeaders } from "./security-headers";
 
 test("tenant CSP: no third-party script origin except the configured Luran widget hosts", () => {
   const csp = tenantCsp();
@@ -109,5 +109,26 @@ test("bundle CSP: frame-src is never anything but youtube-nocookie, google maps 
   } finally {
     if (prev === undefined) delete process.env.LURAN_WIDGET_CHAT_ORIGIN;
     else process.env.LURAN_WIDGET_CHAT_ORIGIN = prev;
+  }
+});
+
+test("PREVIEW_FRAME_ANCESTORS is a list of https origins; anything else fails closed to 'none'", () => {
+  const prev = process.env.PREVIEW_FRAME_ANCESTORS;
+  const csp = () => bundlePreviewHeaders()["content-security-policy"].match(/frame-ancestors ([^;]*)$/)![1];
+  const old = () => previewHeaders()["content-security-policy"];
+  try {
+    process.env.PREVIEW_FRAME_ANCESTORS = "https://app.example.test";
+    assert.equal(csp(), "https://app.example.test");
+    process.env.PREVIEW_FRAME_ANCESTORS = "https://app.example.test https://staging-app.example.test:8443";
+    assert.equal(csp(), "https://app.example.test https://staging-app.example.test:8443");
+    assert.equal(old(), "frame-ancestors https://app.example.test https://staging-app.example.test:8443");
+    for (const bad of ["https://app.example.test; script-src *", "https://app.example.test\nx", "https://app.example.test 'self'", "*", "https://*.example.test", "http://app.example.test", "https://app.example.test/path", "https://app.example.test,https://b.test", "data:", "'none' https://a.test"]) {
+      process.env.PREVIEW_FRAME_ANCESTORS = bad;
+      assert.equal(csp(), "'none'", JSON.stringify(bad));
+      assert.equal(old(), "frame-ancestors 'none'", JSON.stringify(bad));
+    }
+  } finally {
+    if (prev === undefined) delete process.env.PREVIEW_FRAME_ANCESTORS;
+    else process.env.PREVIEW_FRAME_ANCESTORS = prev;
   }
 });

@@ -118,3 +118,14 @@ test("config proxy: rate limited per client address and host", async () => {
   assert.equal((await widgetConfigResponse(site(), CREDS.tenantId, asking("203.0.113.10"), e)).status, 200, "another visitor is not affected");
   assert.ok(calls.length <= 1, "answers came from the 60 s cache, not one upstream call each");
 });
+
+test("config proxy: a client address that cannot be determined fails closed (503), never one shared bucket", async () => {
+  const prod = { ...env(), NODE_ENV: "production" }; // no RENDERER_CLIENT_IP_HEADER named
+  assert.equal((await widgetConfigResponse(site(), CREDS.tenantId, asking("203.0.113.7"), prod)).status, 503);
+  const named = { ...env(), RENDERER_CLIENT_IP_HEADER: "x-real-ip" };
+  assert.equal((await widgetConfigResponse(site(), CREDS.tenantId, asking(), named)).status, 503, "header missing");
+  assert.equal((await widgetConfigResponse(site(), CREDS.tenantId, asking("not-an-ip"), named)).status, 503, "not a single address");
+  assert.equal((await widgetConfigResponse(site(), CREDS.tenantId, asking("203.0.113.7, 10.0.0.1"), named)).status, 503, "a list is not an address");
+  assert.equal(calls.length, 0, "nothing reached the upstream");
+  assert.equal((await widgetConfigResponse(site(), CREDS.tenantId, asking("203.0.113.7"), named)).status, 200);
+});

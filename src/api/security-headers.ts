@@ -43,12 +43,30 @@ export function tenantHeaders(): Record<string, string> {
   };
 }
 
-/** A preview may be framed by the dashboard origins only; unset in production fails closed ('none'). */
+const HTTPS_ORIGIN = "https://[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::\\d{1,5})?";
+const HTTPS_LIST = new RegExp(`^${HTTPS_ORIGIN}(?: ${HTTPS_ORIGIN})*$`);
+const LOOPBACK_LIST = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?: http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?)*$/;
+
+/**
+ * A list of https origins separated by single spaces: no path, wildcard, quote, semicolon, comma or newline. Outside production a
+ * list of loopback http origins is also fine (a local dashboard). Anything else would let an env typo or injection change the policy.
+ */
+export function isFrameAncestorList(v: string, production = process.env.NODE_ENV === "production"): boolean {
+  return HTTPS_LIST.test(v) || (!production && LOOPBACK_LIST.test(v));
+}
+
+/** The origins that may frame a preview: PREVIEW_FRAME_ANCESTORS when it is a valid list, else 'none' (fails closed). Unset in dev: localhost. */
+export function previewFrameAncestors(env: Record<string, string | undefined> = process.env): string {
+  const raw = env.PREVIEW_FRAME_ANCESTORS;
+  if (raw === undefined) return env.NODE_ENV !== "production" ? "http://localhost:* http://*.localhost:*" : "'none'";
+  const v = raw.trim();
+  return v && isFrameAncestorList(v, env.NODE_ENV === "production") ? v : "'none'";
+}
+
+/** A preview may be framed by the dashboard origins only; unset or invalid in production fails closed ('none'). */
 export function previewHeaders(): Record<string, string> {
-  const dev = process.env.NODE_ENV !== "production";
-  const ancestors = (process.env.PREVIEW_FRAME_ANCESTORS ?? (dev ? "http://localhost:* http://*.localhost:*" : "")).trim() || "'none'";
   return {
-    "content-security-policy": `frame-ancestors ${ancestors}`,
+    "content-security-policy": `frame-ancestors ${previewFrameAncestors()}`,
     "cache-control": "private, no-store",
     "x-robots-tag": "noindex, nofollow",
     "x-content-type-options": "nosniff",

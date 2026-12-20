@@ -114,7 +114,9 @@ function publicConfig(raw: unknown): Record<string, unknown> | null {
 export async function widgetConfigResponse(site: Pick<PublishedBundle, "widget" | "host">, tenant: string, headers: Headers, env: Env = process.env, now = Date.now()): Promise<Response> {
   if (!site.widget || !chatAppUrl(env) || !TENANT.test(tenant) || tenant !== site.widget.tenantId) return json(404, { error: { code: "not_found", message: "Not found." } });
   const ip = clientIp(headers, env);
-  if (limited(`${site.host}|${ip.ok ? ip.ip : "unknown"}`, now)) return json(429, { error: { code: "rate_limited", message: "Too many requests." } });
+  // Fail closed, like the form handler: an address we cannot read must not share one "unknown" bucket with every other visitor.
+  if (!ip.ok) return json(503, { error: { code: "unavailable", message: "Chat is not available." } });
+  if (limited(`${site.host}|${ip.ip}`, now)) return json(429, { error: { code: "rate_limited", message: "Too many requests." } });
   const hit = memo.get(site.widget.tenantId);
   if (hit && now - hit.at < MEMO_MS) return new Response(hit.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff" } });
   const base = widgetApiBase(env);

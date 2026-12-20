@@ -27,7 +27,7 @@ import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
 import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
-import { bundleHeaders, bundlePreviewHeaders, previewHeaders, tenantHeaders } from "@/api/security-headers";
+import { bundleHeaders, bundlePreviewHeaders, previewHeaders, previewFrameAncestors, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
 
 export const config = {
@@ -84,10 +84,13 @@ const DATA_KIND = /^\/_luran\/data\/(products|reviews|hours|contact)$/;
 
 type GateOf = Awaited<ReturnType<typeof peekHost>>;
 
+/** Nothing the proxy itself answers or rewrites under /_luran, and none of its redirects, is ever a document that may load or be framed. */
+const LOCKED_CSP = "default-src 'none'; frame-ancestors 'none'";
+
 /** The files and data under /_luran/ (forms are handled before this). */
 function luranResource(req: NextRequest, host: string, pathname: string, gate: GateOf): Response {
   const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
-    Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", ...extra } });
+    Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", "content-security-policy": LOCKED_CSP, ...extra } });
   const asset = ASSET_FILE.exec(pathname);
   const data = DATA_KIND.exec(pathname);
   const wapi = WIDGET_API.exec(pathname);
@@ -101,20 +104,23 @@ function luranResource(req: NextRequest, host: string, pathname: string, gate: G
   requestHeaders.delete(PV_HEADER);
   if (wapi && !liveBundle) return json(404, "not_found", "Not found."); // no chat widget in a preview, nor on a site that is not a live bundle
   if (asset && /^(widget|widget-init)\.js$/.test(asset[1]) && !liveBundle) return json(404, "not_found", "Not found.");
-  if (liveBundle) {
+  // The owner's preview (signed cookie for THIS site) reads the draft: its own css and js, the bridge and the data come from the
+  // cookie-gated routes, also while the site is live. Everything else, and every other visitor, gets the public routes.
+  const previewable = gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec";
+  const v = previewable && !wapi && !(asset && /^(widget|widget-init)\.js$/.test(asset[1])) ? previewClaims(req, gate.siteId) : null;
+  const draftFile = asset && !asset[1].startsWith("parts.");
+  if (liveBundle && !(v?.ok && (draftFile || data))) {
     target = wapi ? `/lsb/wapi/${host}/${wapi[1]}` : asset ? `/lsb/asset/${host}/${asset[1]}` : `/lsb/data/${host}/${data![1]}`;
   } else {
-    // Not a live bundle site: only the preview of one (a draft being edited, possibly before its first publish) may ask,
-    // and only with the signed cookie it earned. Anyone else gets a plain 404.
-    const v = gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec" ? previewClaims(req, gate.siteId) : null;
+    // Not served publicly: only the preview of a site (a draft being edited, possibly before its first publish) may ask, and only
+    // with the signed cookie it earned. Anyone else gets a plain 404.
     if (!v?.ok) return json(404, "not_found", "Not found.");
     requestHeaders.set(PV_HEADER, v.claims.ver);
-    // The runtime and the bridge are the same static files for everyone; a site's own files (a draft's) and data are read through
-    // the cookie-gated routes, which never send a public cache header.
-    const shared = asset && asset[1].startsWith("parts.");
-    target = asset ? `/lsb/${shared ? "asset" : "passet"}/${host}/${asset[1]}` : `/lsb/pdata/${host}/${data![1]}`;
+    // The runtime is the same static file for everyone; the bridge and a site's own files are read through the cookie-gated
+    // routes, which never send a public cache header.
+    target = asset ? `/lsb/${draftFile ? "passet" : "asset"}/${host}/${asset[1]}` : `/lsb/pdata/${host}/${data![1]}`;
   }
-  return NextResponse.rewrite(new URL(`${target}${req.nextUrl.search}`, req.url), { request: { headers: requestHeaders }, headers: { "x-content-type-options": "nosniff" } });
+  return NextResponse.rewrite(new URL(`${target}${req.nextUrl.search}`, req.url), { request: { headers: requestHeaders }, headers: { "x-content-type-options": "nosniff", "content-security-policy": LOCKED_CSP } });
 }
 
 async function route(req: NextRequest): Promise<Response> {
@@ -141,6 +147,7 @@ async function route(req: NextRequest): Promise<Response> {
   if (searchParams.has("pt")) {
     const pt = searchParams.get("pt") ?? "";
     const res = NextResponse.redirect(withoutToken(req), 303);
+    res.headers.set("content-security-policy", LOCKED_CSP);
     if (searchParams.get("preview") === "1" && pt && framedOrUnknown(req.headers) && (gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec")) {
       const v = verifyPreviewToken(pt, { siteId: gate.siteId });
       // PREVIEW_SINGLE_USE=1: a token is exchanged once; reloads use the cookie, which never claims anything.
@@ -149,6 +156,7 @@ async function route(req: NextRequest): Promise<Response> {
         // in a cross-site iframe, where a Lax cookie is never sent. Lives no longer than the token (30 min at most).
         res.cookies.set(PV_COOKIE, pt, { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/", maxAge: Math.max(1, v.claims.exp - Math.floor(Date.now() / 1000)) });
         for (const [k, val] of Object.entries(previewHeaders())) res.headers.set(k, val);
+        res.headers.set("content-security-policy", `default-src 'none'; frame-ancestors ${previewFrameAncestors()}`);
       }
     }
     return res;
@@ -177,7 +185,7 @@ async function route(req: NextRequest): Promise<Response> {
   const form = /^\/_luran\/forms\/([a-z][a-z0-9-]{0,39})(\/start)?$/.exec(pathname);
   if (form) {
     const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
-      Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", ...extra } });
+      Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", "content-security-policy": LOCKED_CSP, ...extra } });
     if (form[2]) {
       // GET /_luran/forms/<key>/start: the signed "form shown" time (src/app/f/[host]/[key]/start/route.ts).
       if (req.method !== "GET") return json(405, "method_not_allowed", "Use GET.", { allow: "GET" });
@@ -209,7 +217,9 @@ async function route(req: NextRequest): Promise<Response> {
       const staysHere = searchParams.get("preview") === "1";
       if (!staysHere && gate.primaryHost && gate.primaryHost !== host && normalizeHost(gate.primaryHost) === gate.primaryHost) {
         // The primary host is a public name (no port); path and query are kept.
-        return NextResponse.redirect(`${req.nextUrl.protocol}//${gate.primaryHost}${pathname}${search}`, 308);
+        const moved = NextResponse.redirect(`${req.nextUrl.protocol}//${gate.primaryHost}${pathname}${search}`, 308);
+        moved.headers.set("content-security-policy", LOCKED_CSP);
+        return moved;
       }
       // Strip the preview flag's effect: a non-preview request never sees the version header.
       const requestHeaders = new Headers(req.headers);
