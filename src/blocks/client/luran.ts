@@ -1,8 +1,8 @@
 /**
  * Thin, typed wrapper around the Luran widget global (luran-widget `Luran.*`).
  * Public API of the widget: init, open, close, toggle, destroy, isOpen, isInitialized.
- * It has NO API for a first message, so `prompt` is passed along (a newer widget can pick it
- * up) but is not delivered by the current build: see docs/spike/a-renderer.md.
+ * `open({prompt})` asks the widget to hand the chat app ONE first visitor message ({type:"luran:prefill", prompt}), for a new
+ * conversation only and at most once (the vendored public/luran-widget.js carries that patch; the chat app must act on the message).
  */
 export interface LuranGlobal {
   init(options: Record<string, unknown>): void;

@@ -11,7 +11,7 @@ const CSS = `
 :where(luran-form .lp-hp){position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 :where(luran-form .lp-err){color:#b3261e;font-size:.85em}
 :where(luran-form .lp-msg){margin:0}
-:where(luran-form button,luran-whatsapp a,luran-chat button,luran-products button,luran-products a.lp-cta){font:inherit;cursor:pointer;padding:.65em 1.1em;border:0;border-radius:.4em;background:#111;color:#fff;text-decoration:none;display:inline-block}
+:where(luran-form button,luran-whatsapp a,luran-chat button,luran-products button,luran-products a.lp-cta){font:inherit;cursor:pointer;padding:.65em 1.1em;border:1px solid currentColor;border-radius:.4em;background:transparent;color:inherit;text-decoration:none;display:inline-block}
 :where(luran-products .lp-list){display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));margin:0;padding:0;list-style:none}
 :where(luran-products[data-layout="list"] .lp-list){grid-template-columns:1fr}
 :where(luran-products[data-layout="carousel"] .lp-list){grid-auto-flow:column;grid-auto-columns:minmax(14rem,16rem);grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory}

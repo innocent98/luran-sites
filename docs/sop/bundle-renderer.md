@@ -2,7 +2,7 @@
 
 Part of the chat-first site builder. The renderer (this repo) serves a published **bundle** (pages of sections, one css, one js, image slots: `docs/sop/bundle-contract.md`) as raw HTML under a strict CSP, next to the old spec renderer, which stays until stream S8 deletes it.
 
-This SOP grows with the three renderer PRs. Status: **PR A (serve + CSP: T2, T3) shipped; PR B (parts runtime, pinning: T4, T5) shipped**; PR C (preview bridge, widget, docs, evidence: T6 to T8) follow.
+This SOP grows with the three renderer PRs. Status: **PR A (serve + CSP: T2, T3) shipped; PR B (parts runtime, pinning: T4, T5) shipped**; PR C (preview bridge, widget, evidence: T6 to T8) shipped.
 
 ## PR A: serve and CSP (T2, T3)
 
@@ -67,3 +67,36 @@ Change the runtime: edit `src/parts`, run `npm run build:parts`, commit the new 
 
 ### Follow-ups
 The backend must record `parts_hash` (the manifest's `current`, from the renderer) on publish. The renderer cannot know it; nothing exposes it yet except `public/parts/manifest.json` in the image (an API route is proposed in the report). The Google Maps embed URL form is not verified against Google live. A published hash that was dropped from an image makes that page load without parts (not with a different runtime).
+
+## PR C: preview bridge, widget prompt, evidence (T6, T7, T8)
+
+**What shipped (2026-12-20, branch `feature/bundle-bridge`):** the dashboard bridge for bundle previews, `Luran.open({prompt})`, screenshots of the four corpus sites, and a readability fix to the parts' default button style (which published a second runtime hash: the first stays served, which is the pinning working as designed).
+
+### Why
+The dashboard edits a site by clicking a section in the preview and re-reading one section after the AI patches it. The widget needs a way to start a conversation from a page button (`<luran-chat prompt>`).
+
+### How
+| Decision | Why | Rejected |
+|---|---|---|
+| `src/bridge/preview-bridge.ts` -> `public/parts/preview-bridge.js` (fixed name, built with the runtime and checked by `check:parts`). The preview document names it (`<script src="/_luran/preview-bridge.js">`); the proxy sends it to the cookie-gated `/lsb/passet` route only; the public `/lsb/asset` route has no such file (404); never cacheable | "no bridge code on published pages" is enforced at three points: the document builder, the route and the cache header | one shared asset route |
+| Messages go to ONE origin: `location.ancestorOrigins[0]` (already limited to the dashboard by the preview CSP's `frame-ancestors`); where a browser has no `ancestorOrigins` (Firefox) the origin is learned from the first message of `window.parent`. Never `"*"`. Incoming messages must come from `window.parent` AND that origin | a sibling window, even one on the dashboard's own origin, cannot drive the preview | trusting `document.referrer` (the preview sends `Referrer-Policy: no-referrer`) |
+| `luran:select {page, id, rect}` on a click inside any `[data-luran-section]` (the layout header and footer are sections too); the click is swallowed | editing must not navigate or submit | letting links run |
+| `luran:refresh {id}`: re-fetch this same signed preview URL, take that one section from the answer (`DOMParser`, nothing in it runs), swap it, follow a changed stylesheet hash, answer `luran:refreshed` / `luran:refresh-error`. Parts inside the new section upgrade by themselves | one section swaps in place, with no full reload and no lost scroll | reloading the frame |
+| All internal links get `?preview=1` | a page reached by the address bar or the dashboard's page switcher stays a preview | |
+| Widget: `public/luran-widget.js` is a vendored, minified build. `open({prompt})` now keeps the prompt (<= 300 code points), and once the chat app has said `luran:ready` posts it ONE `{type:"luran:prefill", prompt}` message (to the chat app's origin only), for a new conversation only, once per conversation | the chat app owns the message box; the widget only hands over text | passing the prompt in the iframe URL (it would reach logs) |
+| Evidence: `scripts/bundle-evidence.ts` walks each page once (sections reveal on scroll) and screenshots it at 360 and 1280 px; it fails if any page logs a CSP violation | | |
+
+### What's involved
+`src/bridge/preview-bridge.ts`, `scripts/build-parts.ts` (`public/parts/preview-bridge.js`), `src/bundle/parts-serve.ts` (`bridgeFileResponse`), `src/app/lsb/passet/**`, `src/proxy.ts`, `public/luran-widget.js` (patch noted in its first line), `src/blocks/client/luran.ts`, `src/parts/style.ts`, `scripts/bundle-evidence.ts`, `docs/evidence/bundle-renderer/*.png`.
+
+### Verification
+`src/bridge/preview-bridge.browser.test.ts` (real Chromium; the "dashboard" is another origin; ready message, select with id/page/rect, links not followed and `preview=1`, refresh swaps exactly one section, a sibling window on the dashboard's own origin cannot drive it, unknown id answered with an error; mutation check: dropping the source check fails the sibling test), `src/proxy-bundle.test.ts` (bridge reachable only with a preview cookie), `src/bundle/parts-serve.test.ts` (public path has no bridge), `src/blocks/client/luran-prompt.browser.test.ts` (the real widget against a fake chat app: prefill once, never twice, not with a conversation, clipped, ignored when not text), `src/blocks/client/luran.test.ts`. Evidence: the four corpus sites loaded through the real proxy against the mock API, zero CSP violations, products/reviews/hours/WhatsApp rendering live data (`docs/evidence/bundle-renderer/`).
+
+### Operate / roll back
+Revert the PR. The previous runtime hash stays in the manifest, so published versions pinned to it are unaffected. To regenerate the evidence: mock API (`npx tsx scripts/mock-api.ts`), `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100`, then `npx tsx scripts/bundle-evidence.ts`.
+
+### Follow-ups
+1. The chat app (`chat.luranai.com/widget`) must act on `{type:"luran:prefill", prompt}`; until then the prompt is delivered but not shown.
+2. `<luran-chat>` only opens the widget when `window.Luran` exists. A bundle page cannot load the widget today: its CSP has `script-src 'self'` and `connect-src 'self'`, and the widget calls the Luran API for its config. Needed: serve the widget from `/_luran/` on the site's own host, proxy its one config request (`/widget/public/config/<tenant>`) same-origin, and carry `tenantId` and the public key in the by-host payload. Until then `<luran-chat>` falls back to a WhatsApp link.
+3. Firefox has no `ancestorOrigins`: the dashboard must send a first message (any `luran:*`) before the bridge answers there.
+4. The corpus sites' own css has weak spots visible in the screenshots (a very tall hero image on desktop, low-contrast footer labels); that is the design guide's job (stream S3), not the renderer's.
