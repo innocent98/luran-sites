@@ -57,7 +57,8 @@ jobs:
         run: |
           npx tsx scripts/gen-schemas.ts
           npx tsx scripts/gen-contract-corpus.ts
-          git diff --exit-code -- schema fixtures/contract
+          npx tsx scripts/gen-bundle-corpus.ts
+          git diff --exit-code -- schema fixtures/contract fixtures/bundles
       - name: Python regex parity for URL rules
         run: python3 scripts/py-url-parity.py
 
