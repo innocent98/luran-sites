@@ -1,0 +1,167 @@
+{
+ "offerings": [
+  {
+   "id": "off_agbada",
+   "name": "Oba agbada in indigo adire",
+   "description": "Hand-dyed adire, three-piece, made to measure.",
+   "price": {
+    "amount": 185000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Agbada",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_senator",
+   "name": "Senator two-piece in charcoal",
+   "description": "Wool-blend senator, tailored in five days.",
+   "price": {
+    "amount": 98000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Senator",
+   "available": false,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_gown",
+   "name": "Iyabo wrap gown in ankara",
+   "description": "Ankara wrap gown with detachable sash.",
+   "price": {
+    "amount": 120000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Gowns",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_shirt",
+   "name": "Lekki linen shirt in sand",
+   "description": "Washed linen, relaxed fit.",
+   "price": {
+    "amount": 38500,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Shirts",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_gele",
+   "name": "Gele and fila set in aso oke",
+   "description": "Hand-woven aso oke, set of two.",
+   "price": {
+    "amount": 65000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Accessories",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  }
+ ],
+ "reviews": {
+  "summary": null,
+  "items": []
+ },
+ "hours": {
+  "timezone": "Africa/Lagos",
+  "weekly": [
+   {
+    "day": "mon",
+    "opens": "09:00",
+    "closes": "18:00"
+   },
+   {
+    "day": "tue",
+    "opens": "09:00",
+    "closes": "18:00"
+   },
+   {
+    "day": "wed",
+    "opens": "09:00",
+    "closes": "18:00"
+   },
+   {
+    "day": "thu",
+    "opens": "09:00",
+    "closes": "18:00"
+   },
+   {
+    "day": "fri",
+    "opens": "09:00",
+    "closes": "18:00"
+   },
+   {
+    "day": "sat",
+    "opens": "09:00",
+    "closes": "18:00"
+   },
+   {
+    "day": "sun",
+    "opens": null,
+    "closes": null
+   }
+  ],
+  "display": [
+   {
+    "days": "Mon to Sat",
+    "hours": "9am to 6pm"
+   },
+   {
+    "days": "Sunday",
+    "hours": "Closed"
+   }
+  ]
+ },
+ "contact": {
+  "whatsapp": "2340000000001",
+  "phone": null,
+  "email": null,
+  "address": null,
+  "geo": null,
+  "social": []
+ },
+ "collections": [
+  {
+   "key": "contact",
+   "title": "Contact",
+   "submitLabel": "Send message",
+   "successMessage": "Thank you. We will reply soon.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "required": true,
+     "maxLength": 120
+    },
+    {
+     "name": "email",
+     "type": "email",
+     "label": "Email",
+     "required": true
+    },
+    {
+     "name": "phone",
+     "type": "phone",
+     "label": "Phone",
+     "required": false
+    },
+    {
+     "name": "message",
+     "type": "textarea",
+     "label": "Message",
+     "required": true,
+     "maxLength": 2000
+    }
+   ]
+  }
+ ]
+}

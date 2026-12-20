@@ -83,6 +83,9 @@ export type BoundOffering = z.infer<typeof BoundOffering>;
 
 export const SuspensionReason = z.enum(["abuse", "plan_lapsed", "owner_paused"]);
 
+/** 12 lowercase hex characters: the first 12 of a sha256. Anything else never reaches a URL. */
+const PartsHash = z.string().regex(/^[0-9a-f]{12}$/);
+
 export const ByHostResponse = z.object({
   state: z.enum(["published", "unpublished", "suspended", "draft"]),
   siteId: z.string().min(1),
@@ -96,6 +99,11 @@ export const ByHostResponse = z.object({
   suspension: z.strictObject({ reason: SuspensionReason, since: Iso }).nullable(),
   plan: z.strictObject({ poweredByRequired: z.boolean() }),
   spec: z.unknown().nullable(), // validated with parseSiteSpec (contract v1), not here
+  /** Chat-first builder: the validated site bundle (src/bundle/schema.ts), checked with validateBundle, not here. Absent on older APIs. */
+  bundle: z.unknown().nullable().optional(),
+  /** The parts runtime this published version is pinned to (`parts.<hash>.js`). camelCase on the wire; snake_case accepted. */
+  partsHash: PartsHash.nullable().optional(),
+  parts_hash: PartsHash.nullable().optional(),
   bound: Bound.nullable(),
 });
 export type ByHostResponse = z.infer<typeof ByHostResponse>;

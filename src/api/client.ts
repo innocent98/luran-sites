@@ -4,6 +4,7 @@
  *   peekHost    : the proxy's cheap gate (own in-memory TTL; last good copy served for 24 h when the API is down)
  */
 import { parseSiteSpec, type SiteSpec } from "@/spec";
+import { validateBundle, type Bundle } from "@/bundle/schema";
 import { apiBase, BY_HOST_TTL_S, rendererKey, sourceMode } from "./config";
 import { Bound, ByHostResponse, ErrorEnvelope, HostsResponse } from "./schema";
 import { EMPTY_BOUND } from "@/blocks/lib/bound";
@@ -13,6 +14,7 @@ import { slugFromHost } from "@/app/site-store";
 export type Plan = { poweredByRequired: boolean };
 export type Resolved =
   | { kind: "published"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; publishedAt: string | null; spec: SiteSpec; bound: Bound; plan: Plan }
+  | { kind: "published_bundle"; siteId: string; versionId: string; etag: string; host: string; primaryHost: string; publishedAt: string | null; bundle: Bundle; partsHash: string | null; bound: Bound; plan: Plan }
   | { kind: "unpublished"; siteId: string }
   | { kind: "suspended"; siteId: string; reason: "abuse" | "plan_lapsed" | "owner_paused" }
   | { kind: "not_found" }
@@ -36,7 +38,13 @@ export function interpretByHost(body: unknown, allowDraft = false): Resolved {
   if (r.state === "draft" && !allowDraft) throw new UpstreamError("draft state on a by-host response");
   if (r.state === "unpublished") return { kind: "unpublished", siteId: r.siteId };
   if (r.state === "suspended") return { kind: "suspended", siteId: r.siteId, reason: r.suspension?.reason ?? "owner_paused" };
-  if (!r.spec || !r.bound) throw new UpstreamError("published response without spec or bound");
+  if ((!r.spec && !r.bundle) || !r.bound) throw new UpstreamError("published response without spec, bundle or bound");
+  if (r.bundle) {
+    // A bundle wins over a spec: a version written by the chat builder may still carry a legacy spec until stream S8.
+    const b = validateBundle(r.bundle);
+    if (!b.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(b.errors.slice(0, 20).map((e) => e.code))] };
+    return { kind: "published_bundle", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, publishedAt: r.publishedAt, bundle: b.bundle, partsHash: r.partsHash ?? r.parts_hash ?? null, bound: r.bound, plan: r.plan };
+  }
   const spec = parseSiteSpec(r.spec);
   if (!spec.ok) return { kind: "invalid_spec", siteId: r.siteId, codes: [...new Set(spec.errors.slice(0, 20).map((e) => e.code))] };
   return { kind: "published", siteId: r.siteId, versionId: r.versionId, etag: r.etag, host: r.host, primaryHost: r.primaryHost, publishedAt: r.publishedAt, spec: spec.spec, bound: r.bound, plan: r.plan };
@@ -105,7 +113,7 @@ export async function fetchSiteHosts(siteId: string): Promise<string[]> {
 // ---------------------------------------------------------------- the proxy's gate
 
 export type Gate =
-  | { kind: "published"; siteId: string; primaryHost: string }
+  | { kind: "published"; siteId: string; primaryHost: string; format: "spec" | "bundle" }
   | { kind: "unpublished"; siteId: string }
   | { kind: "suspended"; siteId: string; reason: "abuse" | "plan_lapsed" | "owner_paused" }
   | { kind: "not_found" }
@@ -126,7 +134,9 @@ export function clearGate(host?: string) {
 function toGate(r: Resolved): Gate {
   switch (r.kind) {
     case "published":
-      return { kind: "published", siteId: r.siteId, primaryHost: r.primaryHost };
+      return { kind: "published", siteId: r.siteId, primaryHost: r.primaryHost, format: "spec" };
+    case "published_bundle":
+      return { kind: "published", siteId: r.siteId, primaryHost: r.primaryHost, format: "bundle" };
     case "invalid_spec":
       return { kind: "invalid_spec", siteId: r.siteId };
     default:
@@ -148,5 +158,33 @@ export async function peekHost(host: string): Promise<Gate> {
   } catch (e) {
     if (hit && now - hit.at < STALE_MS) return hit.gate; // stale beats down
     throw e;
+  }
+}
+
+// ---------------------------------------------------------------- which renderer shows a preview
+
+type FormatEntry = { format: "spec" | "bundle" };
+const gf = globalThis as unknown as { __lsFormats?: Map<string, FormatEntry> };
+const formats = () => (gf.__lsFormats ??= new Map());
+
+/**
+ * Which renderer a preview version needs. A version is immutable, so its answer is cached for the life of the process
+ * (bounded): only the first preview of a version downloads it. Anything unknown or unreachable answers "spec" (the old
+ * path then 404s a bundle it cannot render, which is the safe failure).
+ */
+export async function previewFormat(siteId: string, versionId: string): Promise<"spec" | "bundle"> {
+  if (sourceMode() === "disk") return "spec";
+  const m = formats();
+  const key = `${siteId}/${versionId}`;
+  const hit = m.get(key);
+  if (hit) return hit.format;
+  try {
+    const r = await fetchVersion(siteId, versionId);
+    const format = r.kind === "published_bundle" ? "bundle" : "spec";
+    m.set(key, { format });
+    if (m.size > 2000) m.delete(m.keys().next().value!);
+    return format;
+  } catch {
+    return "spec";
   }
 }

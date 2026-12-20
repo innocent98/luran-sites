@@ -1,0 +1,151 @@
+// Run: npx tsx --test src/bundle/assemble.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { assembleDocument, assembleNotFound, findPage, hashText, normalizePagePath, type AssembleCtx } from "./assemble";
+import { googleFontsHref } from "./fonts";
+import { validateBundle, type Bundle } from "./schema";
+
+const load = (name: string): Bundle => {
+  const r = validateBundle(JSON.parse(readFileSync(`fixtures/bundles/valid/${name}.json`, "utf8")).bundle);
+  if (!r.ok) throw new Error("corpus invalid");
+  return r.bundle;
+};
+const ctx: AssembleCtx = { origin: "https://shop.example", partsHash: "abcdef012345", poweredBy: false, preview: false };
+const store = load("store-fashion");
+
+test("assembleDocument wraps each section with id and data-luran-section", () => {
+  const { html } = assembleDocument(store, "/", ctx)!;
+  for (const s of store.pages[0].sections) {
+    assert.ok(html.includes(`<section id="${s.id}" data-luran-section="${s.id}">`), s.id);
+    if (!s.html.includes("<img")) assert.ok(html.includes(`<section id="${s.id}" data-luran-section="${s.id}">${s.html}</section>`), `${s.id} markup is unchanged`);
+  }
+  // sections sit inside <main>, header and footer outside it
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+  assert.ok(main.includes('id="hero"') && !main.includes('id="site-header"') && !main.includes('id="site-footer"'));
+  assert.ok(html.indexOf('id="site-header"') < html.indexOf("<main") && html.indexOf("</main>") < html.indexOf('id="site-footer"'));
+});
+
+test("css and js are external same-origin files, never inline", () => {
+  const { html, cssHash, jsHash } = assembleDocument(store, "/", ctx)!;
+  assert.equal(cssHash, hashText(store.css));
+  assert.match(cssHash, /^[0-9a-f]{12}$/);
+  assert.ok(html.includes(`<link rel="stylesheet" href="/_luran/site.${cssHash}.css">`));
+  assert.ok(html.includes(`<script src="/_luran/site.${jsHash}.js" defer></script>`));
+  assert.ok(html.includes(`<script src="/_luran/parts.abcdef012345.js" defer></script>`));
+  assert.ok(!/<script(?![^>]*\bsrc=)/i.test(html), "no inline script");
+  assert.ok(!html.includes("<style"), "no <style> element");
+  assert.ok(!html.includes(store.css.slice(0, 60)), "the css text is not in the page");
+  assert.ok(!html.includes(store.js.slice(0, 60)), "the js text is not in the page");
+});
+
+test("an empty js produces no script tag for it", () => {
+  const b = { ...store, js: "" };
+  const { html } = assembleDocument(b, "/", ctx)!;
+  assert.ok(!html.includes("/_luran/site.") || !html.includes(".js\" defer></script>") || html.includes("parts."));
+  assert.equal((html.match(/<script /g) ?? []).length, 1, "only the parts runtime");
+});
+
+test("head: title, description, canonical, og, lang, theme colour, viewport", () => {
+  const p = store.pages[1];
+  const { html } = assembleDocument(store, p.path, ctx)!;
+  assert.ok(html.startsWith("<!doctype html>"));
+  assert.ok(html.includes(`<html lang="en">`));
+  assert.ok(html.includes(`<title>Shop | Adire &amp; Co.</title>`));
+  assert.ok(html.includes(`<meta name="description" content="${p.description}">`));
+  assert.ok(html.includes(`<link rel="canonical" href="https://shop.example/shop">`));
+  assert.ok(html.includes(`<meta property="og:title" content="Shop | Adire &amp; Co.">`));
+  assert.ok(html.includes(`<meta property="og:url" content="https://shop.example/shop">`));
+  assert.ok(html.includes(`<meta name="theme-color" content="#1f4d3a">`));
+  assert.ok(html.includes(`<meta name="viewport" content="width=device-width, initial-scale=1">`));
+  assert.ok(html.includes(`<link rel="canonical" href="https://shop.example/">`) === false);
+  assert.ok(assembleDocument(store, "/", ctx)!.html.includes(`<link rel="canonical" href="https://shop.example/">`));
+});
+
+test("meta text is escaped: a title with markup cannot break out", () => {
+  const b: Bundle = structuredClone(store);
+  b.pages[0].title = `Hi"><script>alert(1)</script>`;
+  b.meta.description = `x" onload="alert(1)`;
+  const { html } = assembleDocument(b, "/", ctx)!;
+  assert.ok(!html.includes("<script>alert"));
+  assert.ok(!html.includes(`onload="alert(1)"`));
+  assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+});
+
+test("Google Fonts link only for allow-listed families found in the css, only on fonts.googleapis.com", () => {
+  const href = googleFontsHref(`h1{font-family:"Fraunces",serif}body{font:17px/1.6 "Inter",sans-serif} .x{font-family:'Evil Font', Comic Neue}`);
+  assert.ok(href && href.startsWith("https://fonts.googleapis.com/css2?"));
+  assert.ok(href.includes("family=Fraunces") && href.includes("family=Inter"));
+  assert.ok(!href.includes("Evil"));
+  assert.equal(googleFontsHref("body{margin:0;font-family:system-ui,sans-serif}"), null);
+  const { html } = assembleDocument(store, "/", ctx)!;
+  assert.ok(html.includes(`<link rel="preconnect" href="https://fonts.googleapis.com">`));
+  const links = [...html.matchAll(/<link[^>]+href="(https?:[^"]+)"/g)].map((m) => m[1]);
+  for (const l of links) assert.ok(/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|shop\.example)(\/|$)/.test(l), l);
+});
+
+test("image slots: a slot with no source gets the neutral pattern, never an empty box", () => {
+  const { html } = assembleDocument(store, "/", ctx)!;
+  const img = /<img[^>]*data-slot="hero-image"[^>]*>/.exec(html)![0];
+  assert.ok(img.includes('src="data:image/svg+xml'), img);
+  assert.ok(img.includes('alt="A model wearing a hand-dyed indigo adire shirt"'), img);
+  assert.ok(img.includes('loading="lazy"') || img.includes('fetchpriority'), img);
+});
+
+test("image slots: a Cloudinary upload is used, any other host is refused", () => {
+  const b: Bundle = structuredClone(store);
+  b.assets[0].source = { kind: "upload", ref: "https://res.cloudinary.com/demo/image/upload/v1/hero.jpg" };
+  b.assets[1].source = { kind: "upload", ref: "https://evil.test/x.jpg" };
+  const a = assembleDocument(b, "/", ctx)!.html;
+  assert.ok(/<img[^>]*data-slot="hero-image"[^>]*src="https:\/\/res\.cloudinary\.com\/demo\/image\/upload\/v1\/hero\.jpg"/.test(a) || /<img[^>]*src="https:\/\/res\.cloudinary\.com\/demo[^"]*"[^>]*data-slot="hero-image"/.test(a));
+  const c = assembleDocument(b, "/about", ctx)!.html;
+  assert.ok(!c.includes("evil.test"));
+  assert.ok(/<img[^>]*data-slot="story-image"[^>]*>/.exec(c)![0].includes("data:image/svg+xml"));
+});
+
+test("an img that already carries a src keeps no foreign src: data-slot always wins", () => {
+  const b: Bundle = structuredClone(store);
+  b.pages[0].sections[0].html = `<img data-slot="hero-image" src="https://evil.test/track.png" alt="x">`;
+  const html = assembleDocument(b, "/", ctx)!.html;
+  assert.ok(!html.includes("evil.test"));
+});
+
+test("powered-by line is added on plans that require it and never otherwise", () => {
+  assert.ok(!assembleDocument(store, "/", ctx)!.html.includes("Powered by Luran"));
+  assert.ok(assembleDocument(store, "/", { ...ctx, poweredBy: true })!.html.includes("Powered by Luran"));
+});
+
+test("preview mode: noindex and the bridge script; published pages carry no bridge", () => {
+  const pub = assembleDocument(store, "/", ctx)!.html;
+  assert.ok(!pub.includes("preview-bridge") && !pub.includes('name="robots" content="noindex'));
+  const pv = assembleDocument(store, "/", { ...ctx, preview: true })!.html;
+  assert.ok(pv.includes(`<script src="/_luran/preview-bridge.js" defer></script>`));
+  assert.ok(pv.includes('name="robots" content="noindex, nofollow"'));
+});
+
+test("path matching: unknown path is not the home page", () => {
+  assert.equal(assembleDocument(store, "/nope", ctx), null);
+  assert.equal(findPage(store, "/shop")?.path, "/shop");
+  assert.equal(findPage(store, "/nope"), undefined);
+  assert.equal(normalizePagePath([]), "/");
+  assert.equal(normalizePagePath(["shop"]), "/shop");
+  assert.equal(normalizePagePath(["shop", ""]), "/shop", "a trailing slash is the same page");
+  assert.equal(normalizePagePath(["Shop"]), null, "case matters: paths are lowercase");
+  assert.equal(normalizePagePath(["..", "x"]), null);
+  assert.equal(normalizePagePath(["a b"]), null);
+  assert.equal(normalizePagePath(["a", "b", "c"]), null);
+});
+
+test("the 404 page keeps the site's own header, footer and css", () => {
+  const { html } = assembleNotFound(store, ctx);
+  assert.ok(html.includes('id="site-header"') && html.includes('id="site-footer"'));
+  assert.ok(html.includes("Page not found"));
+  assert.ok(html.includes('name="robots" content="noindex'));
+});
+
+test("the four corpus sites assemble on every page", () => {
+  for (const n of ["store-fashion", "portfolio-developer", "law-firm", "restaurant"]) {
+    const b = load(n);
+    for (const p of b.pages) assert.ok(assembleDocument(b, p.path, ctx), `${n} ${p.path}`);
+  }
+});

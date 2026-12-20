@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tenantCsp, tenantHeaders } from "./security-headers";
+import { bundleHeaders, bundlePreviewHeaders, specTenantCsp as tenantCsp, tenantCsp as bundleCsp, tenantHeaders } from "./security-headers";
 
 test("tenant CSP: no third-party script origin except the configured Luran widget hosts", () => {
   const csp = tenantCsp();
@@ -29,4 +29,64 @@ test("tenant headers always forbid framing", () => {
   const h = tenantHeaders();
   assert.equal(h["x-frame-options"], "DENY");
   assert.match(h["content-security-policy"], /frame-ancestors 'none'/);
+});
+
+// ---------------------------------------------------------------- bundle sites (plan S2 T3)
+const PINNED =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://res.cloudinary.com data:; connect-src 'self'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.google.com/maps/; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
+
+test("bundle CSP is exactly the pinned string", () => {
+  const prev = process.env.LURAN_WIDGET_CHAT_ORIGIN;
+  delete process.env.LURAN_WIDGET_CHAT_ORIGIN;
+  try {
+    assert.equal(bundleCsp(), PINNED);
+  } finally {
+    if (prev !== undefined) process.env.LURAN_WIDGET_CHAT_ORIGIN = prev;
+  }
+});
+
+test("bundle CSP: script-src is 'self' only, no unsafe-inline or unsafe-eval anywhere in it", () => {
+  const script = bundleCsp().split("; ").find((d) => d.startsWith("script-src"))!;
+  assert.equal(script, "script-src 'self'");
+  assert.doesNotMatch(bundleCsp(), /unsafe-eval/);
+  assert.ok(!bundleCsp().split("; ").filter((d) => !d.startsWith("style-src")).some((d) => d.includes("unsafe-inline")));
+});
+
+test("bundle CSP: the only addition is the widget chat origin in frame-src, https origins only", () => {
+  const prev = process.env.LURAN_WIDGET_CHAT_ORIGIN;
+  try {
+    process.env.LURAN_WIDGET_CHAT_ORIGIN = "https://chat.example.test";
+    assert.equal(bundleCsp(), PINNED.replace("https://www.google.com/maps/;", "https://www.google.com/maps/ https://chat.example.test;"));
+    for (const bad of ["http://chat.example.test", "https://a.test/path", "javascript:alert(1)", "*", "https://x.test; script-src *"]) {
+      process.env.LURAN_WIDGET_CHAT_ORIGIN = bad;
+      assert.equal(bundleCsp(), PINNED, bad);
+    }
+  } finally {
+    if (prev === undefined) delete process.env.LURAN_WIDGET_CHAT_ORIGIN;
+    else process.env.LURAN_WIDGET_CHAT_ORIGIN = prev;
+  }
+});
+
+test("bundle headers carry the CSP in every environment, plus the usual hardening", () => {
+  const h = bundleHeaders();
+  assert.equal(h["content-security-policy"], bundleCsp());
+  assert.equal(h["x-frame-options"], "DENY");
+  assert.equal(h["x-content-type-options"], "nosniff");
+});
+
+test("bundle preview: same CSP but only the dashboard origins may frame it; never cached", () => {
+  const prev = process.env.PREVIEW_FRAME_ANCESTORS;
+  process.env.PREVIEW_FRAME_ANCESTORS = "https://app.example.test";
+  try {
+    const h = bundlePreviewHeaders();
+    assert.equal(h["content-security-policy"], bundleCsp().replace("frame-ancestors 'none'", "frame-ancestors https://app.example.test"));
+    assert.equal(h["x-frame-options"], undefined, "X-Frame-Options would forbid the dashboard frame");
+    assert.match(h["cache-control"], /no-store/);
+    assert.match(h["x-robots-tag"], /noindex/);
+    delete process.env.PREVIEW_FRAME_ANCESTORS;
+    assert.match(bundlePreviewHeaders()["content-security-policy"], /frame-ancestors (http:\/\/localhost:\*|'none')/);
+  } finally {
+    if (prev === undefined) delete process.env.PREVIEW_FRAME_ANCESTORS;
+    else process.env.PREVIEW_FRAME_ANCESTORS = prev;
+  }
 });

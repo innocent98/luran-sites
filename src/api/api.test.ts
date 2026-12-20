@@ -64,3 +64,61 @@ test("interpretByHost refuses malformed bodies and published responses that fail
   assert.throws(() => interpretByHost({}), UpstreamError);
   assert.throws(() => interpretByHost(null), UpstreamError);
 });
+
+// ---------------------------------------------------------------- bundle payload (plan S2 T2)
+import { readFileSync } from "node:fs";
+
+const corpus = (name: string) => JSON.parse(readFileSync(`fixtures/bundles/valid/${name}.json`, "utf8")).bundle;
+const envelope = (over: Record<string, unknown>) => ({
+  state: "published", siteId: "s1", versionId: "v1", etag: '"e"', schemaVersion: 1, host: "a.example", primaryHost: "a.example", publishedAt: "2026-12-20T10:00:00Z",
+  suspended: false, suspension: null, plan: { poweredByRequired: false }, spec: null,
+  bound: { offerings: [], reviews: { summary: null, items: [] }, hours: null, contact: { whatsapp: null, phone: null, email: null, address: null, geo: null, social: [] }, collections: [] },
+  ...over,
+});
+
+test("a published version with a bundle resolves to published_bundle, with its pinned parts hash", () => {
+  const r = interpretByHost(envelope({ bundle: corpus("restaurant"), partsHash: "0123456789ab" }));
+  assert.equal(r.kind, "published_bundle");
+  if (r.kind !== "published_bundle") return;
+  assert.equal(r.partsHash, "0123456789ab");
+  assert.equal(r.bundle.pages[0].path, "/");
+  assert.equal(r.bundle.meta.lang, "en");
+});
+
+test("parts_hash (snake case) is accepted too, and absence means unpinned", () => {
+  const a = interpretByHost(envelope({ bundle: corpus("law-firm"), parts_hash: "abcdefabcdef" }));
+  assert.equal(a.kind === "published_bundle" && a.partsHash, "abcdefabcdef");
+  const b = interpretByHost(envelope({ bundle: corpus("law-firm") }));
+  assert.equal(b.kind === "published_bundle" && b.partsHash, null);
+});
+
+test("a malformed parts hash is refused, never passed into a URL", () => {
+  for (const bad of ["../../etc/passwd", "ABCDEF012345", "short", "0123456789abc", "0123456789a/"]) {
+    assert.throws(() => interpretByHost(envelope({ bundle: corpus("law-firm"), partsHash: bad })), UpstreamError, bad);
+  }
+});
+
+test("a bundle that fails the contract is invalid_spec with its error codes", () => {
+  const b = corpus("law-firm");
+  b.pages[0].path = "/Admin";
+  const r = interpretByHost(envelope({ bundle: b }));
+  assert.equal(r.kind, "invalid_spec");
+  assert.ok(r.kind === "invalid_spec" && r.codes.includes("pattern"));
+});
+
+test("a spec-only version still resolves to published (the old path coexists)", () => {
+  const spec = JSON.parse(readFileSync("fixtures/contract/valid/" + readdirSyncFirst("fixtures/contract/valid"), "utf8")).spec;
+  const r = interpretByHost(envelope({ spec }));
+  assert.equal(r.kind, "published");
+});
+
+test("both spec and bundle present: the bundle wins; neither: upstream error", () => {
+  const spec = JSON.parse(readFileSync("fixtures/contract/valid/" + readdirSyncFirst("fixtures/contract/valid"), "utf8")).spec;
+  assert.equal(interpretByHost(envelope({ spec, bundle: corpus("restaurant") })).kind, "published_bundle");
+  assert.throws(() => interpretByHost(envelope({})), UpstreamError);
+});
+
+function readdirSyncFirst(dir: string) {
+  return readdirSync(dir).filter((f) => f.endsWith(".json")).sort()[0];
+}
+import { readdirSync } from "node:fs";

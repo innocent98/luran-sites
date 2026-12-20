@@ -104,8 +104,8 @@ SOP: `docs/sop/qa-loop.md`. Reports: `docs/qa/seeded-defect-report.md`, `docs/qa
 Plan: `PLAN-chat-first-site-builder.md` section 4 (lead's notes folder). SOP: `docs/sop/bundle-contract.md` (T1), `docs/sop/bundle-renderer.md` (T2 to T8, with the renderer PRs). Branches `feature/bundle-contract`, `feature/bundle-renderer`.
 
 - [x] T1 Contract and corpus (2026-12-20): `src/bundle/schema.ts` (zod, strict objects, limits, cross rules, stable `{code, path}` errors), `schema/bundle-v1.schema.json`, `fixtures/bundles/{valid,invalid}` (4 sites, 50 single-fault cases), tests, CI regenerates and diffs
-- [ ] T2 Assemble and serve (`assembleDocument`, tenant and preview routes, 404 for unknown page, `bundle` in the API payload and mock server)
-- [ ] T3 CSP and headers (`tenantCsp()`, header tests, Playwright CSP test, Opus review)
+- [x] T2 Assemble and serve (2026-12-20): `assembleDocument`, `/lsb` route handlers, 404 for unknown page, `bundle` + `partsHash` in the API payload and mock server
+- [x] T3 CSP and headers (2026-12-20): `tenantCsp()` exact string, header tests, Playwright CSP test (Opus review by the lead pending)
 - [ ] T4 Parts runtime (8 elements, `/_luran/data/*` proxies, text via `textContent` only)
 - [ ] T5 Versioned runtime pinning (`parts.<hash>.js`, `parts_hash` per published version)
 - [ ] T6 Preview and selection bridge (`luran:select`, `luran:refresh`)

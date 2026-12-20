@@ -1,0 +1,122 @@
+{
+ "offerings": [],
+ "reviews": {
+  "summary": null,
+  "items": []
+ },
+ "hours": {
+  "timezone": "Africa/Lagos",
+  "weekly": [
+   {
+    "day": "mon",
+    "opens": "09:00",
+    "closes": "17:00"
+   },
+   {
+    "day": "tue",
+    "opens": "09:00",
+    "closes": "17:00"
+   },
+   {
+    "day": "wed",
+    "opens": "09:00",
+    "closes": "17:00"
+   },
+   {
+    "day": "thu",
+    "opens": "09:00",
+    "closes": "17:00"
+   },
+   {
+    "day": "fri",
+    "opens": "09:00",
+    "closes": "17:00"
+   },
+   {
+    "day": "sat",
+    "opens": null,
+    "closes": null
+   },
+   {
+    "day": "sun",
+    "opens": null,
+    "closes": null
+   }
+  ],
+  "display": [
+   {
+    "days": "Mon to Fri",
+    "hours": "9am to 5pm"
+   },
+   {
+    "days": "Weekend",
+    "hours": "Closed"
+   }
+  ]
+ },
+ "contact": {
+  "whatsapp": null,
+  "phone": null,
+  "email": null,
+  "address": "1 Example Avenue, Victoria Island, Lagos",
+  "geo": {
+   "lat": 6.4281,
+   "lng": 3.4219
+  },
+  "social": []
+ },
+ "collections": [
+  {
+   "key": "consultation",
+   "title": "Consultation",
+   "submitLabel": "Request consultation",
+   "successMessage": "Thank you. We will be in touch to confirm a time.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "required": true,
+     "maxLength": 120
+    },
+    {
+     "name": "email",
+     "type": "email",
+     "label": "Email",
+     "required": true
+    },
+    {
+     "name": "phone",
+     "type": "phone",
+     "label": "Phone",
+     "required": false
+    },
+    {
+     "name": "date",
+     "type": "date",
+     "label": "Date",
+     "required": false
+    },
+    {
+     "name": "choice",
+     "type": "select",
+     "label": "Choice",
+     "required": false,
+     "choices": [
+      "Commercial",
+      "Property",
+      "Disputes",
+      "Not sure"
+     ]
+    },
+    {
+     "name": "message",
+     "type": "textarea",
+     "label": "Message",
+     "required": true,
+     "maxLength": 2000
+    }
+   ]
+  }
+ ]
+}
