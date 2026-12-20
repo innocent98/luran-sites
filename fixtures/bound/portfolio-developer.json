@@ -1,0 +1,46 @@
+{
+ "offerings": [],
+ "reviews": {
+  "summary": null,
+  "items": []
+ },
+ "hours": null,
+ "contact": {
+  "whatsapp": null,
+  "phone": null,
+  "email": null,
+  "address": null,
+  "geo": null,
+  "social": []
+ },
+ "collections": [
+  {
+   "key": "project-enquiry",
+   "title": "Project enquiry",
+   "submitLabel": "Send",
+   "successMessage": "Thanks, I will reply within a few days.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "required": true,
+     "maxLength": 120
+    },
+    {
+     "name": "email",
+     "type": "email",
+     "label": "Email",
+     "required": true
+    },
+    {
+     "name": "message",
+     "type": "textarea",
+     "label": "Message",
+     "required": true,
+     "maxLength": 2000
+    }
+   ]
+  }
+ ]
+}

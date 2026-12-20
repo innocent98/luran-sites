@@ -3,7 +3,8 @@
  * error codes, ETag/304). The renderer talks to it with LURAN_API_BASE only; switching to the real API is
  * configuration. Not part of the production bundle (scripts/mock-api.ts and tests import it).
  *
- * Hosts: `<slug>.localhost` serves sites/<slug>.json. Scenario slugs override the state:
+ * Hosts: `<slug>.localhost` serves sites/<slug>.json, or (chat-first builder) the bundle fixtures/bundles/valid/<slug>.json
+ * as `bundle` with `spec: null` and the `partsHash` option as its pinned runtime. Scenario slugs override the state:
  *   unpublished-demo, suspended-abuse-demo, suspended-paused-demo, down-demo (500), moved-demo (primaryHost differs)
  * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats,
  * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits, POST /__mock/reset-entries
@@ -16,7 +17,7 @@ import path from "node:path";
 
 type State = "published" | "unpublished" | "suspended_abuse" | "suspended_paused" | "down";
 /** `startedAt`: how the mock treats the signed "form shown" time, like the API's SITE_FORM_STARTED_AT_MODE (default monitor). */
-export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; domain?: string; startedAt?: "monitor" | "enforce" };
+export type MockOptions = { port?: number; host?: string; key?: string; sitesDir?: string; boundDir?: string; bundlesDir?: string; partsHash?: string | null; domain?: string; startedAt?: "monitor" | "enforce" };
 
 const SCENARIOS: Record<string, State> = {
   "unpublished-demo": "unpublished",
@@ -37,6 +38,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const key = opts.key ?? process.env.MOCK_RENDERER_KEY ?? "mock-renderer-key";
   const sitesDir = opts.sitesDir ?? path.join(process.cwd(), "sites");
   const boundDir = opts.boundDir ?? path.join(process.cwd(), "fixtures", "bound");
+  const bundlesDir = opts.bundlesDir ?? path.join(process.cwd(), "fixtures", "bundles", "valid");
   const domain = (opts.domain ?? process.env.SITES_DOMAIN ?? "localhost").toLowerCase();
   const startedMode = opts.startedAt ?? (process.env.MOCK_STARTED_AT === "enforce" ? "enforce" : "monitor");
   const signHmacOk = (raw: string, siteId: string, formKey: string, epoch: number) => signStartedAt(key, siteId, formKey, epoch) === raw;
@@ -55,6 +57,11 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
     }
     return null;
+  };
+  const readBundle = (slug: string) => {
+    if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
+    const f = path.join(bundlesDir, `${slug}.json`);
+    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")).bundle as unknown) : null;
   };
   const readBound = (slug: string) => {
     const f = path.join(boundDir, `${slug}.json`);
@@ -83,7 +90,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
 
   function envelope(slug: string, host: string) {
     const site = readSite(slug);
-    if (!site) return null;
+    const bundle = site ? null : readBundle(slug);
+    if (!site && !bundle) return null;
     const st = states.get(slug) ?? SCENARIOS[slug] ?? "published";
     const v = versions.get(slug) ?? 1;
     const published = st === "published";
@@ -102,7 +110,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       suspended,
       suspension: suspended ? { reason: st === "suspended_abuse" ? "abuse" : "owner_paused", since: "2026-12-17T08:00:00Z" } : null,
       plan: { poweredByRequired: slug.includes("free") },
-      spec: published ? site : null,
+      spec: published ? (site ?? null) : null,
+      ...(bundle ? { bundle: published ? bundle : null, partsHash: published ? (opts.partsHash ?? null) : null } : {}),
       bound,
     };
   }
@@ -150,7 +159,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       if (m && req.method === "GET") {
         stats.hosts++;
         const slug = m[1].replace(/^site_/, "");
-        if (!readSite(slug)) return error(res, 404, "site_not_found", "No such site.");
+        if (!readSite(slug) && !readBundle(slug)) return error(res, 404, "site_not_found", "No such site.");
         const h = `${slug}.${domain}`;
         return send(res, 200, { siteId: m[1], hosts: [h], primaryHost: slug === "moved-demo" ? "www.moved-demo.example" : h });
       }
@@ -160,9 +169,10 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         stats.versions++;
         const slug = m[1].replace(/^site_/, "");
         const site = readSite(slug);
-        if (!site) return error(res, 404, "version_not_found", "No such version.");
+        const bundle = site ? null : readBundle(slug);
+        if (!site && !bundle) return error(res, 404, "version_not_found", "No such version.");
         const host = `${slug}.${domain}`;
-        const e = { ...envelope(slug, host)!, state: "draft", versionId: m[2], spec: site, bound: readBound(slug) };
+        const e = { ...envelope(slug, host)!, state: "draft", versionId: m[2], spec: site ?? null, ...(bundle ? { bundle, partsHash: opts.partsHash ?? null } : {}), bound: readBound(slug) };
         return send(res, 200, e);
       }
 
@@ -190,7 +200,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const hostH = String(req.headers["x-luran-host"] ?? "").trim().toLowerCase();
         if (!/^[a-z0-9.-]{1,253}$/.test(hostH)) return error(res, 400, "invalid_request", "X-Luran-Host must be the site's host.");
         const st = states.get(slug) ?? SCENARIOS[slug] ?? "published";
-        if (!readSite(slug) || st !== "published" || hostH !== `${slug}.${domain}`) return error(res, 404, "site_not_found", "No site is mapped to this host.");
+        if ((!readSite(slug) && !readBundle(slug)) || st !== "published" || hostH !== `${slug}.${domain}`) return error(res, 404, "site_not_found", "No site is mapped to this host.");
         const col = (readBound(slug).collections as { key: string; successMessage: string; fields: { name: string; type: string; required: boolean; maxLength?: number; choices?: string[] }[] }[]).find((c) => c.key === m![2]);
         if (!col) return error(res, 404, "collection_not_found", "That form does not exist on this site.");
         const allowed = new Set(["fields", "hp", "startedAt", "page", "turnstileToken"]);

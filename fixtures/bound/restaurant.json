@@ -1,0 +1,185 @@
+{
+ "offerings": [
+  {
+   "id": "off_jollof",
+   "name": "Party jollof with chicken",
+   "description": "Smoky party jollof, grilled chicken, fried plantain. Serves one.",
+   "price": {
+    "amount": 4800,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Mains",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_egusi",
+   "name": "Egusi with pounded yam",
+   "description": "Rich egusi, assorted meat, soft pounded yam.",
+   "price": {
+    "amount": 5000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Mains",
+   "available": true,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  },
+  {
+   "id": "off_suya",
+   "name": "Beef suya, 10 sticks",
+   "description": "Spiced, grilled over charcoal.",
+   "price": {
+    "amount": 6000,
+    "currency": "NGN"
+   },
+   "imageUrl": null,
+   "category": "Grill",
+   "available": false,
+   "updatedAt": "2026-12-18T09:00:00Z"
+  }
+ ],
+ "reviews": {
+  "summary": {
+   "count": 24,
+   "average": 4.7
+  },
+  "items": [
+   {
+    "id": "rev_01",
+    "author": "Adaeze U.",
+    "text": "Ordered for a birthday of forty people. Hot, on time, and nothing left.",
+    "rating": 5,
+    "date": "2026-12-15T00:00:00Z",
+    "source": "luran"
+   },
+   {
+    "id": "rev_02",
+    "author": "Tunde B.",
+    "text": "The jollof is the real thing. Delivery to Yaba took 35 minutes.",
+    "rating": 5,
+    "date": "2026-12-10T00:00:00Z",
+    "source": "luran"
+   },
+   {
+    "id": "rev_03",
+    "author": "Ifeoma K.",
+    "text": "Egusi was excellent, portion generous. Wish the plantain were riper.",
+    "rating": 4,
+    "date": "2026-12-02T00:00:00Z",
+    "source": "luran"
+   }
+  ]
+ },
+ "hours": {
+  "timezone": "Africa/Lagos",
+  "weekly": [
+   {
+    "day": "mon",
+    "opens": "08:00",
+    "closes": "20:00"
+   },
+   {
+    "day": "tue",
+    "opens": "08:00",
+    "closes": "20:00"
+   },
+   {
+    "day": "wed",
+    "opens": "08:00",
+    "closes": "20:00"
+   },
+   {
+    "day": "thu",
+    "opens": "08:00",
+    "closes": "20:00"
+   },
+   {
+    "day": "fri",
+    "opens": "08:00",
+    "closes": "20:00"
+   },
+   {
+    "day": "sat",
+    "opens": "08:00",
+    "closes": "20:00"
+   },
+   {
+    "day": "sun",
+    "opens": "12:00",
+    "closes": "18:00"
+   }
+  ],
+  "display": [
+   {
+    "days": "Mon to Sat",
+    "hours": "8am to 8pm"
+   },
+   {
+    "days": "Sunday",
+    "hours": "12pm to 6pm"
+   }
+  ]
+ },
+ "contact": {
+  "whatsapp": "2340000000001",
+  "phone": null,
+  "email": null,
+  "address": "12 Example Street, Enugu",
+  "geo": {
+   "lat": 6.4584,
+   "lng": 7.5464
+  },
+  "social": []
+ },
+ "collections": [
+  {
+   "key": "booking",
+   "title": "Book a table",
+   "submitLabel": "Request a table",
+   "successMessage": "Thank you. We will confirm your table shortly.",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "required": true,
+     "maxLength": 120
+    },
+    {
+     "name": "phone",
+     "type": "phone",
+     "label": "Phone",
+     "required": true
+    },
+    {
+     "name": "date",
+     "type": "date",
+     "label": "Date",
+     "required": true
+    },
+    {
+     "name": "time",
+     "type": "text",
+     "label": "Time",
+     "required": true,
+     "maxLength": 20
+    },
+    {
+     "name": "number",
+     "type": "number",
+     "label": "Number",
+     "required": false
+    },
+    {
+     "name": "message",
+     "type": "textarea",
+     "label": "Message",
+     "required": false,
+     "maxLength": 2000
+    }
+   ]
+  }
+ ]
+}

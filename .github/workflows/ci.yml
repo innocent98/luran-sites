@@ -51,6 +51,8 @@ jobs:
         run: npm run lint
       - name: Type-check
         run: npm run typecheck
+      - name: Chromium for the CSP browser test (src/bundle/csp.test.ts)
+        run: npx playwright-core install --with-deps chromium-headless-shell
       - name: Unit tests and contract corpus
         run: npm test
       - name: Corpus and schemas are up to date with their generators

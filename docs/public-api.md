@@ -275,3 +275,35 @@ Analytics ingestion, domain management, payments, and the editor/chat API (they 
 |---|---|
 | 0 (conventions), 1 (by-host), 2 (renderer behaviour), 3 (revalidate) | renderer side **verified live against the local mock** (`docs/evidence/g2/routing-verification.txt`, 21 checks: ISR hit, 404/410/503 pages, 308 to primary host, purge by `site:`/`bound:`/`host:` tags, stale-copy-on-outage). Backend side not yet built: BE gate G1 replaces the example bodies with live captures |
 | 1.1 (bound blocks), 4 (forms), 5 (widget), 6 (preview tokens) | draft; the renderer slices for these are tracked in `docs/checklist/luran-sites.md` |
+
+## 9. Bundle sites (the chat-first builder)
+
+A published version may carry a **bundle** instead of a `spec` (`src/bundle/schema.ts`, `schema/bundle-v1.schema.json`, corpus `fixtures/bundles/`). The by-host body (section 1) and the version body (section 6) gain two optional fields:
+
+| Field | Meaning |
+|---|---|
+| `bundle` | the validated Bundle v1 document, or absent/`null` for a spec version. When both `bundle` and `spec` are present the bundle wins. A bundle that fails validation is treated like an invalid spec (the visitor sees the "needs attention" page) |
+| `partsHash` | 12 lowercase hex characters: the parts runtime this **published** version is pinned to (`/_luran/parts.<hash>.js`). `parts_hash` is accepted as an alias. Absent or `null` (a draft) runs the runtime the renderer image ships as current. Any other shape is refused as an upstream error and never reaches a URL |
+
+`spec` may be `null` on a bundle version. `bound` is still required: the parts read from it.
+
+**What the renderer serves for a bundle site** (all on the site's own host):
+
+| Path | Answer |
+|---|---|
+| `/`, `/<page>`, `/<seg>/<seg>` | HTML assembled from the page (one `<section id data-luran-section>` per section inside `<main>`, layout header and footer outside it). A path that is not a page of the bundle is a **404 HTML page** (the site's own header, footer and css), never the home page. A trailing slash is the same page; paths are lowercase |
+| `/_luran/site.<hash>.css`, `/_luran/site.<hash>.js` | the version's own stylesheet and script, `sha256` first 12 hex of their text, `Cache-Control: public, max-age=31536000, immutable`. A hash the renderer does not know is `404` |
+| `/_luran/parts.<hash>.js` | a pinned parts runtime (PR B) |
+| `/_luran/data/products?category=&limit=` | `{ "items": [ { id, name, description, price, imageUrl, category, available } ] }`, `limit` 1 to 48 (default 24), `imageUrl` only when it is an `https://res.cloudinary.com/` URL |
+| `/_luran/data/reviews?limit=` | `{ "summary": { count, average } \| null, "items": [ { author, text, rating, date } ] }`, `limit` 1 to 12 (default 6) |
+| `/_luran/data/hours` | `{ "hours": { timezone, weekly, display } \| null }` |
+| `/_luran/data/contact` | `{ "whatsapp": string \| null, "address": string \| null, "geo": { lat, lng } \| null }` and nothing else (never the owner's phone or email) |
+| `/_luran/forms/<key>` | unchanged (section 4) |
+| anything else under `/_luran/` | `404` `{ "error": { "code": "not_found", ... } }` (`405` for a method other than GET/HEAD on the data and file paths) |
+
+Every bundle page and file is sent with `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://res.cloudinary.com data:; connect-src 'self'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.google.com/maps/; base-uri 'none'; object-src 'none'; frame-ancestors 'none'` (a preview: `frame-ancestors` is the dashboard origins, as section 6). `LURAN_WIDGET_CHAT_ORIGIN` (one https origin) is appended to `frame-src` when the Luran chat widget is enabled. The head carries one Google Fonts `<link>` built from the allow-listed families the css names (`src/bundle/fonts.ts`).
+
+Image slots: every `<img data-slot="x">` gets its `src` from `assets` (`source.kind` `none` or an unusable reference gives a neutral pattern; `upload` and `generated` use `ref` when it is an `https://res.cloudinary.com/` URL; `offering` uses that offering's `imageUrl` from `bound`). A `src` written in the markup is dropped.
+
+**Backend notes.** (1) Forms: a `<luran-form name="x" fields="...">` posts to `/_luran/forms/x`, so a collection with key `x` and matching field names (`name`, `email`, `phone`, `message`, `date`, `time`, `number`, `choice` for a `select`) must exist for the site; the renderer does not create it. (2) Internal links inside a preview must keep `?preview=1`: the renderer's preview bridge (PR C) adds it.
+

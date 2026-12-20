@@ -7,17 +7,24 @@
  *       published + ?preview=1    -> /p/<host>/<path>     dynamic page (never cached; token check lives there)
  *       anything else             -> a self-contained status page with the REAL status (404/410/503)
  *
- * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p and /f are not reachable directly.
+ * Bundle sites (the chat-first builder; the published version carries a `bundle`) are rewritten to /lsb/* route handlers that
+ * answer with raw HTML under the strict bundle CSP instead of to /t and /p:
+ *       published bundle          -> /lsb/doc/<host>/<path>       HTML
+ *       signed preview of one     -> /lsb/preview/<host>/<path>   HTML, never cached
+ *       /_luran/site.<hash>.css|js, /_luran/parts.<hash>.js     -> /lsb/asset/<host>/<file>
+ *       /_luran/data/{products|reviews|hours|contact}           -> /lsb/data/<host>/<kind>   (/lsb/pdata for an unpublished preview)
+ *
+ * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p, /f and /lsb are not reachable directly.
  *   POST /_luran/forms/<key> (published tenant host) -> /f/<host>/<key>   form submission handler (docs/public-api.md section 4)
  *   GET  /_luran/forms/<key>/start                   -> /f/<host>/<key>/start   signs when the form was shown
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { peekHost } from "@/api/client";
+import { peekHost, previewFormat } from "@/api/client";
 import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
 import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
-import { previewHeaders, tenantHeaders } from "@/api/security-headers";
+import { bundleHeaders, bundlePreviewHeaders, previewHeaders, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
 
 export const config = {
@@ -62,13 +69,51 @@ export async function proxy(req: NextRequest) {
   return sp.has("pt") || sp.get("preview") === "1" ? harden(res) : res;
 }
 
+/** The preview credential the browser holds for this site (a signed cookie), or null. */
+function previewClaims(req: NextRequest, siteId: string) {
+  const cookie = req.cookies.get(PV_COOKIE)?.value;
+  return cookie ? verifyPreviewToken(cookie, { siteId }) : null;
+}
+
+const ASSET_FILE = /^\/_luran\/((?:site\.[0-9a-f]{12}\.(?:css|js)|parts\.[0-9a-f]{12}\.js|preview-bridge\.js))$/;
+const DATA_KIND = /^\/_luran\/data\/(products|reviews|hours|contact)$/;
+
+type GateOf = Awaited<ReturnType<typeof peekHost>>;
+
+/** The files and data under /_luran/ (forms are handled before this). */
+function luranResource(req: NextRequest, host: string, pathname: string, gate: GateOf): Response {
+  const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
+    Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", ...extra } });
+  const asset = ASSET_FILE.exec(pathname);
+  const data = DATA_KIND.exec(pathname);
+  if (!asset && !data) return json(404, "not_found", "Not found.");
+  if (req.method !== "GET" && req.method !== "HEAD") return json(405, "method_not_allowed", "Use GET.", { allow: "GET, HEAD" });
+  if (gate.kind === "not_found" || gate.kind === "suspended") return json(404, "not_found", "Not found.");
+
+  const liveBundle = gate.kind === "published" && gate.format === "bundle";
+  let target: string;
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete(PV_HEADER);
+  if (liveBundle) {
+    target = asset ? `/lsb/asset/${host}/${asset[1]}` : `/lsb/data/${host}/${data![1]}`;
+  } else {
+    // Not a live bundle site: only the preview of one (a draft being edited, possibly before its first publish) may ask,
+    // and only with the signed cookie it earned. Anyone else gets a plain 404.
+    const v = gate.kind === "published" || gate.kind === "unpublished" || gate.kind === "invalid_spec" ? previewClaims(req, gate.siteId) : null;
+    if (!v?.ok) return json(404, "not_found", "Not found.");
+    requestHeaders.set(PV_HEADER, v.claims.ver);
+    target = asset ? `/lsb/asset/${host}/${asset[1]}` : `/lsb/pdata/${host}/${data![1]}`;
+  }
+  return NextResponse.rewrite(new URL(`${target}${req.nextUrl.search}`, req.url), { request: { headers: requestHeaders }, headers: { "x-content-type-options": "nosniff" } });
+}
+
 async function route(req: NextRequest): Promise<Response> {
   const host = normalizeHost(req.headers.get("host"));
   if (!host) return new Response("Bad request", { status: 400 });
   const { pathname, search, searchParams } = req.nextUrl;
 
   // Internal route prefixes are never addressable from outside.
-  if (/^\/[tpf](\/|$)/.test(pathname)) {
+  if (/^\/([tpf]|lsb)(\/|$)/.test(pathname)) {
     return new Response("Not found", { status: 404 });
   }
   if (isRendererHost(host)) return NextResponse.next();
@@ -106,11 +151,14 @@ async function route(req: NextRequest): Promise<Response> {
     if (unsignedPreviewAllowed() && gate.kind === "published") {
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { headers: previewHeaders() });
     }
-    const cookie = req.cookies.get(PV_COOKIE)?.value;
-    const v = cookie ? verifyPreviewToken(cookie, { siteId: gate.siteId }) : null;
+    const v = previewClaims(req, gate.siteId);
     if (v?.ok) {
       const requestHeaders = new Headers(req.headers);
       requestHeaders.set(PV_HEADER, v.claims.ver); // set after any client-supplied value: overwritten, never trusted
+      // A version is either a spec (the Next page /p) or a bundle (raw HTML under the bundle CSP): ask which, once per version.
+      if ((await previewFormat(gate.siteId, v.claims.ver)) === "bundle") {
+        return NextResponse.rewrite(new URL(`/lsb/preview/${host}${rest}${search}`, req.url), { request: { headers: requestHeaders }, headers: bundlePreviewHeaders() });
+      }
       return NextResponse.rewrite(new URL(`/p/${host}${rest}${search}`, req.url), { request: { headers: requestHeaders }, headers: previewHeaders() });
     }
   }
@@ -130,6 +178,10 @@ async function route(req: NextRequest): Promise<Response> {
     if (gate.kind !== "published") return json(404, "form_not_found", "This form is not available.");
     return NextResponse.rewrite(new URL(`/f/${host}/${form[1]}`, req.url), { headers: { "cache-control": "no-store" } });
   }
+
+  // /_luran/*: the files and data of a bundle site. Everything under /_luran that is not claimed here is a plain 404 (the spec
+  // renderer never served anything there either).
+  if (pathname.startsWith("/_luran/")) return luranResource(req, host, pathname, gate);
 
   switch (gate.kind) {
     case "not_found":
@@ -152,6 +204,9 @@ async function route(req: NextRequest): Promise<Response> {
       // Strip the preview flag's effect: a non-preview request never sees the version header.
       const requestHeaders = new Headers(req.headers);
       requestHeaders.delete(PV_HEADER);
+      if (gate.format === "bundle") {
+        return NextResponse.rewrite(new URL(`/lsb/doc/${host}${pathname === "/" ? "" : pathname}${search}`, req.url), { request: { headers: requestHeaders }, headers: bundleHeaders() });
+      }
       const target = new URL(`/t/${host}${pathname === "/" ? "" : pathname}${search}`, req.url);
       return NextResponse.rewrite(target, { request: { headers: requestHeaders }, headers: tenantHeaders() });
     }
