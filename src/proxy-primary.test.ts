@@ -24,6 +24,7 @@ test("a normal visit to an alias of a site with a primary host is redirected the
   const r = await call("/about?x=1");
   assert.equal(r.status, 308);
   assert.equal(r.headers.get("location"), "https://www.moved-demo.example/about?x=1");
+  assert.equal(r.headers.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'", "a redirect is never a document");
 });
 
 test("a preview request is never redirected to the primary host", async () => {

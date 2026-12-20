@@ -10,6 +10,8 @@
  * Wired in `src/instrumentation.ts`. It does not run during `next build` (the image is built without secrets) or in
  * development and test.
  */
+import { isFrameAncestorList } from "../api/security-headers";
+
 export type Env = Record<string, string | undefined>;
 export type EnvProblem = { name: string; rule: string };
 export type EnvReport = { problems: EnvProblem[]; warnings: EnvProblem[] };
@@ -104,7 +106,9 @@ export function checkProductionEnv(env: Env): EnvReport {
 
   // --- degraded but safe: say so once ----------------------------------------------------------------------------
   if (!(env.PREVIEW_PUBLIC_KEY ?? "").trim() && !(env.PREVIEW_PUBLIC_KEYS ?? "").trim()) warn("PREVIEW_PUBLIC_KEY", "is not set: the editor preview iframe will not authenticate (published sites are unaffected)");
-  if (!(env.PREVIEW_FRAME_ANCESTORS ?? "").trim()) warn("PREVIEW_FRAME_ANCESTORS", "is not set: previews cannot be framed by anyone (safe; set it to the dashboard origin to use the editor)");
+  const frameAncestors = (env.PREVIEW_FRAME_ANCESTORS ?? "").trim();
+  if (frameAncestors && !isFrameAncestorList(frameAncestors, true)) bad("PREVIEW_FRAME_ANCESTORS", "must be a list of https origins separated by single spaces (no path, wildcard, quote, semicolon or comma)");
+  if (!frameAncestors) warn("PREVIEW_FRAME_ANCESTORS", "is not set: previews cannot be framed by anyone (safe; set it to the dashboard origin to use the editor)");
   const widgetOrigins = (env.LURAN_WIDGET_ORIGINS ?? "").trim();
   if (widgetOrigins && widgetOrigins.split(/\s+/).some((o) => !/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(o))) warn("LURAN_WIDGET_ORIGINS", "has an entry that is not an https origin; it is dropped from the CSP");
 

@@ -165,3 +165,48 @@ test("chat widget paths: live bundle sites only, GET only, never in a preview or
   assert.equal((await call("/_luran/widget-init.js", host, { cookie })).status, 404, "a preview carries no chat widget");
   assert.equal((await call("/_luran/widget-api/widget/public/config/tenant_0123456789", host, { cookie })).status, 404);
 });
+
+// ---------------------------------------------------------------- review fixes
+test("owner previews a PUBLISHED bundle site: the bridge, the draft's own files and its data come from the preview routes", async () => {
+  const cookie = await previewCookie(STORE, "site_store-fashion");
+  const bridge = await call("/_luran/preview-bridge.js", STORE, { cookie });
+  assert.ok(rewrite(bridge).endsWith(`/lsb/passet/${STORE}/preview-bridge.js`), rewrite(bridge));
+  assert.equal(bridge.headers.get("x-middleware-request-x-luran-preview-ver"), "ver_1");
+  const css = await call("/_luran/site.0123456789ab.css", STORE, { cookie });
+  assert.ok(rewrite(css).endsWith(`/lsb/passet/${STORE}/site.0123456789ab.css`), rewrite(css));
+  assert.equal(css.headers.get("x-middleware-request-x-luran-preview-ver"), "ver_1");
+  const data = await call("/_luran/data/products", STORE, { cookie });
+  assert.ok(rewrite(data).endsWith(`/lsb/pdata/${STORE}/products`), rewrite(data));
+  // shared, version-independent files stay on the public routes
+  assert.ok(rewrite(await call("/_luran/parts.0123456789ab.js", STORE, { cookie })).endsWith(`/lsb/asset/${STORE}/parts.0123456789ab.js`));
+  assert.ok(rewrite(await call("/_luran/widget.js", STORE, { cookie })).endsWith(`/lsb/asset/${STORE}/widget.js`));
+  // no cookie, or a cookie for another site: the public routes, with no preview version header
+  for (const c of [undefined, (await previewCookie("law-firm.sites.test", "site_law-firm"))]) {
+    const r = await call("/_luran/site.0123456789ab.css", STORE, c ? { cookie: c } : {});
+    assert.ok(rewrite(r).endsWith(`/lsb/asset/${STORE}/site.0123456789ab.css`), rewrite(r));
+    assert.equal(r.headers.get("x-middleware-request-x-luran-preview-ver"), null);
+  }
+});
+
+const LOCKED = "default-src 'none'; frame-ancestors 'none'";
+test("every /_luran response and every redirect from the proxy carries a locked-down CSP", async () => {
+  const cookie = await previewCookie(STORE, "site_store-fashion");
+  const answers: [string, Response][] = [
+    ["unknown path", await call("/_luran/nope", STORE)],
+    ["method", await call("/_luran/data/hours", STORE, {}, "POST")],
+    ["site css", await call("/_luran/site.0123456789ab.css", STORE)],
+    ["parts", await call("/_luran/parts.0123456789ab.js", STORE)],
+    ["data", await call("/_luran/data/hours", STORE)],
+    ["widget api", await call("/_luran/widget-api/widget/public/config/tenant_0123456789", STORE)],
+    ["preview passet", await call("/_luran/preview-bridge.js", STORE, { cookie })],
+    ["preview pdata", await call("/_luran/data/hours", STORE, { cookie })],
+    ["token redirect", await call(`/?preview=1&pt=${mint("site_store-fashion")}`, STORE, { "sec-fetch-dest": "iframe" })],
+  ];
+  for (const [name, r] of answers) {
+    // the one redirect that frames the preview keeps its dashboard as the only frame-ancestor, still with default-src 'none'
+    const want = name === "token redirect" ? "default-src 'none'; frame-ancestors https://app.example.test" : LOCKED;
+    assert.equal(r.headers.get("content-security-policy"), want, `${name} (${r.status})`);
+  }
+  const bad = await call(`/?preview=1&pt=garbage`, STORE, { "sec-fetch-dest": "iframe" });
+  assert.equal(bad.headers.get("content-security-policy"), LOCKED, "an invalid token is cleaned up with the locked policy");
+});

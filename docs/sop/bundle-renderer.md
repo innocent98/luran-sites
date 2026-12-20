@@ -131,3 +131,20 @@ Set `LURAN_WIDGET_CHAT_ORIGIN` (and `LURAN_WIDGET_API_BASE` or `LURAN_WIDGET_ENV
 
 ### Follow-ups
 The backend must send `widget` for bundle versions. The chat app must act on `luran:prefill`. The config cache and rate limit are per process.
+
+## PR E: review fixes (Opus review of #18 to #21; base `feature/bundle-widget`)
+
+| # | Finding | Fix | Test |
+|---|---|---|---|
+| 1 MEDIUM | On a live bundle site every `/_luran` request went to the public routes and ignored the preview cookie, so an owner editing a published site lost the bridge and the draft's own css and js | with a valid preview cookie for THIS site, the bridge, `site.*` files and data go to `/lsb/passet` and `/lsb/pdata` with the version header, also while the site is live; parts and the widget stay public; no cookie or another site's cookie: public routes | `src/proxy-bundle.test.ts` "owner previews a PUBLISHED bundle site" |
+| 2 LOW | a client address that could not be read shared one "unknown" rate-limit bucket per host | fails closed with 503 like the form handler (the check already refuses a missing, malformed or multiple-address header; production start-up already refuses a `RENDERER_CLIENT_IP_HEADER` that is not a plain header name) | `src/bundle/widget.test.ts` |
+| 3 LOW | the proxy's own `/_luran` answers and redirects carried no CSP | `default-src 'none'; frame-ancestors 'none'` on every JSON answer, rewrite and the 303/308 redirects; the valid preview-token redirect keeps the dashboard as its only frame-ancestor, still with `default-src 'none'` | `src/proxy-bundle.test.ts`, `src/proxy-primary.test.ts`, `src/proxy.test.ts` |
+| 4 INFO | `PREVIEW_FRAME_ANCESTORS` went into the CSP unvalidated | must be single-space separated https origins (no path, wildcard, quote, semicolon, comma, newline); outside production loopback http origins are also accepted; an invalid value fails closed to `'none'`, and production start-up refuses to boot with one (`src/config/production-env.ts`) | `src/api/security-headers.test.ts`, `src/config/production-env.test.ts` |
+
+Decided not to do: forbidden tags in section html in the shared contract (the backend scan covers meta refresh, iframes and forms; the contract stays as merged).
+
+### For the dashboard stream
+Tenant JavaScript shares the window with the bridge in a preview, so a tenant script can post messages to the dashboard that look like the bridge's. The dashboard must validate every `luran:ready` and `luran:select` it receives: `id` matches `^[a-z][a-z0-9-]{1,40}$`, `page` is one of the bundle's known page paths, `rect` has finite numbers, `sections` is an array of such ids; ignore anything else, and never use a message field as markup or a URL.
+
+### Follow-ups
+- `img-src` allows all of `https://res.cloudinary.com`: pin it to Luran's Cloudinary cloud (environment-configurable) so a tenant cannot load images from another account's cloud.

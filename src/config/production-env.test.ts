@@ -133,3 +133,8 @@ test("missing preview settings are warnings, not failures", () => {
   assert.ok(logged.some((l) => l.includes("PREVIEW_PUBLIC_KEY")));
   assert.ok(logged.every((l) => !l.includes(KEY) && !l.includes(SECRET)));
 });
+
+test("PREVIEW_FRAME_ANCESTORS must be a list of https origins", () => {
+  for (const ok of ["https://app.example.test", "https://a.example.test https://b.example.test:8443"]) assert.deepEqual(names({ ...good(), PREVIEW_FRAME_ANCESTORS: ok }), [], ok);
+  for (const bad of ["https://a.test; script-src *", "*", "http://a.test", "https://*.a.test", "https://a.test/x", "'self'"]) assert.deepEqual(names({ ...good(), PREVIEW_FRAME_ANCESTORS: bad }), ["PREVIEW_FRAME_ANCESTORS"], bad);
+});
