@@ -3,7 +3,7 @@
 // The API is the local mock (src/api/mock-server.ts) shaped like docs/fe-integration-guide-site-payments.md; Paystack is never involved.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { cleanCheckoutRequest, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
+import { cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
 import { createLimiter } from "./rate-limit";
 import { createMockApi } from "./mock-server";
 
@@ -118,11 +118,50 @@ test("the per-visitor limiter allows N a window, says when to retry, and forgets
   assert.ok(small.hit("k0", 1).ok, "the oldest keys were dropped, so the table stays bounded");
 });
 
+test("idempotencyHeader: the API's alphabet and length, anything else is dropped", () => {
+  for (const ok of ["a1b2c3d4", ["3f2504e0", "4f89", "41d3", "9a0c", "0305e82c3301"].join("-"), "A.b_c-d:e1", "x".repeat(100)]) assert.equal(idempotencyHeader(ok), ok);
+  for (const bad of [null, "", "short", "x".repeat(101), "has space 123", "semi;colon1", "new\nline123", "caf\u00e9-12345", "a/b/c/d/e/f"]) assert.equal(idempotencyHeader(bad), null, String(bad));
+});
+
+test("mapCheckoutCreate: the idempotency answers", () => {
+  const e = (status: number, code: string, retry: string | null = null, extra: Record<string, unknown> = {}) => mapCheckoutCreate(status, { error: { code, message: "UPSTREAM TEXT", ...extra } }, retry);
+  const msg = (r: { body: unknown }) => (r.body as { error: { message: string } }).error.message;
+  const inProgress = e(409, "checkout_in_progress", "2");
+  assert.equal(inProgress.status, 409);
+  assert.equal(inProgress.retryAfter, "2");
+  assert.equal((inProgress.body as { error: { details: { retryAfterSeconds: number } } }).error.details.retryAfterSeconds, 2);
+  assert.equal(msg(inProgress), "Your payment is still being set up. One moment.");
+  assert.equal(e(409, "checkout_in_progress", "9999").retryAfter, "10", "a wait is a few seconds, never minutes");
+  assert.equal(e(409, "checkout_in_progress", null).retryAfter, "2");
+  assert.equal(e(422, "idempotency_key_reused").status, 422);
+  assert.equal(msg(e(422, "idempotency_key_reused")), "Your cart changed. Please try paying again.");
+  assert.equal(msg(e(422, "invalid_idempotency_key")), "We could not send that. Please try again.");
+  assert.ok(!JSON.stringify([inProgress, e(422, "idempotency_key_reused")]).includes("UPSTREAM"));
+  // a replay is a plain 201
+  assert.equal(mapCheckoutCreate(201, { authorization_url: "https://checkout.paystack.com/a6335091", reference: "lo-cbc2262c6c975ecd7d429251a6335091" }, null).status, 201);
+});
+
+test("mapCheckoutConfig: only { enabled }; the API's currency and mode are not passed on", () => {
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: true, currency: "NGN", mode_ok: true }, null).body, { enabled: true });
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: false, currency: null, mode_ok: false }, null).body, { enabled: false });
+  assert.equal(mapCheckoutConfig(404, { error: { code: "site_not_found", message: "x" } }, null).status, 404);
+  const limited = mapCheckoutConfig(429, { error: { code: "rate_limited" } }, "30");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.retryAfter, "30");
+  for (const [st, body] of [[200, {}], [200, { enabled: "true" }], [200, null], [500, { error: { code: "boom", message: "stack trace" } }], [404, { error: { code: "other" } }]] as [number, unknown][]) {
+    const r = mapCheckoutConfig(st, body, null);
+    assert.equal(r.status, 502, JSON.stringify(body));
+    assert.ok(!JSON.stringify(r.body).includes("stack trace"));
+  }
+});
+
 // ---------------------------------------------------------------- the handlers against the mock API
 let api: ReturnType<typeof createMockApi>;
 let base = "";
 let createCheckout: (req: Request, host: string) => Promise<Response>;
 let checkoutStatus: (req: Request, host: string) => Promise<Response>;
+let checkoutConfig: (req: Request, host: string, now?: number) => Promise<Response>;
+let resetConfigCache: () => void;
 const HOST = "store-fashion.localhost";
 const KEY = ["k", "test", "renderer", "key"].join("-"); // built in pieces: a test literal that merely looks like a secret
 const logs: string[] = [];
@@ -142,7 +181,7 @@ before(async () => {
   base = `http://127.0.0.1:${port}`;
   Object.assign(process.env, { SITES_SOURCE: "api", LURAN_API_BASE: `${base}/api/v1`, RENDERER_KEY: KEY, SITES_DOMAIN: "localhost", NODE_ENV: "test" });
   delete process.env.RENDERER_CLIENT_IP_HEADER;
-  ({ createCheckout, checkoutStatus } = await import("./checkout-handlers"));
+  ({ createCheckout, checkoutStatus, checkoutConfig, resetConfigCache } = await import("./checkout-handlers"));
   console.error = (...a: unknown[]) => void logs.push(a.map(String).join(" "));
   console.log = (...a: unknown[]) => void logs.push(a.map(String).join(" "));
 });
@@ -155,6 +194,7 @@ beforeEach(async () => {
   await ctl("reset-orders");
   await ctl("payments", { slug: "store-fashion", mode: "ok" });
   (globalThis as unknown as { __lsCheckoutLimits?: unknown }).__lsCheckoutLimits = undefined;
+  resetConfigCache();
   logs.length = 0;
 });
 
@@ -299,4 +339,86 @@ test("no buyer data, reference or key is written to any log, and none is sent ba
   assert.ok(!all.includes(KEY), "the renderer key is never in a response");
   assert.ok(!bodies.join("\n").includes(BUYER.email));
   await ctl("state", { slug: "store-fashion", state: "published" });
+});
+
+// ---------------------------------------------------------------- the config route (may this shop show a cart?)
+const config = (host = HOST, now?: number, headers: Record<string, string> = {}) => checkoutConfig(new Request(`https://${host}/_luran/checkout/config`, { headers: { "sec-fetch-site": "same-origin", ...headers } }), host, now);
+
+test("config: { enabled } from the API, asked for this host only, and cached for a minute per host", async () => {
+  const t0 = 1_000_000;
+  const r = await config(HOST, t0);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { enabled: true });
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  // the owner removes the keys: the cached answer holds for 60 s, then the new one shows
+  await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
+  assert.deepEqual(await (await config(HOST, t0 + 59_000)).json(), { enabled: true }, "still the cached answer");
+  assert.deepEqual(await (await config(HOST, t0 + 61_000)).json(), { enabled: false }, "refreshed after a minute");
+  await ctl("payments", { slug: "store-fashion", mode: "test_mode" });
+  assert.deepEqual(await (await config(HOST, t0 + 130_000)).json(), { enabled: false }, "test keys on a published site: no cart");
+});
+
+test("config: a spec site, an unknown host and a down API; nothing but { enabled } reaches the browser, and never the key", async () => {
+  assert.equal((await config("glow-salon.localhost")).status, 404, "a spec site takes no payments here");
+  assert.equal((await config("nobody.localhost")).status, 404);
+  const ok = await config(HOST, 5_000_000);
+  const text = await ok.text();
+  assert.equal(text, JSON.stringify({ enabled: true }), "no currency, no mode_ok, nothing else");
+  assert.ok(!text.includes(KEY));
+  await ctl("state", { slug: "store-fashion", state: "down" });
+  resetConfigCache();
+  const down = await config(HOST, 9_000_000);
+  assert.ok(down.status === 404 || down.status >= 500, "an API that is down is never read as 'enabled'");
+  assert.ok(!(await down.text()).includes('"enabled":true'));
+  await ctl("state", { slug: "store-fashion", state: "published" });
+});
+
+test("config: errors are not cached (a failed answer is asked again), and the renderer's own limit answers 429", async () => {
+  await ctl("state", { slug: "store-fashion", state: "down" });
+  resetConfigCache();
+  await config(HOST, 1);
+  await ctl("state", { slug: "store-fashion", state: "published" });
+  assert.deepEqual(await (await config(HOST, 2)).json(), { enabled: true }, "the failure was not remembered");
+  const codes: number[] = [];
+  for (let i = 0; i < 70; i++) codes.push((await config(HOST, 3 + i)).status);
+  assert.ok(codes.includes(429), "60 a minute per visitor");
+  assert.equal(codes[0], 200);
+});
+
+// ---------------------------------------------------------------- the Idempotency-Key
+const KEY1 = ["3f2504e0", "4f89", "41d3", "9a0c", "0305e82c3301"].join("-"); // a UUID-shaped test value, built in pieces
+const orders = async () => (await (await fetch(`${base}/__mock/orders`)).json()) as { reference: string }[];
+
+test("idempotency: the same key and cart is the same order, a different cart under it is refused, a bad key is dropped", async () => {
+  const a = await post(cart(), { "idempotency-key": KEY1 });
+  const first = (await a.json()) as { reference: string; authorization_url: string };
+  assert.equal(a.status, 201);
+  const b = await post(cart(), { "idempotency-key": KEY1 });
+  assert.equal(b.status, 201);
+  assert.deepEqual(await b.json(), first, "a replay answers the same order");
+  assert.equal((await orders()).length, 1, "one order, not two");
+  // a different cart under the same key
+  const c = await post(cart([{ offering_id: "off_agbada", qty: 3 }]), { "idempotency-key": KEY1 });
+  assert.equal(c.status, 422);
+  const cb = (await c.json()) as { error: { code: string; message: string } };
+  assert.equal(cb.error.code, "idempotency_key_reused");
+  assert.equal(cb.error.message, "Your cart changed. Please try paying again.");
+  // a key the renderer does not forward: the order is made without one, never refused for the bad key
+  const d = await post(cart(), { "idempotency-key": "short" });
+  assert.equal(d.status, 201);
+  assert.notEqual(((await d.json()) as { reference: string }).reference, first.reference);
+  // another visitor with the same key gets their own order
+  const e = await post(cart(), { "idempotency-key": KEY1, "x-real-ip": "203.0.113.77" });
+  assert.equal(e.status, 201);
+});
+
+test("idempotency: checkout_in_progress comes back as 409 with a short Retry-After, and the same request then succeeds", async () => {
+  await ctl("idempotency", { inProgressOnce: true });
+  const a = await post(cart(), { "idempotency-key": KEY1 });
+  assert.equal(a.status, 409);
+  assert.equal(a.headers.get("retry-after"), "2");
+  assert.equal(((await a.json()) as { error: { code: string } }).error.code, "checkout_in_progress");
+  const b = await post(cart(), { "idempotency-key": KEY1 });
+  assert.equal(b.status, 201);
+  assert.equal((await orders()).length, 1);
 });

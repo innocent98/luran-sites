@@ -9,7 +9,7 @@
  */
 import { apiBase, rendererKey, sourceMode } from "./config";
 import { peekHost } from "./client";
-import { cleanCheckoutRequest, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
+import { cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
 import { clientIp, readCapped, sameOrigin } from "./forms";
 import { checkoutLimits } from "./rate-limit";
 import { isReference } from "@/parts/pay";
@@ -17,6 +17,8 @@ import { isReference } from "@/parts/pay";
 const MAX_BYTES = 16 * 1024;
 const CREATE_TIMEOUT_MS = 20_000; // the API calls Paystack inside this request
 const STATUS_TIMEOUT_MS = 12_000; // and verifies with Paystack inside this one
+const CONFIG_TIMEOUT_MS = 6_000;
+const CONFIG_TTL_MS = 60_000; // the API says `max-age=60`; one answer per host per minute, whatever the visitors do
 
 /** Headers of every answer: never cached, never indexed, and the page that asked is never named to anyone (the reference is in its URL). */
 const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff" };
@@ -27,7 +29,7 @@ const err = (status: number, code: string, message: string, retryAfter?: string)
 type Ready = { siteHost: string; ip: string };
 
 /** Everything both calls check first. A Response means "stop, this is the answer". */
-async function prepare(req: Request, host: string, limit: "create" | "status"): Promise<Ready | Response> {
+async function prepare(req: Request, host: string, limit: "create" | "status" | "config"): Promise<Ready | Response> {
   const ip = clientIp(req.headers);
   if (!ip.ok) {
     console.error(`checkout: refusing (${ip.reason})`); // names a header, never a value
@@ -70,9 +72,10 @@ export async function createCheckout(req: Request, host: string): Promise<Respon
   const ready = await prepare(req, host, "create");
   if (ready instanceof Response) return ready;
   const u = upstream(ready.siteHost, "checkout", ready.ip);
+  const key = idempotencyHeader(req.headers.get("idempotency-key")); // the part's own per-cart key; a malformed one is dropped, never forwarded
   let res: Response;
   try {
-    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(CREATE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json" }, body: JSON.stringify(clean) });
+    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(CREATE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json", ...(key ? { "idempotency-key": key } : {}) }, body: JSON.stringify(clean) });
   } catch {
     return err(503, "checkout_unavailable", UNAVAILABLE, "30");
   }
@@ -98,3 +101,33 @@ export async function checkoutStatus(req: Request, host: string): Promise<Respon
   if (mapped.status >= 500) console.error(`checkout: status answered ${res.status}`);
   return reply(mapped);
 }
+
+// One answer per host per minute, shared through globalThis like the limiters (separate route bundles, one Node process). Only a clean 200 is kept.
+const cg = globalThis as unknown as { __lsCheckoutConfig?: Map<string, { at: number; enabled: boolean }> };
+const configCache = () => (cg.__lsCheckoutConfig ??= new Map());
+
+/** GET /_luran/checkout/config: may this shop's page show a cart? `{ enabled }` only; the part hides itself on an explicit `false`. */
+export async function checkoutConfig(req: Request, host: string, now = Date.now()): Promise<Response> {
+  const ready = await prepare(req, host, "config");
+  if (ready instanceof Response) return ready;
+  const cache = configCache();
+  const hit = cache.get(host);
+  if (hit && now - hit.at < CONFIG_TTL_MS) return reply({ status: 200, body: { enabled: hit.enabled } });
+  const u = upstream(ready.siteHost, "checkout/config", ready.ip);
+  let res: Response;
+  try {
+    res = await fetch(u.url, { cache: "no-store", signal: AbortSignal.timeout(CONFIG_TIMEOUT_MS), headers: u.headers });
+  } catch {
+    return err(503, "config_unavailable", "We could not check this shop just now.", "30");
+  }
+  const mapped = mapCheckoutConfig(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  if (mapped.status === 200) {
+    if (cache.size >= 1000) cache.delete(cache.keys().next().value!); // bounded: the oldest host goes first
+    cache.delete(host);
+    cache.set(host, { at: now, enabled: (mapped.body as { enabled: boolean }).enabled });
+  } else if (mapped.status >= 500) console.error(`checkout: config answered ${res.status}`);
+  return reply(mapped);
+}
+
+/** Test hook: forget the cached answers. */
+export const resetConfigCache = () => configCache().clear();

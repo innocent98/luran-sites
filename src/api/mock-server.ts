@@ -11,8 +11,10 @@
  *
  * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder):
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
+ *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
+ * POST /__mock/idempotency {inProgressOnce:true} (the next keyed checkout answers 409 checkout_in_progress once; Idempotency-Key as in the guide),
  * GET /__mock/orders (what checkouts stored; buyer data included, it is a mock), POST /__mock/reset-orders
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -57,6 +59,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   type MockOrder = { reference: string; host: string; slug: string; status: string; currency: string; amount_minor: number; items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number; offering_id: string }[]; buyer: Record<string, string>; created_at: string; paid_at: string | null };
   const orders = new Map<string, MockOrder>();
   const payments = new Map<string, "ok" | "not_configured" | "test_mode">();
+  const idem = new Map<string, { sig: string; reference: string }>(); // `${slug}|${ip}|${key}`
+  let inProgressOnce = false;
   const payHits = new Map<string, number[]>();
   const entries: { slug: string; key: string; fields: Record<string, unknown>; ip: string; host: string; page: string; at: string }[] = [];
 
@@ -138,6 +142,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (p === "/__mock/reset-orders") {
           orders.clear();
           payHits.clear();
+          idem.clear();
+          inProgressOnce = false;
           return send(res, 200, { ok: true });
         }
         if (p === "/__mock/reset-limits") {
@@ -151,6 +157,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const b = JSON.parse((await readBody(req)) || "{}");
         if (p === "/__mock/state") states.set(b.slug, b.state);
         if (p === "/__mock/payments") payments.set(b.slug, b.mode);
+        if (p === "/__mock/idempotency") inProgressOnce = b.inProgressOnce === true;
         if (p === "/__mock/order") {
           const o = orders.get(b.reference);
           if (o) {
@@ -286,7 +293,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         }
         return send(res, 202, accepted);
       }
-      m = rest.match(/^sites\/([^/]+)\/checkout(\/return)?$/);
+      m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config)?$/);
       if (m) {
         const host = decodeURIComponent(m[1]).toLowerCase();
         const slug = slugOf(host);
@@ -294,6 +301,11 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
         const st = slug ? (states.get(slug) ?? SCENARIOS[slug] ?? "published") : null;
         if (!slug || st !== "published" || (!readSite(slug) && !readBundle(slug))) return error(res, 404, "site_not_found", "No site is mapped to this host.");
+        if (m[2] === "/config") {
+          if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
+          const on = (payments.get(slug) ?? "ok") === "ok";
+          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on }, { "cache-control": "public, max-age=60" });
+        }
         if (m[2]) {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const o = orders.get(url.searchParams.get("reference") ?? "");
@@ -332,6 +344,18 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           lines.set(o.id, { name: o.name, qty: Math.min(50, (have?.qty ?? 0) + w.qty), unit: Math.round(o.price.amount * 100), currency: o.price.currency });
         }
         if (new Set([...lines.values()].map((l) => l.currency)).size > 1) return error(res, 422, "mixed_currency", "A cart can only be paid in one currency.");
+        // Idempotency-Key (guide 4a): optional; the same key from the same visitor on the same site and cart replays the same order.
+        const rawKey = req.headers["idempotency-key"];
+        const idemKey = typeof rawKey === "string" ? rawKey : "";
+        if (rawKey !== undefined && !/^[A-Za-z0-9\-_.:]{8,100}$/.test(idemKey)) return error(res, 422, "invalid_idempotency_key", "The Idempotency-Key is not valid.");
+        const sig = JSON.stringify([...lines.entries()].map(([id, l]) => [id, l.qty]).sort());
+        const seen = idemKey ? idem.get(`${slug}|${ip}|${idemKey}`) : undefined;
+        if (seen && seen.sig !== sig) return error(res, 422, "idempotency_key_reused", "That Idempotency-Key was used for a different cart.");
+        if (idemKey && inProgressOnce) {
+          inProgressOnce = false;
+          return error(res, 409, "checkout_in_progress", "The first request is still being processed.", { "retry-after": "2" });
+        }
+        if (seen) return send(res, 201, { authorization_url: `https://checkout.paystack.com/${seen.reference.slice(-8)}`, reference: seen.reference }, { "cache-control": "no-store", "idempotent-replayed": "true" });
         const by = body.buyer ?? {};
         const bad: Record<string, string> = {};
         const text = (k: string, max: number, req_: boolean) => {
@@ -352,6 +376,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const items = [...lines.entries()].map(([offering_id, l]) => ({ offering_id, name: l.name, qty: l.qty, unit_amount_minor: l.unit, line_amount_minor: l.unit * l.qty }));
         const reference = `lo-${randomBytes(16).toString("hex")}`;
         orders.set(reference, { reference, host, slug, status: "pending", currency: [...lines.values()][0].currency, amount_minor: items.reduce((n, i) => n + i.line_amount_minor, 0), items, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
+        if (idemKey) idem.set(`${slug}|${ip}|${idemKey}`, { sig, reference });
         return send(res, 201, { authorization_url: `https://checkout.paystack.com/${reference.slice(-8)}`, reference }, { "cache-control": "no-store" });
       }
 

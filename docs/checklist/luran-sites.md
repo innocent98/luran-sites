@@ -131,8 +131,9 @@ SOP: `docs/sop/site-checkout-part.md`. Contract: the backend's `docs/fe-integrat
 - [x] Redirect only to `https://checkout.paystack.com` (checked in the route and again in the browser)
 - [x] Return page `/_luran/checkout/return`: pending/paid/failed/expired/mismatch, 3 s polling for 2 minutes, then "still waiting" and "Check again"; `no-referrer`, `private, no-store`, noindex (2026-12-21)
 - [x] `luran-products cta=checkout` adds to cart; `luran-whatsapp` cart summary (`cart="none"` to omit); "Order on chat" through `Luran.open({prompt})`
-- [x] Browser tests under the pinned CSP (no blocked request), unit and handler tests, evidence at 360 and 1280 (`docs/evidence/site-checkout-part/`); new parts hash `983521286e44`, older hashes kept
+- [x] Browser tests under the pinned CSP (no blocked request), unit and handler tests, evidence at 360 and 1280 (`docs/evidence/site-checkout-part/`); new parts hash `74966c6664c9`, older hashes kept
 - [ ] Backend: allow `luran-checkout[label]` and `luran-whatsapp[cart]` in the S1 `html_rules` luran-part allowlist; keep refusing `luran-checkout-return`
-- [ ] Backend: public "shop can take payments" flag so the part hides itself; idempotency key on `POST checkout`; confirm the real `authorization_url` host
+- [x] Payments flag (`/_luran/checkout/config`, 60 s per host, hides the cart on `enabled:false`) and `Idempotency-Key` with `checkout_in_progress` / `idempotency_key_reused` handling, against the backend guide 4a (2026-12-21; mock only)
+- [ ] Backend: confirm the real `authorization_url` host
 - [ ] Live: Paystack TEST keys, real round trip (pay, return, `paid`, cart emptied), then record real captures in the backend guide
 - [ ] Optional: the guide's 10-second second polling phase; refund wording for `failed`

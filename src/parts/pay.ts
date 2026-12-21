@@ -58,6 +58,30 @@ export function checkoutBody(cart: Cart, buyer: Buyer) {
   };
 }
 
+// ---------------------------------------------------------------- one key per cart
+/**
+ * What the API's `Idempotency-Key` stands for: this exact cart AND these exact buyer details. The API compares only the items, so a key kept
+ * across an edit of the buyer's details would replay the first order with the old details; any change here means a new key.
+ */
+export const requestSignature = (body: { items: { offering_id: string; qty: number }[]; buyer: Record<string, string> }): string =>
+  JSON.stringify([[...body.items].map((i) => [i.offering_id, i.qty]).sort(), Object.entries(body.buyer).sort()]);
+
+/** A fresh key (`crypto.randomUUID()`, which fits the API's 8 to 100 of `A-Za-z0-9-_.:`), or null where the browser has no secure random: the order is then made without one. */
+export function newIdempotencyKey(c: { randomUUID?: () => string } | undefined = globalThis.crypto): string | null {
+  try {
+    const k = c?.randomUUID?.();
+    return typeof k === "string" && /^[A-Za-z0-9\-_.:]{8,100}$/.test(k) ? k : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whole seconds to wait before the one repeat of a request the API answered `checkout_in_progress`: its own `retryAfterSeconds`, 1 to 10, default 2. */
+export const retryDelaySeconds = (body: unknown): number => {
+  const d = (body as { error?: { details?: { retryAfterSeconds?: unknown } } } | null)?.error?.details?.retryAfterSeconds;
+  return typeof d === "number" && Number.isFinite(d) ? Math.max(1, Math.min(10, Math.ceil(d))) : 2;
+};
+
 // ---------------------------------------------------------------- the redirect
 const PAYSTACK_HOST = "checkout.paystack.com";
 

@@ -53,7 +53,7 @@ before(async () => {
       if (url.pathname === `/_luran/parts.${hash}.js`) return void res.writeHead(200, { "content-type": "text/javascript" }).end(runtime);
       if (url.pathname === "/_luran/data/products") return void send(products);
       if (url.pathname === "/_luran/data/contact") return void send(contact);
-      if (url.pathname === "/_luran/data/checkout-config" && configReply) return void send(configReply);
+      if (url.pathname === "/_luran/checkout/config" && configReply) return void send(configReply);
       if (url.pathname === "/_luran/checkout" && req.method === "POST") {
         created.push({ body: JSON.parse(raw || "{}"), headers: req.headers });
         return void send(createReply);
@@ -150,6 +150,94 @@ test("luran:open-cart opens one drawer (the first cart) and a removed cart stops
   assert.equal(await page.locator("dialog").count(), 0);
   assert.deepEqual(o.csp, []);
   await close(o);
+});
+
+// ---------------------------------------------------------------- the Idempotency-Key
+const keyOf = (i: number) => created[i].headers["idempotency-key"] as string | undefined;
+const payClick = (page: Page) => page.getByRole("button", { name: /^Pay/ }).click();
+
+test("each submit carries a key; the same cart and details keep it, a change of cart or details starts a new one", CHROME, async () => {
+  createReply = { status: 422, body: { error: { code: "payment_provider_error", message: "x" } } }; // stay on the page after each submit
+  const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
+  const { page } = o;
+  await openCart(page);
+  await fillBuyer(page);
+  await payClick(page);
+  await until(() => created.length === 1, "first post");
+  await page.waitForFunction(() => !document.querySelector("luran-checkout .lp-pay")?.hasAttribute("disabled"));
+  await payClick(page); // a retry of the same cart and details
+  await until(() => created.length === 2, "second post");
+  assert.match(keyOf(0) ?? "", /^[A-Za-z0-9\-_.:]{8,100}$/);
+  assert.equal(keyOf(1), keyOf(0), "a retry of the same request reuses the key");
+  await page.waitForFunction(() => !document.querySelector("luran-checkout .lp-pay")?.hasAttribute("disabled"));
+  await page.fill("luran-checkout [name=note]", "Leave it with the guard"); // different details: the API does not compare them, so the key must change
+  await payClick(page);
+  await until(() => created.length === 3, "third post");
+  assert.notEqual(keyOf(2), keyOf(0));
+  await page.waitForFunction(() => !document.querySelector("luran-checkout .lp-pay")?.hasAttribute("disabled"));
+  await page.locator("luran-checkout .lp-cart-line").first().getByRole("button", { name: /One more/ }).click(); // a different cart
+  await payClick(page);
+  await until(() => created.length === 4, "fourth post");
+  assert.notEqual(keyOf(3), keyOf(2));
+  assert.ok(!JSON.stringify(created.map((c) => c.body)).includes("idempotency"), "the key travels in a header, not in the body");
+  createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
+  await close(o);
+});
+
+test("checkout_in_progress: waits as told, sends the same request once more with the same key, then goes to Paystack", CHROME, async () => {
+  const replies: Reply[] = [{ status: 409, body: { error: { code: "checkout_in_progress", message: "x", details: { retryAfterSeconds: 1 } } } }, { status: 201, body: { authorization_url: PAYSTACK, reference: REF } }];
+  let n = 0;
+  createReply = new Proxy({} as Reply, { get: (_t, k) => replies[Math.min(Math.max(n - 1, 0), replies.length - 1)][k as keyof Reply] }) as Reply;
+  const origPush = created.push.bind(created);
+  created.push = (...a) => ((n = origPush(...a)), n);
+  try {
+    const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
+    await openCart(o.page);
+    await fillBuyer(o.page);
+    await payClick(o.page);
+    await until(() => o.paystack.length > 0, "the redirect to Paystack");
+    assert.equal(created.length, 2, "one original, one repeat");
+    assert.equal(keyOf(1), keyOf(0));
+    assert.deepEqual(o.csp, []);
+    await close(o);
+  } finally {
+    created.push = Array.prototype.push;
+    createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
+  }
+});
+
+test("idempotency_key_reused: a new key, the request sent again once, and no endless loop", CHROME, async () => {
+  const replies: Reply[] = [{ status: 422, body: { error: { code: "idempotency_key_reused", message: "Your cart changed. Please try paying again." } } }, { status: 201, body: { authorization_url: PAYSTACK, reference: REF } }];
+  let n = 0;
+  createReply = new Proxy({} as Reply, { get: (_t, k) => replies[Math.min(Math.max(n - 1, 0), replies.length - 1)][k as keyof Reply] }) as Reply;
+  const origPush = created.push.bind(created);
+  created.push = (...a) => ((n = origPush(...a)), n);
+  try {
+    const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
+    await openCart(o.page);
+    await fillBuyer(o.page);
+    await payClick(o.page);
+    await until(() => o.paystack.length > 0, "the redirect to Paystack");
+    assert.equal(created.length, 2);
+    assert.notEqual(keyOf(1), keyOf(0), "the refused key is not sent again");
+    await close(o);
+  } finally {
+    created.push = Array.prototype.push;
+    createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
+  }
+  // and when it keeps happening the buyer sees a plain message after one more try
+  createReply = { status: 422, body: { error: { code: "idempotency_key_reused", message: "Your cart changed. Please try paying again." } } };
+  const o2 = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
+  await openCart(o2.page);
+  await fillBuyer(o2.page);
+  await payClick(o2.page);
+  await until(() => created.length === 2, "one repeat only");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(created.length, 2, "never a third");
+  assert.equal(o2.paystack.length, 0);
+  assert.match((await o2.page.locator("luran-checkout .lp-msg").textContent()) ?? "", /cart changed|try paying again/i);
+  createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
+  await close(o2);
 });
 
 // ---------------------------------------------------------------- the shop can take payments (flag)

@@ -3,7 +3,7 @@ import { checkoutEnabled } from "./config";
 import { openChat, whatsappNumber } from "./contact";
 import { el, fill, inPreview } from "./dom";
 import { clip, formatPrice, waLink } from "./logic";
-import { BUYER_FIELDS, CHECKOUT_FAILED, NETWORK_FAILED, checkoutBody, safePaystackUrl, serverFieldError, serverMessage, validateBuyer, type BuyerField } from "./pay";
+import { BUYER_FIELDS, CHECKOUT_FAILED, NETWORK_FAILED, checkoutBody, newIdempotencyKey, requestSignature, retryDelaySeconds, safePaystackUrl, serverFieldError, serverMessage, validateBuyer, type BuyerField } from "./pay";
 
 const FIELD_LABEL: Record<BuyerField, string> = { name: "Your name", phone: "Phone number", email: "Email address", address: "Delivery address (optional)", note: "Note for the shop (optional)" };
 const AUTOCOMPLETE: Record<BuyerField, string> = { name: "name", phone: "tel", email: "email", address: "street-address", note: "off" };
@@ -24,6 +24,7 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
   const money = (m: Money | null) => (m ? formatPrice(m, lang) : null) ?? "";
   let cart: Cart = loadCart();
   let busy = false;
+  let idem: { sig: string; key: string | null } | null = null;
   let closedForGood = false; // the shop cannot take payments (409): say so, stop offering to pay
 
   // ---- the button on the page
@@ -190,8 +191,32 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
     draw();
     status.textContent = "Starting your payment…";
     try {
-      const res = await fetch("/_luran/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(checkoutBody(cart, v.buyer)), credentials: "same-origin", cache: "no-store" });
-      const body = (await res.json().catch(() => null)) as { authorization_url?: unknown; error?: { code?: unknown; details?: { fields?: Record<string, unknown> } } } | null;
+      const payload = checkoutBody(cart, v.buyer);
+      // The same cart and details keep the same key for as long as this page lives, so a double click, a retry or a back-button return
+      // gets the SAME order from the API instead of a second one; any change starts a new key.
+      const sig = requestSignature(payload);
+      if (!idem || idem.sig !== sig) idem = { sig, key: newIdempotencyKey() };
+      let waited = false;
+      let rekeyed = false;
+      let res: Response;
+      let body: { authorization_url?: unknown; error?: { code?: unknown; details?: { fields?: Record<string, unknown> } } } | null;
+      for (;;) {
+        res = await fetch("/_luran/checkout", { method: "POST", headers: { "content-type": "application/json", ...(idem.key ? { "idempotency-key": idem.key } : {}) }, body: JSON.stringify(payload), credentials: "same-origin", cache: "no-store" });
+        body = (await res.json().catch(() => null)) as typeof body;
+        const c = typeof body?.error?.code === "string" ? body.error.code : "";
+        if (res.status === 409 && c === "checkout_in_progress" && !waited) {
+          // The first request is still talking to Paystack: wait as told and send the same request once more, with the same key.
+          waited = true;
+          await new Promise((r) => window.setTimeout(r, retryDelaySeconds(body) * 1000));
+          continue;
+        }
+        if (res.status === 422 && (c === "idempotency_key_reused" || c === "invalid_idempotency_key") && !rekeyed) {
+          rekeyed = true;
+          idem = { sig, key: newIdempotencyKey() }; // a different cart under that key, or a key the API refused: start a new one
+          continue;
+        }
+        break;
+      }
       if (res.status === 201) {
         const url = safePaystackUrl(body?.authorization_url);
         if (!url) return fail(CHECKOUT_FAILED); // never navigate anywhere else

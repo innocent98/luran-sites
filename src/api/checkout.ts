@@ -2,6 +2,7 @@
  * Server side of paying (docs/sop/site-checkout-part.md). Pure helpers used by the `/_luran/checkout` route handlers.
  *
  *   POST /_luran/checkout          browser -> renderer -> API `POST /public/sites/{host}/checkout`   -> { authorization_url, reference }
+ *   GET  /_luran/checkout/config   browser -> renderer -> API `GET  /public/sites/{host}/checkout/config`   -> { enabled }
  *   GET  /_luran/checkout/status   browser -> renderer -> API `GET  /public/sites/{host}/checkout/return?reference=`   -> { order }
  *
  * The contract is docs/fe-integration-guide-site-payments.md of the API repo (branch feature/site-payments-backend). Nothing the API
@@ -19,6 +20,11 @@ const fail = (status: number, code: string, message: string, extra: Partial<Repl
 });
 
 export const UNAVAILABLE = "We could not start the payment just now. Please try again in a minute.";
+
+// ---------------------------------------------------------------- the idempotency key
+/** The API's own alphabet and length for `Idempotency-Key`: 8 to 100 of `A-Za-z0-9-_.:`. Anything else is dropped (the order is then made without one). */
+export const IDEMPOTENCY_KEY = /^[A-Za-z0-9\-_.:]{8,100}$/;
+export const idempotencyHeader = (raw: string | null): string | null => (raw && IDEMPOTENCY_KEY.test(raw) ? raw : null);
 
 // ---------------------------------------------------------------- what the browser sends
 const OFFERING_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -95,6 +101,14 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
       return fail(422, "offering_unavailable", name ? `${name} is not available right now.` : "One of the items is not available right now.");
     }
     if (CART_RULES[code]) return fail(422, code, CART_RULES[code]);
+    // The key belongs to the browser part, which starts a fresh one and sends the cart again (src/parts/checkout.ts).
+    if (code === "idempotency_key_reused") return fail(422, code, "Your cart changed. Please try paying again.");
+    if (code === "invalid_idempotency_key") return fail(422, code, "We could not send that. Please try again.");
+  }
+  if (status === 409 && code === "checkout_in_progress") {
+    // The first request is still talking to Paystack: the part waits this long, then sends the same request once more.
+    const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
+    return fail(409, "checkout_in_progress", "Your payment is still being set up. One moment.", { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
   }
   if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", "This shop is not taking real payments yet.");
   if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", "This shop is not set up to take payments yet.");
@@ -140,4 +154,17 @@ export function mapCheckoutReturn(status: number, body: unknown, retryAfter: str
   if (status === 404) return fail(404, "order_not_found", "No order with that reference.");
   if (status === 429) return fail(429, "rate_limited", "Too many checks. Please wait a moment.", { retryAfter: String(Math.max(1, Math.min(300, Number(retryAfter) || 5))) });
   return fail(502, "status_unavailable", "We could not check your order just now.");
+}
+
+/** `GET checkout/config` answer -> reply: only `{ enabled }`. The API's `currency` and `mode_ok` are not needed by any part and are not passed on. */
+export function mapCheckoutConfig(status: number, body: unknown, retryAfter: string | null): Reply {
+  const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const code = ((o.error && typeof o.error === "object" ? (o.error as Record<string, unknown>).code : "") ?? "") as unknown;
+  if (status === 200 && typeof o.enabled === "boolean") return { status: 200, body: { enabled: o.enabled } };
+  if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", "This shop is not available.");
+  if (status === 429) {
+    const secs = Math.max(1, Math.min(3600, Number(retryAfter) || 60));
+    return fail(429, "rate_limited", "Too many attempts. Try again in a minute.", { retryAfter: String(secs) });
+  }
+  return fail(502, "config_unavailable", "We could not check this shop just now.");
 }

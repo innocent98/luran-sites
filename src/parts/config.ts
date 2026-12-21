@@ -1,12 +1,11 @@
 /**
- * Whether this shop can take payments, from ONE place. The backend is adding a public flag for it (stream S6a); until the renderer serves
- * that flag the answer is "unknown", and unknown means the cart stays (a working cart must not vanish because a flag is not there yet).
- * Only an explicit `false` hides the cart button, the drawer and the "Add to cart" buttons.
- *
- * When the flag's real shape arrives, change `CONFIG_URL` and `readConfig` below; nothing else in the parts knows where it comes from.
+ * Whether this shop can take payments, from ONE place: `GET /_luran/checkout/config`, which the renderer answers from the API's
+ * `GET /public/sites/{host}/checkout/config` (cached a minute per host). `{ enabled: false }` covers no keys saved, Paystack TEST keys on a
+ * published site, and a currency that cannot be charged online. Only an explicit `false` hides the cart button, the drawer and the
+ * "Add to cart" buttons; a failed or odd answer is "unknown" and the cart stays (the checkout's own errors still apply when it is used).
  */
 export type CheckoutConfig = { enabled: boolean };
-export const CONFIG_URL = "/_luran/data/checkout-config";
+export const CONFIG_URL = "/_luran/checkout/config";
 
 /** `{ enabled: boolean }` from the body; anything else is "unknown". */
 export function readConfig(body: unknown): CheckoutConfig {

@@ -18,6 +18,7 @@
  *       the same two, for a signed preview of a draft             -> /lsb/passet and /lsb/pdata (cookie-gated, never publicly cached)
  *
  *       POST /_luran/checkout                                   -> /lsb/checkout/<host>          cart + buyer in, Paystack URL out (published bundle sites only)
+ *       GET  /_luran/checkout/config                            -> /lsb/checkout-config/<host>   may this shop show a cart ({ enabled })
  *       GET  /_luran/checkout/status?reference=                 -> /lsb/checkout-status/<host>   one order's state, for the return page
  *       GET  /_luran/checkout/return?reference=                 -> /lsb/checkout-return/<host>   the page Paystack sends the buyer back to (no Referer, never cached)
  *
@@ -202,7 +203,7 @@ async function route(req: NextRequest): Promise<Response> {
   }
 
   // Paying (docs/sop/site-checkout-part.md): only a live bundle site takes payments. The tenant is this request's host, never the body.
-  const pay = /^\/_luran\/checkout(?:\/(status|return))?$/.exec(pathname);
+  const pay = /^\/_luran\/checkout(?:\/(status|return|config))?$/.exec(pathname);
   if (pay) {
     const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
       Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", "content-security-policy": LOCKED_CSP, "referrer-policy": "no-referrer", ...extra } });
@@ -213,6 +214,7 @@ async function route(req: NextRequest): Promise<Response> {
       // The query (the order reference) is NOT passed on to the internal route: only the browser's script reads it.
       return NextResponse.rewrite(new URL(`/lsb/checkout-return/${host}`, req.url), { headers: checkoutReturnHeaders() });
     }
+    if (pay[1] === "config") return NextResponse.rewrite(new URL(`/lsb/checkout-config/${host}`, req.url), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
     return NextResponse.rewrite(new URL(pay[1] ? `/lsb/checkout-status/${host}${search}` : `/lsb/checkout/${host}`, req.url), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   }
 

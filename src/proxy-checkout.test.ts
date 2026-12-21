@@ -38,6 +38,15 @@ test("status keeps its query for the handler; the return page does NOT (the refe
   assert.ok(!rewrite(p).includes("lo-abcdef12"));
 });
 
+test("config rewrites to the internal handler with THIS host; GET only", async () => {
+  const r = await call("/_luran/checkout/config?host=evil.sites.test", "GET", STORE, { "x-forwarded-host": "evil.sites.test" });
+  assert.ok(rewrite(r).endsWith(`/lsb/checkout-config/${STORE}`), rewrite(r));
+  assert.ok(!rewrite(r).includes("evil"));
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal((await call("/_luran/checkout/config", "POST")).status, 405);
+  assert.equal((await call("/_luran/checkout/config", "GET", "glow-salon.sites.test")).status, 404, "a spec site has no checkout");
+});
+
 test("the return page: no Referer, never cached, never indexed, under the pinned bundle CSP", async () => {
   const p = await call("/_luran/checkout/return?reference=lo-abcdef12");
   assert.equal(p.headers.get("referrer-policy"), "no-referrer");
