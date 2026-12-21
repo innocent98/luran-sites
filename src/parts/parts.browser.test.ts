@@ -120,7 +120,7 @@ test("an unknown luran-* element is inert", CHROME, async () => {
   assert.equal(await page.locator("luran-evil").evaluate((n) => n.childElementCount), 0);
   assert.equal(await page.locator("luran-evil").textContent(), "hello");
   assert.deepEqual(popups, []);
-  assert.deepEqual(await page.evaluate(() => ["luran-form", "luran-products", "luran-checkout", "luran-whatsapp", "luran-chat", "luran-reviews", "luran-hours", "luran-map"].map((t) => !!customElements.get(t))), Array(8).fill(true));
+  assert.deepEqual(await page.evaluate(() => ["luran-form", "luran-products", "luran-checkout", "luran-checkout-return", "luran-whatsapp", "luran-chat", "luran-reviews", "luran-hours", "luran-map"].map((t) => !!customElements.get(t))), Array(9).fill(true));
   await page.close();
 });
 
@@ -248,11 +248,19 @@ test("map: an embed of the address under the allowed prefix, zoom clamped; nothi
   await r.page.close();
 });
 
-test("checkout draws nothing until the checkout stream ships, and a checkout CTA shows no button", CHROME, async () => {
+test("a cta=checkout product shows no button on a page without a <luran-checkout> to look at the cart in", CHROME, async () => {
   data = { products: { body: PRODUCTS } };
-  const { page } = await open(`<luran-checkout label="Cart"></luran-checkout><luran-products cta="checkout"></luran-products>`);
+  const { page } = await open(`<luran-products cta="checkout"></luran-products>`);
   await page.waitForSelector("luran-products li");
-  assert.equal(await page.locator("luran-checkout").evaluate((n) => n.childNodes.length), 0);
   assert.equal(await page.locator("luran-products button").count(), 0);
+  await page.close();
+});
+
+test("the return element does nothing outside the return page", CHROME, async () => {
+  data = {};
+  const { page } = await open(`<luran-checkout-return>placeholder</luran-checkout-return>`);
+  await settle(page);
+  assert.equal(await page.locator("luran-checkout-return").evaluate((n) => n.childNodes.length), 1, "left as the page had it");
+  assert.equal(seen.filter((x) => x.url.includes("checkout")).length, 0, "and asks nothing");
   await page.close();
 });

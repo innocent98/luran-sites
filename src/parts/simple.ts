@@ -1,21 +1,32 @@
+import { CART_KEY, onCartChange } from "./cart";
 import { whatsappNumber, openChat } from "./contact";
 import { getData } from "./data";
 import { el, fill, isHttps } from "./dom";
 import { clampInt, clip, cartSummary, isOpenNow, oneOf, waLink, type Hours } from "./logic";
 
-/** `<luran-whatsapp message label>`: a wa.me link with the tenant's number (host fixed), the cart summary when there is one; nothing without a number. */
+/**
+ * `<luran-whatsapp message label cart>`: a wa.me link with the tenant's number (host fixed); nothing without a number.
+ * The shopper's cart is added to the message ("Cart: 2 x Shirt, 1 x Cap") unless `cart="none"`, and the link follows the cart as it changes.
+ */
 export async function renderWhatsapp(host: HTMLElement) {
   const number = await whatsappNumber();
-  let cart = "";
-  try {
-    cart = cartSummary(localStorage.getItem("luran-cart"));
-  } catch {
-    /* storage blocked */
-  }
-  const text = [clip(host.getAttribute("message"), 300), cart].filter(Boolean).join("\n");
-  const link = waLink(number, text);
-  if (!link) return fill(host);
-  fill(host, el("a", { href: link, rel: "noopener noreferrer", target: "_blank" }, clip(host.getAttribute("label"), 40) || "Chat on WhatsApp"));
+  const withCart = oneOf(host.getAttribute("cart"), ["auto", "none"] as const, "auto") === "auto";
+  const draw = () => {
+    let cart = "";
+    if (withCart) {
+      try {
+        cart = cartSummary(localStorage.getItem(CART_KEY));
+      } catch {
+        /* storage blocked */
+      }
+    }
+    const text = [clip(host.getAttribute("message"), 300), cart].filter(Boolean).join("\n");
+    const link = waLink(number, text);
+    if (!link) return fill(host);
+    fill(host, el("a", { href: link, rel: "noopener noreferrer", target: "_blank" }, clip(host.getAttribute("label"), 40) || "Chat on WhatsApp"));
+  };
+  draw();
+  if (withCart) onCartChange(() => host.isConnected, draw);
 }
 
 /** `<luran-chat prompt label>`: opens the Luran widget; falls back to the WhatsApp number when the widget is not on the page. */

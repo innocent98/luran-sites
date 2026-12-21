@@ -122,3 +122,17 @@ SOP: `docs/sop/bundle-qa.md`. Runbook: `docs/runbook/qa-service.md`. Branch `fea
 - [x] Corpus fixes (2026-12-21, `docs/sop/bundle-corpus-fixes.md`): the four corpus sites pass the QA worker clean (no error, no warning except an unfilled image slot) and the backend tree-sitter JS scan with no findings; footer/header wrappers carry their own classes, eyebrow contrast and tap targets fixed, parts reserve their height (restaurant `/visit` CLS 0.63 to below 0.1). Backend still to re-vendor `fixtures/bundles/valid/*.json` and drop `SUBSET_CONFLICTS`
 - [x] Published bundle sites through `next dev` + mock API + the worker's HTTP server (2026-12-21, `docs/evidence/bundle-qa/live-http-published.json`)
 - [ ] Draft route against `next dev` + mock API with real preview keys; QA run on a Linux host and a real https tenant domain (needs the QA VM)
+
+## Module: Checkout part (stream S6b of the chat-first site builder)
+SOP: `docs/sop/site-checkout-part.md`. Contract: the backend's `docs/fe-integration-guide-site-payments.md` (branch `feature/site-payments-backend`, unmerged). Branch `feature/site-checkout-part`. **The live Paystack round trip is NOT verified** (owner supplies TEST keys later).
+
+- [x] `<luran-checkout>` cart button and drawer, cart in `localStorage["luran-cart"]`, quantities 1..50, 40-line cap, one currency, buyer form with plain errors (2026-12-21)
+- [x] `POST /_luran/checkout` and `GET /_luran/checkout/status`: tenant from Host, 16 KiB cap, per-visitor limit, renderer key server to server, error mapping, no PII in logs (2026-12-21)
+- [x] Redirect only to `https://checkout.paystack.com` (checked in the route and again in the browser)
+- [x] Return page `/_luran/checkout/return`: pending/paid/failed/expired/mismatch, 3 s polling for 2 minutes, then "still waiting" and "Check again"; `no-referrer`, `private, no-store`, noindex (2026-12-21)
+- [x] `luran-products cta=checkout` adds to cart; `luran-whatsapp` cart summary (`cart="none"` to omit); "Order on chat" through `Luran.open({prompt})`
+- [x] Browser tests under the pinned CSP (no blocked request), unit and handler tests, evidence at 360 and 1280 (`docs/evidence/site-checkout-part/`); new parts hash `b94c0dcff1ce`, older hashes kept
+- [ ] Backend: allow `luran-checkout[label]` and `luran-whatsapp[cart]` in the S1 `html_rules` luran-part allowlist; keep refusing `luran-checkout-return`
+- [ ] Backend: public "shop can take payments" flag so the part hides itself; idempotency key on `POST checkout`; confirm the real `authorization_url` host
+- [ ] Live: Paystack TEST keys, real round trip (pay, return, `paid`, cart emptied), then record real captures in the backend guide
+- [ ] Optional: the guide's 10-second second polling phase; refund wording for `failed`

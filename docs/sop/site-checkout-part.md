@@ -1,0 +1,110 @@
+# SOP: the checkout part (stream S6b, T6)
+
+**What shipped (2026-12-21, branch `feature/site-checkout-part`):** a buyer on a published bundle site can put offerings in a cart, give their details, and pay the shop on Paystack's hosted page, then land on a return page that shows the order's state. `<luran-checkout>` (cart button and drawer), the cart buttons of `<luran-products cta="checkout">`, a live cart summary in `<luran-whatsapp>`, "order on chat", two renderer routes (`POST /_luran/checkout`, `GET /_luran/checkout/status`) and the return page `/_luran/checkout/return`. PR: see the branch (to `main`).
+
+> **NOT VERIFIED LIVE: the Paystack round trip.** The backend payments PR (luranai-api #309) is not merged and no Paystack TEST keys exist yet. Everything here was proven against a **mock of the API** shaped like the backend's `docs/fe-integration-guide-site-payments.md`, with Paystack's own host intercepted by the browser. Nobody has yet paid through a real `checkout.paystack.com` page and come back to the return page. The owner supplies TEST keys later; the steps are under "Operate". No real key is anywhere in this repo.
+
+## Why
+Tenants take real payments with their OWN Paystack keys (design 5.6): Luran prices the cart from the catalogue, starts the payment, confirms it with Paystack, and never holds funds. The renderer is the only thing a buyer's browser talks to. It must (a) keep a cart, (b) never let the browser decide a price, a tenant or a destination, (c) send the buyer to Paystack and nowhere else, (d) show the truth about the order when they come back, (e) do all of it under the pinned CSP (`connect-src 'self'`, `form-action 'self'`, `script-src 'self'`) without loosening it.
+
+## How (decisions and what was rejected)
+| Decision | Why | Rejected |
+|---|---|---|
+| The cart is `localStorage["luran-cart"]` (`{v:1, items:[{id,name,qty,price}]}`), the only storage key tenant code may use. Everything read back is re-validated (`parseCart`): unknown fields dropped, duplicates merged, qty clamped 1..50, at most 40 lines, one currency, bad ids and prices dropped. The price in it is display only | the shopper can edit it; the server prices the order | trusting the stored value; a second key for buyer details |
+| Buyer details live in the form only, never in storage | no PII at rest in the browser; a reload asks again | remembering the buyer |
+| The drawer is a native `<dialog>` opened with `showModal()` | top layer: it escapes the tenant's `overflow`/`transform`/z-index, and focus trap, Esc and focus return come from the browser. Light DOM, defaults in `:where()` like the other parts, so tenant css wins | a fixed `div` we position ourselves; shadow DOM |
+| `cta="checkout"` shows "Add to cart" only on a page that has a `<luran-checkout>`, and only for offerings with a firm price that are available. The old `<html data-luran-checkout>` switch is gone | a cart nobody can open is useless; the stub's attribute had no writer | keeping an attribute nothing sets |
+| Pay posts `{items:[{offering_id, qty}], buyer}` to the same-origin `/_luran/checkout`; no price, total, currency or tenant leaves the browser | the API prices from the catalogue (design 5.6, Review Focus 3) | sending line prices "for display" |
+| The renderer route takes the tenant from the **Host header** (the proxy passes the normalised host; nothing in the body, query or other headers is read for it), accepts only a **live bundle site**, is same-origin and JSON only, at most 16 KiB, takes the visitor's IP only from `RENDERER_CLIENT_IP_HEADER` (like forms), has a per-visitor limit (10 a minute create, 60 status; in memory, the API's own 6 a minute is the authority), and forwards only the documented fields with the renderer key server to server | same trust boundary as forms (`src/api/forms.ts`), reused | a second IP rule; forwarding the body as is |
+| Every answer from the API passes `mapCheckoutCreate` / `mapCheckoutReturn`: only documented codes, the guide's plain messages (the API's own text only for `offering_unavailable`, which names the item), field errors reduced to known fields and codes, anything else is `502` "try again". The 201 body is rebuilt as `{authorization_url, reference}` | a stack trace or another shop's data can never reach a buyer | passing the API's body through |
+| **The browser is sent to `authorization_url` only if it is `https://checkout.paystack.com/...`**: https, exact host, no credentials, no port. Checked in the route (a bad one becomes a 502) **and again** in the browser before `location.assign` | the redirect is the most dangerous thing the part does; neither side trusts the other | checking once |
+| One click, one order: the Pay button is off from the click until an error comes back, and stays off once the browser is leaving; a `pageshow` from the back-forward cache re-enables it | the API has no idempotency key yet; a double click would make two orders | relying on the server |
+| The return page is built by the renderer in the site's own theme (header, footer, css) around `<luran-checkout-return>`; the order is asked for by the runtime, never put in the HTML; it loads the **current** runtime (an older pinned one has no such element); `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow`, the pinned CSP unchanged; the proxy does not pass the query (the reference) to the internal route | the reference is in the URL and must not travel on (guide, SOP of the API) | a Next page (inline scripts); the pinned runtime |
+| Polling: every 3 s for at most 2 minutes (41 asks, 0 s to 120 s), stops on `paid`, `failed`, `expired`, `mismatch`, on an unknown order, and when the page is gone; a failed call is retried, not final. After 2 minutes: "still waiting" copy, the reference and a "Check again" button. The cart is emptied **only** on `paid`. `mismatch` never says "paid" | the guide's state machine, with the lead's 2-minute stop | polling forever; the guide's second 10-second phase (replaced by the button) |
+| "Order on chat" opens the widget with `Luran.open({prompt})` and the cart in words ("Hi, I'd like to order: 2 x Shirt, 1 x Cap", at most 300 characters); if the widget is not ready it offers WhatsApp (`wa.me`, same text). No orders-table write | design 5.6 and the brief | writing an order from chat |
+| `<luran-whatsapp>` adds the cart summary and now follows the cart live; `cart="none"` leaves it out. Default stays "with the cart" (that is what it did before) | the plan says "optional cart summary" | making the summary opt-in and breaking existing pages |
+| All dynamic text goes in through `textContent`; attributes through the allow-list in `src/parts/dom.ts` (a few ARIA attributes and `rows`/`step` were added). The markup-parsing guard test still passes over the new files | an offering named `<img src=x onerror=...>` is text | a sanitiser |
+| No buyer data, reference or key is ever logged: the only log lines are `checkout: create answered <status>` and `checkout: refusing (<reason naming a header>)` | PII | logging request ids "for support" |
+
+## What's involved
+| Path | Change |
+|---|---|
+| `src/parts/cart.ts` (new) | cart rules, storage, change events, `addToCart` |
+| `src/parts/pay.ts` (new) | buyer validation, `safePaystackUrl`, `isReference`, request body, return copy, `pollOrder` |
+| `src/parts/checkout.ts` | `<luran-checkout>`: button, drawer, form, pay, redirect |
+| `src/parts/checkout-return.ts` (new) | `<luran-checkout-return>`: the return page's element (does nothing off `/_luran/checkout/return`) |
+| `src/parts/{products,simple,runtime,style,dom}.ts` | cart buttons, WhatsApp cart, registration, styles, attribute allow-list |
+| `src/api/checkout.ts`, `checkout-handlers.ts`, `rate-limit.ts` (new) | request cleaning, answer mapping, the two server calls, limiter |
+| `src/app/lsb/{checkout,checkout-status,checkout-return}/[host]/route.ts` (new) | thin route handlers behind the proxy |
+| `src/proxy.ts` | `POST /_luran/checkout`, `GET /_luran/checkout/status`, `GET /_luran/checkout/return` (methods pinned, live bundle sites only) |
+| `src/bundle/{assemble,serve}.ts`, `src/api/security-headers.ts` | `assembleCheckoutReturn`, `checkoutReturnResponse`, `checkoutReturnHeaders` |
+| `src/api/mock-server.ts` | checkout and return endpoints of the mock API, shaped like the backend guide, with controls |
+| `public/parts/parts.b94c0dcff1ce.js`, `manifest.json` | the new runtime; the three older hashes stay (pinning) |
+| `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts`, `docs/evidence/site-checkout-part/` | screenshots (360 and 1280) and real HTTP captures |
+
+## FE / Backend integration
+
+### The contract the renderer uses (backend `docs/fe-integration-guide-site-payments.md`, branch `feature/site-payments-backend`)
+| Call | Headers | Body | Answers used |
+|---|---|---|---|
+| `POST {API}/public/sites/{host}/checkout` | `X-Renderer-Key`, `X-Luran-Client-Ip` (the visitor's IP, validated), `Content-Type: application/json` | `{items:[{offering_id, qty}], buyer:{name, phone, email, address?, note?}}` | `201 {authorization_url, reference}`; `422` `invalid_quantity` `unknown_offering` `offering_unavailable` `not_purchasable` `mixed_currency` `currency_not_supported` `empty_cart` `too_many_items` `order_too_large` `validation_failed` (`details.fields`); `409` `payments_test_mode` `payments_not_configured`; `404` `site_not_found`; `429` `rate_limited` `checkout_busy`; `502` `payment_provider_error`; `503` `payments_unavailable`; `413`. Anything else becomes the generic 502 |
+| `GET {API}/public/sites/{host}/checkout/return?reference=` | same two headers | none | `200 {order:{reference,status,currency,amount_minor,items[],buyer_name,created_at,paid_at}}`; `404 order_not_found`; `429`. The renderer **drops `buyer_name`** and every other field the page does not show |
+
+`{host}` is the Host header the buyer is on (platform subdomain or custom domain), as the backend expects.
+
+### What the renderer exposes to the browser (real captures: `docs/evidence/site-checkout-part/http-captures.json`, from `next dev` against the mock API)
+| Call | Success | Errors the browser handles |
+|---|---|---|
+| `POST /_luran/checkout` | `201 {"authorization_url":"https://checkout.paystack.com/<id>","reference":"lo-<32 hex>"}` | `422 validation_failed` with `details.fields`; `422` with `invalid_quantity` `unknown_offering` `offering_unavailable` `mixed_currency` `currency_not_supported` `empty_cart` `too_many_items` `order_too_large` `not_purchasable` `invalid_cart`; `409 payments_test_mode`/`payments_not_configured`; `404 shop_not_found`; `429 rate_limited`/`checkout_busy` with `Retry-After`; `502 payment_provider_error`/`checkout_unavailable`; `503`; `403`, `415`, `413`, `405`. All `{"error":{"code","message"[,"details"]}}`, `Cache-Control: no-store` |
+| `GET /_luran/checkout/status?reference=lo-...` | `200 {"order":{reference,status,currency,amount_minor,items:[{name,qty,unit_amount_minor,line_amount_minor}],paid_at}}` | `404 order_not_found` (unknown, malformed and another shop's reference look the same); `429`; `502 status_unavailable`; `503` |
+| `GET /_luran/checkout/return?reference=&trxref=` | the HTML page (200) | `404` for a site that is not a live bundle site |
+
+### Attributes the BACKEND scan must allow (S1 `html_rules`, the luran-part allowlist). The backend is not touched by this PR.
+| Element | Attributes (exact names) | Values | Change |
+|---|---|---|---|
+| `luran-checkout` | `label` | text, at most 40 characters | already in plan 2.3; confirm it is allowed |
+| `luran-products` | `layout`, `category`, `limit`, `cta` | `cta` = `whatsapp` \| `chat` \| `checkout` \| `none` | unchanged; `checkout` now works |
+| `luran-whatsapp` | `message`, `label`, **`cart`** | `cart` = `auto` (default) \| `none` | **add `cart`** |
+| `luran-checkout-return` | none | | **must NOT be allowed** in tenant bundles (it is the renderer's own element; it does nothing off its own page, but the scan should still refuse it, which "unknown luran element" already does) |
+
+Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (unchanged). Two page events exist that tenant JS may use and that need no allowance: `document.dispatchEvent(new Event("luran:open-cart"))` opens the cart drawer (a tenant's own "open cart" button), and `luran:cart` fires after any cart change. Tenant code must not `fetch` `/_luran/checkout` (the scan already refuses `fetch(` to anything but a relative `/_luran/` path; consider also refusing this one: the part is the only caller that should reach it). The design prompt should say: put `<luran-checkout>` once in the header and `cta="checkout"` on the products part; never build a cart or a payment form by hand.
+
+### Anything the backend must change or confirm
+1. **A public flag that the shop can take payments.** `<luran-checkout>` cannot know (plan 2.3: "renders nothing if the tenant has no valid payment settings"). Today the cart button always shows and the buyer learns at the last step ("This shop is not set up to take payments yet." / "...not taking real payments yet."), after which the Pay button is switched off for that page. Proposal: `bound.commerce: {checkout: boolean}` (or `by-host` `checkoutEnabled`) true only when keys are saved and (in production) are live-mode; the renderer then draws nothing and the product buttons stay away. The renderer already has the place for it (`document.documentElement.dataset`); it needs the field. Please do not make the renderer call `POST checkout` to find out (it spends the visitor's 6 a minute).
+2. **`authorization_url` host.** The renderer accepts only `https://checkout.paystack.com/...`. Confirm that is what real Paystack returns (the guide marks it "real shape pending").
+3. **`callback_url`** must be `https://<host>/_luran/checkout/return` on the host the buyer used (the guide says it is). The return page reads `reference` first, then `trxref`.
+4. **An idempotency key** on `POST checkout` would let the renderer retry a lost answer safely (today a double click is prevented in the browser only).
+5. The renderer sends `X-Luran-Client-Ip` from `RENDERER_CLIENT_IP_HEADER` exactly like forms; production needs that variable set (it already does for forms).
+6. The mock treats `{host}` as `<slug>.<domain>`; the real endpoint resolves any mapped host (custom domains too). Not exercised here.
+
+## Verification
+| What | How | Result |
+|---|---|---|
+| Cart rules: qty clamps 1..50, 40-line cap, one currency, edited storage, merge of duplicates | `src/parts/cart.test.ts` (Node) | pass |
+| Buyer validation, **redirect URL validation** (http, other hosts, look-alikes, user-info, ports, `javascript:`, `data:`, relative, trailing dot), reference alphabet, polling (3 s, 2 min, stops on every final state, retries errors) on a fake clock | `src/parts/pay.test.ts` | pass |
+| Answer mapping, tenant from host, spec/unpublished/unknown host refused, forged IP header, same-origin, size, per-visitor limit, **no buyer field, reference or key in any log or response** | `src/api/checkout.test.ts` (handlers against the mock API) | pass |
+| Proxy routing, methods, internal prefixes unreachable, the query kept for status and dropped for the page | `src/proxy-checkout.test.ts` | pass |
+| Return page: current runtime, headers, noindex, no inline script, no widget | `src/bundle/checkout-return.test.ts` | pass |
+| In Chromium under the **exact** bundle CSP: add to cart, drawer, quantity, buyer form, the exact request body (no price), redirect to Paystack with **zero CSP violations and zero requests outside the origin except that navigation**; HTML names as text; empty/damaged cart; quantity clamps; 40-line cap; currency refusal; WhatsApp follows the cart; order on chat; every error shown as plain text; redirect rejections; double click; preview sends nothing; return states `pending→paid`, `failed`, `expired`, `mismatch`, 2-minute stop and "Check again", unknown/missing/odd reference, retry after errors, reference never leaves the origin | `src/parts/checkout.browser.test.ts` (polling on the browser's fake clock) and `src/parts/parts.browser.test.ts` | pass |
+| Through `next dev` + the mock API: the real routes, headers and pages | `docs/evidence/site-checkout-part/http-captures.json`, screenshots at 360 and 1280 (`shop-cart-button-*`, `drawer-*`, `drawer-errors-*`, `drawer-filled-*`, `return-{pending,paid,failed,expired,mismatch,timeout,missing}-*`), `run-notes.txt` (no CSP violation, only Paystack left the origin) | pass |
+| Existing CSP, headers and pinning tests | `src/api/security-headers.test.ts`, `src/bundle/{serve,assemble,parts-serve}.test.ts`, `src/proxy-bundle.test.ts`, `src/parts/{guard,logic}.test.ts`: unchanged and passing | pass |
+| **A real payment through Paystack TEST mode, the real `authorization_url`, the redirect back, the real return states** | not possible without the backend merge and TEST keys | **NOT VERIFIED LIVE** |
+| The renderer against the real backend (real error bodies, real `Retry-After`, real `X-Luran-Client-Ip` handling) | the backend PR is not merged | **NOT VERIFIED LIVE** (the mock follows the guide, which itself says some shapes are pending real captures) |
+| Safari/Firefox (`<dialog>`, constructed stylesheets), real phones | Chromium only | not verified |
+| Custom domains | host handling is generic, never exercised with one | not verified |
+
+## Operate / roll back
+- **Run the evidence:** `npx tsx scripts/mock-api.ts` and `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100`, then `npx tsx scripts/checkout-evidence.ts` and `scripts/checkout-captures.ts`. The evidence script waits 65 s between the two sizes (the status limiter).
+- **Verify with Paystack TEST keys (owner, later):** merge the backend PR; in the dashboard save TEST keys under Settings > Payments; on a non-production environment run one checkout with Paystack's TEST card and confirm: the browser lands on `checkout.paystack.com`, Paystack returns to `/_luran/checkout/return?reference=...`, the page goes `Confirming` then `Payment received`, the cart is emptied, and the order shows as a TEST order in the dashboard. Then record the real `authorization_url` shape in the backend guide. Never use live keys to try this.
+- **Publish the runtime:** the PR ships `parts.b94c0dcff1ce.js`; published versions keep the runtime they were pinned to (the three older files stay), so existing sites change nothing. A version published afterwards gets the new runtime and can use the checkout. The return page always uses the **current** runtime.
+- **Roll back:** revert the PR. Pages pinned to the new runtime (published in between) would load without parts only if its file were deleted from the image: do not delete it; revert by shipping a newer runtime instead if any site was published on it.
+- **Settings:** `RENDERER_CLIENT_IP_HEADER` must be set in production (as for forms). Nothing new in the environment; no key of any kind is read or stored by the renderer except the existing `RENDERER_KEY` (sent server to server).
+
+## Follow-ups
+- Backend flag for "this shop can take payments" (above, item 1): until then the cart shows for every shop with a `<luran-checkout>`.
+- The guide's second polling phase (10 s up to 10 minutes) is replaced by a "Check again" button after 2 minutes; if the owner wants unattended waiting pages, add the phase in `pollOrder`.
+- The cart is emptied when the buyer returns and the order is `paid`; a buyer who pays and never returns keeps a stale cart until the next visit.
+- No variants, stock, discount codes or shipping in this release (design 5.6).
+- Buyer details are retyped on every visit (by design, no PII at rest).
+- Failed state copy does not mention refunds (the guide says a `failed` order can be a reversed charge; wording to agree with the owner).
+- An idempotency key (backend item 4) would let a lost 201 be retried safely.

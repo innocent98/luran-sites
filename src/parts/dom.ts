@@ -3,7 +3,7 @@
  * `textContent`, attributes through `setAttribute` from a short allow-list. There is no markup parsing anywhere in this folder
  * (a test greps the sources for the APIs that parse it), so text from the API or from a visitor can never become markup.
  */
-const ATTRS = new Set(["class", "type", "name", "id", "for", "href", "src", "alt", "rel", "target", "role", "placeholder", "autocomplete", "tabindex", "aria-label", "aria-live", "aria-hidden", "aria-invalid", "aria-describedby", "aria-busy", "required", "disabled", "loading", "min", "max", "maxlength", "title", "value", "hidden", "data-state", "data-id", "data-layout", "referrerpolicy", "width", "height", "inputmode", "novalidate"]);
+const ATTRS = new Set(["class", "type", "name", "id", "for", "href", "src", "alt", "rel", "target", "role", "placeholder", "autocomplete", "tabindex", "aria-label", "aria-live", "aria-hidden", "aria-invalid", "aria-describedby", "aria-busy", "required", "disabled", "loading", "min", "max", "maxlength", "title", "value", "hidden", "data-state", "data-id", "data-layout", "referrerpolicy", "width", "height", "inputmode", "novalidate", "rows", "step", "aria-expanded", "aria-haspopup", "aria-modal", "aria-labelledby", "aria-controls", "aria-atomic"]);
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | undefined> = {}, text?: string, ...kids: (Node | null | undefined)[]): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);

@@ -1,0 +1,466 @@
+[
+  {
+    "name": "01 create: 201",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":2},{\"offering_id\":\"off_gown\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "authorization_url": "https://checkout.paystack.com/142d1464",
+      "reference": "lo-e2f30ee8fb0354e45ee77451142d1464"
+    }
+  },
+  {
+    "name": "02 status: pending",
+    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "order": {
+        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
+        "status": "pending",
+        "currency": "NGN",
+        "amount_minor": 49000000,
+        "items": [
+          {
+            "name": "Oba agbada in indigo adire",
+            "qty": 2,
+            "unit_amount_minor": 18500000,
+            "line_amount_minor": 37000000
+          },
+          {
+            "name": "Iyabo wrap gown in ankara",
+            "qty": 1,
+            "unit_amount_minor": 12000000,
+            "line_amount_minor": 12000000
+          }
+        ],
+        "paid_at": null
+      }
+    }
+  },
+  {
+    "name": "03 status: paid",
+    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "order": {
+        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
+        "status": "paid",
+        "currency": "NGN",
+        "amount_minor": 49000000,
+        "items": [
+          {
+            "name": "Oba agbada in indigo adire",
+            "qty": 2,
+            "unit_amount_minor": 18500000,
+            "line_amount_minor": 37000000
+          },
+          {
+            "name": "Iyabo wrap gown in ankara",
+            "qty": 1,
+            "unit_amount_minor": 12000000,
+            "line_amount_minor": 12000000
+          }
+        ],
+        "paid_at": "2026-12-21T07:56:39.253Z"
+      }
+    }
+  },
+  {
+    "name": "04 status: failed",
+    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "order": {
+        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
+        "status": "failed",
+        "currency": "NGN",
+        "amount_minor": 49000000,
+        "items": [
+          {
+            "name": "Oba agbada in indigo adire",
+            "qty": 2,
+            "unit_amount_minor": 18500000,
+            "line_amount_minor": 37000000
+          },
+          {
+            "name": "Iyabo wrap gown in ankara",
+            "qty": 1,
+            "unit_amount_minor": 12000000,
+            "line_amount_minor": 12000000
+          }
+        ],
+        "paid_at": null
+      }
+    }
+  },
+  {
+    "name": "04 status: expired",
+    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "order": {
+        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
+        "status": "expired",
+        "currency": "NGN",
+        "amount_minor": 49000000,
+        "items": [
+          {
+            "name": "Oba agbada in indigo adire",
+            "qty": 2,
+            "unit_amount_minor": 18500000,
+            "line_amount_minor": 37000000
+          },
+          {
+            "name": "Iyabo wrap gown in ankara",
+            "qty": 1,
+            "unit_amount_minor": 12000000,
+            "line_amount_minor": 12000000
+          }
+        ],
+        "paid_at": null
+      }
+    }
+  },
+  {
+    "name": "04 status: mismatch",
+    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "order": {
+        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
+        "status": "mismatch",
+        "currency": "NGN",
+        "amount_minor": 49000000,
+        "items": [
+          {
+            "name": "Oba agbada in indigo adire",
+            "qty": 2,
+            "unit_amount_minor": 18500000,
+            "line_amount_minor": 37000000
+          },
+          {
+            "name": "Iyabo wrap gown in ankara",
+            "qty": 1,
+            "unit_amount_minor": 12000000,
+            "line_amount_minor": 12000000
+          }
+        ],
+        "paid_at": null
+      }
+    }
+  },
+  {
+    "name": "05 status: unknown reference",
+    "request": "GET /_luran/checkout/status?reference=lo-00000000000000000000000000000000",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "order_not_found",
+        "message": "No order with that reference."
+      }
+    }
+  },
+  {
+    "name": "06 status: malformed reference",
+    "request": "GET /_luran/checkout/status?reference=%3Cscript%3E",
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "order_not_found",
+        "message": "No order with that reference."
+      }
+    }
+  },
+  {
+    "name": "07 create: validation_failed",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"\",\"phone\":\"12\",\"email\":\"nope\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "08 create: invalid_quantity",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":0}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "09 create: unknown_offering",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_nope\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "10 create: offering_unavailable",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_senator\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "11 create: empty_cart",
+    "request": "POST /_luran/checkout {\"items\":[],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "12 create: body that is not a cart",
+    "request": "POST /_luran/checkout {\"items\":\"x\"}",
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "invalid_cart",
+        "message": "We could not read your cart. Please reload the page and try again."
+      }
+    }
+  },
+  {
+    "name": "13 create: cross-site",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "This request is not allowed."
+      }
+    }
+  },
+  {
+    "name": "14 create: not JSON",
+    "request": "POST /_luran/checkout x",
+    "status": 415,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "unsupported_media_type",
+        "message": "Send application/json."
+      }
+    }
+  },
+  {
+    "name": "15 create: wrong method",
+    "request": "GET /_luran/checkout",
+    "status": 405,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "allow": "POST",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "method_not_allowed",
+        "message": "Use POST."
+      }
+    }
+  },
+  {
+    "name": "16 create: payments_not_configured",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "17 create: payments_test_mode",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  },
+  {
+    "name": "18 return page (HTML, headers only matter)",
+    "request": "GET /_luran/checkout/return?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "private, no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex, nofollow",
+      "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://res.cloudinary.com data:; connect-src 'self'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.google.com/maps/; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Your order | Adire &amp; Co. | Hand-dyed fashion from Lagos</title>\n<meta name=\"description\" content=\"Hand-dyed adire clothing and accessories, made in small batches in Lagos. Order online or on WhatsApp.\">\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<meta... (2837 bytes of HTML)"
+  },
+  {
+    "name": "19 create: 429 rate_limited (one visitor, one minute)",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "retry-after": "49",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many attempts. Try again in a minute."
+      }
+    }
+  }
+]
