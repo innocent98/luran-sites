@@ -9,7 +9,7 @@ h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-heigh
 h1{font-size:clamp(3rem,9vw,6.4rem);color:var(--terra)}h2{font-size:clamp(2rem,4.4vw,3.2rem)}h3{font-size:1.4rem}
 p{margin:0 0 1em}a{color:var(--terra2)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-[data-luran-section]{padding:70px 0}
+main>[data-luran-section]{padding:70px 0}
 .btn{display:inline-block;background:var(--terra);color:#fff;padding:15px 30px;border-radius:999px;font-weight:800;text-decoration:none;border:0;cursor:pointer;font-size:1rem;box-shadow:0 6px 0 var(--terra2);transition:transform .1s,box-shadow .1s}
 .btn:hover{transform:translateY(2px);box-shadow:0 4px 0 var(--terra2)}
 .btn.light{background:var(--gold);color:var(--ink);box-shadow:0 6px 0 #c48d1a}
@@ -28,15 +28,24 @@ p{margin:0 0 1em}a{color:var(--terra2)}
 .info{display:grid;grid-template-columns:1fr 1fr;gap:34px}
 .panel{background:#fff;border:2px solid var(--line);border-radius:24px;padding:30px}
 #reviews{background:var(--leaf);color:#f3f7ee}#reviews h2{color:#fff}
-.foot{background:var(--ink);color:#d9c9b8;padding:46px 0;font-size:.95rem}.foot .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-@media (max-width:820px){[data-luran-section]{padding:48px 0}.hero{padding:50px 0 40px}.hero .wrap,.info{grid-template-columns:1fr}.plate{max-width:320px;margin:0 auto;order:-1}.head nav{gap:14px;font-size:.92rem}.menu-wrap{padding:20px;border-radius:20px}}
+.head nav a.on{color:var(--gold)}
+.logo,.head nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+.foot a{color:var(--cream)}.foot{background:var(--ink);color:#d9c9b8;padding:46px 0;font-size:.95rem}.foot .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+luran-hours,luran-map,luran-form,luran-products,luran-reviews{display:block}
+luran-hours{min-height:15rem}luran-map{aspect-ratio:3/2;overflow:hidden;border-radius:12px;background:var(--line)}luran-map iframe{display:block;width:100%;height:100%;border:0}luran-form{min-height:40rem}luran-products{min-height:38rem}luran-reviews{min-height:14rem}
+@media (max-width:820px){main>[data-luran-section]{padding:48px 0}.hero{padding:50px 0 40px}.hero .wrap,.info{grid-template-columns:1fr}.plate{max-width:320px;margin:0 auto;order:-1}.head nav{gap:14px;font-size:.92rem}.menu-wrap{padding:20px;border-radius:20px}}
 `.trim();
 
 const js = `
 (function(){
   var year=document.querySelector('[data-year]');if(year){year.textContent=String(new Date().getFullYear());}
+  // the current page's nav link: found from a section only that page has (no URL is read)
   var links=document.querySelectorAll('.head nav a');
-  links.forEach(function(a){if(a.getAttribute('href')===location.pathname){a.setAttribute('aria-current','page');a.style.color='#f0b43a';}});
+  links.forEach(function(a){
+    var h=a.getAttribute('href');
+    var here=(h==='/menu'&&document.getElementById('menu-intro'))||(h==='/visit'&&document.getElementById('visit-info'));
+    if(here){a.setAttribute('aria-current','page');a.classList.add('on');}
+  });
 })();
 `.trim();
 
@@ -45,7 +54,7 @@ export const restaurant: BundleInput = {
   meta: { title: "Mama Nkechi's Kitchen | Home cooking in Enugu", description: "Hearty Nigerian home cooking. See the menu, book a table or order on WhatsApp.", lang: "en", themeColor: "#c8472b" },
   layout: {
     header: { id: "site-header", html: `<div class="head"><div class="wrap"><a class="logo" href="/">Mama Nkechi&rsquo;s</a><nav aria-label="Main"><a href="/menu">Menu</a><a href="/visit">Visit us</a></nav></div></div>` },
-    footer: { id: "site-footer", html: `<div class="wrap"><div><strong style="color:#f0b43a;font-family:'DM Serif Display',serif;font-size:1.3rem">Mama Nkechi&rsquo;s Kitchen</strong><p style="margin-top:6px">Good food, made with love.</p></div><div><luran-whatsapp message="Hello, I would like to book a table" label="Book on WhatsApp"></luran-whatsapp></div><div>&copy; <span data-year>2026</span></div></div>` },
+    footer: { id: "site-footer", html: `<div class="foot"><div class="wrap"><div><strong style="color:#f0b43a;font-family:'DM Serif Display',serif;font-size:1.3rem">Mama Nkechi&rsquo;s Kitchen</strong><p style="margin-top:6px">Good food, made with love.</p></div><div><luran-whatsapp message="Hello, I would like to book a table" label="Book on WhatsApp"></luran-whatsapp></div><div>&copy; <span data-year>2026</span></div></div></div>` },
   },
   pages: [
     {

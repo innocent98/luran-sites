@@ -1,8 +1,8 @@
 {
   "id": "evidence-portfolio-developer-slots-bound",
-  "target": "http://ev-portfolio-developer-slots-bound.localhost:58550/",
-  "startedAt": "2026-12-21T06:07:58.956Z",
-  "durationMs": 14012,
+  "target": "http://ev-portfolio-developer-slots-bound.localhost:61154/",
+  "startedAt": "2026-12-21T06:34:14.069Z",
+  "durationMs": 13876,
   "viewports": [
     {
       "viewport": {
@@ -18,52 +18,52 @@
             "lcpMs": 32,
             "fcpMs": 32,
             "requests": 7,
-            "transferBytes": 24719,
+            "transferBytes": 24969,
             "imageBytes": 128,
             "jsBytes": 14966,
             "domNodes": 99,
-            "loadMs": 1072
+            "loadMs": 1088
           },
-          "findingCount": 2,
+          "findingCount": 0,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 169
+              "h": 65
             },
             {
               "id": "hero",
               "type": "section",
-              "y": 169,
+              "y": 65,
               "h": 651
             },
             {
               "id": "selected",
               "type": "section",
-              "y": 820,
-              "h": 1486
+              "y": 716,
+              "h": 1501
             },
             {
               "id": "about",
               "type": "section",
-              "y": 2306,
+              "y": 2217,
               "h": 744
             },
             {
               "id": "talk",
               "type": "section",
-              "y": 3050,
+              "y": 2961,
               "h": 455
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 3505,
-              "h": 197
+              "y": 3416,
+              "h": 93
             }
           ],
-          "pageHeight": 3702
+          "pageHeight": 3509
         },
         {
           "slug": "work",
@@ -72,53 +72,11 @@
             "lcpMs": 28,
             "fcpMs": 28,
             "requests": 6,
-            "transferBytes": 23298,
+            "transferBytes": 23535,
             "imageBytes": 128,
             "jsBytes": 14966,
             "domNodes": 73,
-            "loadMs": 966
-          },
-          "findingCount": 3,
-          "sections": [
-            {
-              "id": "site-header",
-              "type": "header",
-              "y": 0,
-              "h": 169
-            },
-            {
-              "id": "work-intro",
-              "type": "section",
-              "y": 169,
-              "h": 323
-            },
-            {
-              "id": "work-grid",
-              "type": "section",
-              "y": 492,
-              "h": 1538
-            },
-            {
-              "id": "site-footer",
-              "type": "footer",
-              "y": 2030,
-              "h": 197
-            }
-          ],
-          "pageHeight": 2227
-        },
-        {
-          "slug": "contact",
-          "metrics": {
-            "cls": 0,
-            "lcpMs": 24,
-            "fcpMs": 24,
-            "requests": 6,
-            "transferBytes": 21759,
-            "imageBytes": 0,
-            "jsBytes": 14966,
-            "domNodes": 59,
-            "loadMs": 884
+            "loadMs": 962
           },
           "findingCount": 1,
           "sections": [
@@ -126,22 +84,64 @@
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 169
+              "h": 65
+            },
+            {
+              "id": "work-intro",
+              "type": "section",
+              "y": 65,
+              "h": 334
+            },
+            {
+              "id": "work-grid",
+              "type": "section",
+              "y": 399,
+              "h": 1538
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1937,
+              "h": 93
+            }
+          ],
+          "pageHeight": 2030
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 6,
+            "transferBytes": 21996,
+            "imageBytes": 0,
+            "jsBytes": 14966,
+            "domNodes": 59,
+            "loadMs": 889
+          },
+          "findingCount": 0,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 65
             },
             {
               "id": "contact-form",
               "type": "section",
-              "y": 169,
+              "y": 65,
               "h": 660
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 829,
-              "h": 197
+              "y": 725,
+              "h": 93
             }
           ],
-          "pageHeight": 1027
+          "pageHeight": 819
         }
       ]
     },
@@ -159,52 +159,52 @@
             "lcpMs": 32,
             "fcpMs": 32,
             "requests": 7,
-            "transferBytes": 24719,
+            "transferBytes": 24969,
             "imageBytes": 128,
             "jsBytes": 14966,
             "domNodes": 99,
-            "loadMs": 978
+            "loadMs": 982
           },
-          "findingCount": 2,
+          "findingCount": 0,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 217
+              "h": 65
             },
             {
               "id": "hero",
               "type": "section",
-              "y": 217,
+              "y": 65,
               "h": 653
             },
             {
               "id": "selected",
               "type": "section",
-              "y": 870,
-              "h": 1110
+              "y": 718,
+              "h": 1125
             },
             {
               "id": "about",
               "type": "section",
-              "y": 1980,
+              "y": 1843,
               "h": 590
             },
             {
               "id": "talk",
               "type": "section",
-              "y": 2570,
+              "y": 2433,
               "h": 364
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 2934,
-              "h": 245
+              "y": 2797,
+              "h": 93
             }
           ],
-          "pageHeight": 3179
+          "pageHeight": 2891
         },
         {
           "slug": "work",
@@ -213,76 +213,76 @@
             "lcpMs": 28,
             "fcpMs": 28,
             "requests": 6,
-            "transferBytes": 23298,
+            "transferBytes": 23535,
             "imageBytes": 128,
             "jsBytes": 14966,
             "domNodes": 73,
-            "loadMs": 882
+            "loadMs": 884
           },
-          "findingCount": 3,
+          "findingCount": 1,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 217
+              "h": 65
             },
             {
               "id": "work-intro",
               "type": "section",
-              "y": 217,
-              "h": 390
+              "y": 65,
+              "h": 401
             },
             {
               "id": "work-grid",
               "type": "section",
-              "y": 607,
+              "y": 466,
               "h": 900
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1507,
-              "h": 245
+              "y": 1366,
+              "h": 93
             }
           ],
-          "pageHeight": 1752
+          "pageHeight": 1459
         },
         {
           "slug": "contact",
           "metrics": {
-            "cls": 0.12,
+            "cls": 0.069,
             "lcpMs": 28,
             "fcpMs": 28,
             "requests": 6,
-            "transferBytes": 21759,
+            "transferBytes": 21996,
             "imageBytes": 0,
             "jsBytes": 14966,
             "domNodes": 59,
-            "loadMs": 887
+            "loadMs": 884
           },
-          "findingCount": 2,
+          "findingCount": 0,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 217
+              "h": 65
             },
             {
               "id": "contact-form",
               "type": "section",
-              "y": 217,
+              "y": 65,
               "h": 727
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 944,
-              "h": 245
+              "y": 792,
+              "h": 93
             }
           ],
-          "pageHeight": 1190
+          "pageHeight": 1024
         }
       ]
     },
@@ -300,11 +300,11 @@
             "lcpMs": 32,
             "fcpMs": 32,
             "requests": 7,
-            "transferBytes": 24719,
+            "transferBytes": 24969,
             "imageBytes": 128,
             "jsBytes": 14966,
             "domNodes": 99,
-            "loadMs": 1019
+            "loadMs": 973
           },
           "findingCount": 0,
           "sections": [
@@ -312,53 +312,53 @@
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 217
+              "h": 65
             },
             {
               "id": "hero",
               "type": "section",
-              "y": 217,
+              "y": 65,
               "h": 732
             },
             {
               "id": "selected",
               "type": "section",
-              "y": 949,
-              "h": 717
+              "y": 797,
+              "h": 732
             },
             {
               "id": "about",
               "type": "section",
-              "y": 1666,
+              "y": 1529,
               "h": 608
             },
             {
               "id": "talk",
               "type": "section",
-              "y": 2274,
+              "y": 2137,
               "h": 382
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 2655,
-              "h": 245
+              "y": 2518,
+              "h": 93
             }
           ],
-          "pageHeight": 2901
+          "pageHeight": 2612
         },
         {
           "slug": "work",
           "metrics": {
             "cls": 0,
-            "lcpMs": 32,
-            "fcpMs": 32,
+            "lcpMs": 28,
+            "fcpMs": 28,
             "requests": 6,
-            "transferBytes": 23298,
+            "transferBytes": 23535,
             "imageBytes": 128,
             "jsBytes": 14966,
             "domNodes": 73,
-            "loadMs": 932
+            "loadMs": 930
           },
           "findingCount": 1,
           "sections": [
@@ -366,41 +366,41 @@
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 217
+              "h": 65
             },
             {
               "id": "work-intro",
               "type": "section",
-              "y": 217,
-              "h": 437
+              "y": 65,
+              "h": 448
             },
             {
               "id": "work-grid",
               "type": "section",
-              "y": 654,
+              "y": 513,
               "h": 906
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1560,
-              "h": 245
+              "y": 1419,
+              "h": 93
             }
           ],
-          "pageHeight": 1806
+          "pageHeight": 1513
         },
         {
           "slug": "contact",
           "metrics": {
-            "cls": 0.073,
-            "lcpMs": 28,
-            "fcpMs": 28,
+            "cls": 0.035,
+            "lcpMs": 32,
+            "fcpMs": 32,
             "requests": 6,
-            "transferBytes": 21759,
+            "transferBytes": 21996,
             "imageBytes": 0,
             "jsBytes": 14966,
             "domNodes": 59,
-            "loadMs": 887
+            "loadMs": 884
           },
           "findingCount": 0,
           "sections": [
@@ -408,124 +408,27 @@
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 217
+              "h": 65
             },
             {
               "id": "contact-form",
               "type": "section",
-              "y": 217,
+              "y": 65,
               "h": 774
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 991,
-              "h": 245
+              "y": 839,
+              "h": 93
             }
           ],
-          "pageHeight": 1236
+          "pageHeight": 932
         }
       ]
     }
   ],
   "findings": [
-    {
-      "code": "QA_CLS_HIGH",
-      "severity": "warning",
-      "message": "The page shifts while loading (CLS 0.12).",
-      "viewports": [
-        768
-      ],
-      "page": "contact",
-      "detail": {
-        "cls": 0.12
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "1 tap target(s) are smaller than 44px, e.g. \"All projects →\" (104x20).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "",
-      "sectionId": "selected",
-      "detail": {
-        "count": 1,
-        "example": "section#selected > div.wrap > p:nth-of-type(2) > a",
-        "w": 104.1,
-        "h": 20
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "4 tap target(s) are smaller than 44px, e.g. \"Work\" (35x25).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "",
-      "sectionId": "site-header",
-      "detail": {
-        "count": 4,
-        "example": "div.bar > div.wrap > nav > a:nth-of-type(1)",
-        "w": 35,
-        "h": 25
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "4 tap target(s) are smaller than 44px, e.g. \"Work\" (35x25).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "work",
-      "sectionId": "site-header",
-      "detail": {
-        "count": 4,
-        "example": "div.bar > div.wrap > nav > a:nth-of-type(1)",
-        "w": 35,
-        "h": 25
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "4 tap target(s) are smaller than 44px, e.g. \"Work\" (35x25).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "contact",
-      "sectionId": "site-header",
-      "detail": {
-        "count": 4,
-        "example": "div.bar > div.wrap > nav > a:nth-of-type(1)",
-        "w": 35,
-        "h": 25
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "4 tap target(s) are smaller than 44px, e.g. \"all\" (57x33).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "work",
-      "sectionId": "work-intro",
-      "detail": {
-        "count": 4,
-        "example": "section#work-intro > div.wrap > div.filters > button:nth-of-type(1)",
-        "w": 57,
-        "h": 33
-      }
-    },
     {
       "code": "QA_A11Y_HEADING_ORDER",
       "severity": "info",
@@ -547,7 +450,7 @@
   ],
   "summary": {
     "errors": 0,
-    "warnings": 6,
+    "warnings": 0,
     "info": 1
   },
   "blocked": false,

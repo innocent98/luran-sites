@@ -2,25 +2,26 @@
 import type { BundleInput } from "../../src/bundle/schema";
 
 const css = `
-:root{--navy:#14213d;--navy2:#1d2f55;--brass:#b08d4a;--paper:#fbfaf7;--ink:#1c2230;--muted:#586075;--line:#dcd8cd}
+:root{--navy:#14213d;--navy2:#1d2f55;--brass:#b08d4a;--brass-text:#7a5a1c;--paper:#fbfaf7;--ink:#1c2230;--muted:#586075;--line:#dcd8cd}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.7 "Source Sans 3","Inter",system-ui,sans-serif}
 h1,h2,h3{font-family:"Playfair Display",Georgia,serif;font-weight:600;line-height:1.18;margin:0 0 .55em;color:var(--navy)}
 h1{font-size:clamp(2.2rem,5vw,3.7rem)}h2{font-size:clamp(1.7rem,3vw,2.3rem)}h3{font-size:1.2rem}
 p{margin:0 0 1em}a{color:var(--navy2)}
 .wrap{max-width:1100px;margin:0 auto;padding:0 28px}
-[data-luran-section]{padding:76px 0}
+main>[data-luran-section]{padding:76px 0}
 .rule{width:56px;height:3px;background:var(--brass);margin:0 0 22px;border:0}
-.kicker{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);font-weight:700;margin-bottom:12px}
+.kicker{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--brass-text);font-weight:700;margin-bottom:12px}
+.hero .kicker,.dark .kicker{color:var(--brass)}
 .btn{display:inline-block;background:var(--navy);color:#fff;padding:14px 28px;text-decoration:none;font-weight:600;letter-spacing:.02em;border:0;cursor:pointer;font-size:.95rem}
 .btn:hover{background:var(--navy2)}.btn.gold{background:var(--brass);color:#14213d}.btn.gold:hover{background:#c49f58}
 .topbar{background:var(--navy);color:#cfd6e6;font-size:.85rem}.topbar .wrap{display:flex;justify-content:space-between;gap:16px;padding-top:9px;padding-bottom:9px;flex-wrap:wrap}
-.topbar a{color:#fff}
+.topbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}
 .masthead{background:#fff;border-bottom:1px solid var(--line)}
 .masthead .wrap{display:flex;align-items:center;justify-content:space-between;height:84px;gap:20px}
-.crest{font-family:"Playfair Display",serif;font-size:1.5rem;color:var(--navy);text-decoration:none;font-weight:700;line-height:1.1}
-.crest small{display:block;font:600 .68rem "Source Sans 3",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--brass);margin-top:4px}
-.mnav{display:flex;gap:30px}.mnav a{text-decoration:none;color:var(--ink);font-weight:600;font-size:.95rem}.mnav a:hover{color:var(--brass)}
+.crest{display:inline-block;padding:8px 0;font-family:"Playfair Display",serif;font-size:1.5rem;color:var(--navy);text-decoration:none;font-weight:700;line-height:1.1}
+.crest small{display:block;font:600 .68rem "Source Sans 3",sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--brass-text);margin-top:4px}
+.mnav{display:flex;gap:30px}.mnav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;text-decoration:none;color:var(--ink);font-weight:600;font-size:.95rem}.mnav a:hover{color:var(--brass)}
 .hero{background:linear-gradient(135deg,var(--navy) 0,var(--navy2) 100%);color:#e6eaf3;padding:110px 0 100px}
 .hero h1{color:#fff;max-width:18ch}.hero p{font-size:1.2rem;max-width:52ch;color:#cfd6e6}
 .hero .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
@@ -29,18 +30,21 @@ p{margin:0 0 1em}a{color:var(--navy2)}
 .area p{color:var(--muted);margin:0}
 .proc{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
 .proc div{counter-increment:s}.proc div::before{content:"0" counter(s);font-family:"Playfair Display",serif;font-size:2.4rem;color:var(--brass);display:block;margin-bottom:6px}
-.faq details{border-bottom:1px solid var(--line);padding:18px 0}.faq summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:1.05rem}.faq details p{margin:12px 0 0;color:var(--muted)}
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}.faq summary{display:block;padding:12px 0;cursor:pointer;font-weight:700;color:var(--navy);font-size:1.05rem}.faq details p{margin:12px 0 0;color:var(--muted)}
 .two{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:start}
 .box{background:#fff;border:1px solid var(--line);padding:34px}
 .dark{background:var(--navy);color:#d7ddea}.dark h2{color:#fff}
-.foot{background:#0e1730;color:#a9b3cb;padding:50px 0;font-size:.92rem}.foot .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}.foot a{color:#fff}
-@media (max-width:820px){[data-luran-section]{padding:52px 0}.areas,.proc,.two{grid-template-columns:1fr}.mnav{gap:16px;flex-wrap:wrap;justify-content:flex-end}.masthead .wrap{height:auto;padding-top:14px;padding-bottom:14px}.hero{padding:70px 0}}
+.foot{background:#0e1730;color:#a9b3cb;padding:50px 0;font-size:.92rem}.foot .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}.foot a{color:#fff;display:inline-block;padding:11px 0}
+luran-hours,luran-map,luran-form{display:block}luran-hours{min-height:15rem}luran-map{aspect-ratio:3/2;overflow:hidden;background:var(--line)}luran-map iframe{display:block;width:100%;height:100%;border:0}luran-form{min-height:44rem}
+luran-form select,luran-form input,luran-form textarea{min-height:44px}
+@media (max-width:820px){main>[data-luran-section]{padding:52px 0}.areas,.proc,.two{grid-template-columns:1fr}.mnav{gap:16px;flex-wrap:wrap;justify-content:flex-end}.masthead .wrap{height:auto;padding-top:14px;padding-bottom:14px}.hero{padding:70px 0}}
 `.trim();
 
 const js = `
 (function(){
+  // one answer open at a time: when one opens, the others are closed (the open attribute is read and removed, never assigned)
   var d=document.querySelectorAll('.faq details');
-  d.forEach(function(el){el.addEventListener('toggle',function(){if(el.open){d.forEach(function(o){if(o!==el){o.open=false;}});}});});
+  d.forEach(function(el){el.addEventListener('toggle',function(){if(el.hasAttribute('open')){d.forEach(function(o){if(o!==el){o.removeAttribute('open');}});}});});
 })();
 `.trim();
 
@@ -49,7 +53,7 @@ export const law: BundleInput = {
   meta: { title: "Okoro & Partners | Commercial and property lawyers", description: "Commercial, property and dispute resolution advice for businesses and families.", lang: "en", themeColor: "#14213d" },
   layout: {
     header: { id: "site-header", html: `<div class="topbar"><div class="wrap"><span>Free first conversation for new clients</span><a href="/contact">Book a consultation</a></div></div><div class="masthead"><div class="wrap"><a class="crest" href="/">Okoro &amp; Partners<small>Solicitors</small></a><nav class="mnav" aria-label="Main"><a href="/">Home</a><a href="/practice-areas">Practice areas</a><a href="/contact">Contact</a></nav></div></div>` },
-    footer: { id: "site-footer", html: `<div class="wrap"><div><strong style="color:#fff;font-family:'Playfair Display',serif;font-size:1.2rem">Okoro &amp; Partners</strong><p style="margin-top:8px;max-width:44ch">This website gives general information and is not legal advice. Contact us to discuss your situation.</p></div><div><a href="/practice-areas">Practice areas</a><br><a href="/contact">Contact</a></div></div>` },
+    footer: { id: "site-footer", html: `<div class="foot"><div class="wrap"><div><strong style="color:#fff;font-family:'Playfair Display',serif;font-size:1.2rem">Okoro &amp; Partners</strong><p style="margin-top:8px;max-width:44ch">This website gives general information and is not legal advice. Contact us to discuss your situation.</p></div><div><a href="/practice-areas">Practice areas</a><br><a href="/contact">Contact</a></div></div></div>` },
   },
   pages: [
     {
