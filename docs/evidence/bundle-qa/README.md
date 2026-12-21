@@ -1,0 +1,3 @@
+# Evidence: the QA worker on bundle sites
+
+Written by `npx tsx scripts/bundle-qa-evidence.ts` (see `docs/sop/bundle-qa.md`, "Evidence"). Each `<name>.json` is the worker's full `QaReport` for one site; `summary.json` lists them. Sites: the four corpus sites (`fixtures/bundles/valid`), the same four with every image slot bound, the three seeded defects (`fixtures/qa/bundles`), and one draft (published restaurant, draft = the overflowing one, checked with a preview token). Served by the renderer's own response builders, external hosts answered locally, so a rerun gives the same findings (timings and ids differ). No secrets: the draft token is the placeholder `draft-token-placeholder-not-a-secret`, and no report contains it.

@@ -7,7 +7,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import type { Browser, Page } from "playwright-core";
-import { analyzePage, DEFAULT_BUDGET, type AxeViolation, type Budget, type ConsoleRecord } from "./analyze";
+import { analyzePage, DEFAULT_BUDGET, mergeCsp, overflowFindings, type AxeViolation, type Budget, type ConsoleRecord } from "./analyze";
 import { launchBrowser } from "./browser";
 import { AXE_SKIP_RULES } from "./codes";
 import { COLLECT_SCRIPT, HIDE_TEXT_CSS } from "./collect-script";
@@ -18,7 +18,7 @@ import { safeFetch, type SafeFetchOptions } from "./safe-fetch";
 import { isBlocked, mergeFindings, summarize } from "./report";
 import { decodePng, samplePixels } from "./sample";
 import type { Rgba } from "./color";
-import { DEFAULT_VIEWPORTS, type Finding, type NetworkRecord, type PageMetrics, type QaReport, type RawPage, type Viewport, type ViewportReport } from "./types";
+import { DEFAULT_VIEWPORTS, type CspRecord, type Finding, type NetworkRecord, type PageMetrics, type QaReport, type RawPage, type Viewport, type ViewportReport } from "./types";
 
 const require_ = createRequire(path.join(process.cwd(), "package.json"));
 
@@ -47,6 +47,12 @@ export type QaOptions = {
   /** Only these page paths (default: discover from the home page). */
   pages?: string[];
   /**
+   * Extra widths checked for sideways overflow ONLY (no screenshot, axe or link pass), after the main viewports. Default `[390]` for a
+   * bundle site (a 390px phone is the width AI-written pages overflow at), nothing for a spec site. Findings use the same code,
+   * `QA_OVERFLOW_X`, with the width in `viewports`.
+   */
+  overflowWidths?: number[];
+  /**
    * Check the DRAFT the signed preview token points at, not the published site (see preview-session.ts). The token is
    * exchanged once in Node; every page is then loaded with `?preview=1` and must prove it is a draft. Throws
    * `PreviewError` when it cannot be shown: the caller reports "QA unavailable", never "passed".
@@ -63,6 +69,10 @@ const INIT_SCRIPT = `(() => {
   const q = (window.__qa = { cls: 0, lcp: null, fcp: null });
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) q.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
   try { new PerformanceObserver((l) => { const es = l.getEntries(); q.lcp = es[es.length - 1].startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
+  // Every CSP violation the document reports while its scripts run (the parts runtime and the tenant's own site.js included). Capture phase,
+  // registered before any page script: the event is the browser's own record of what the policy blocked.
+  q.csp = [];
+  try { document.addEventListener('securitypolicyviolation', (e) => { if (q.csp.length < 50) q.csp.push({ directive: e.effectiveDirective || e.violatedDirective || 'unknown', blocked: e.blockedURI || 'inline', file: e.sourceFile || undefined, line: e.lineNumber || undefined, sample: e.sample || undefined }); }, true); } catch (e) {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') q.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
 })();`;
 
@@ -139,7 +149,18 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
 
   try {
     const offOrigin = new Set<string>(); // origins a redirect from the render origin pointed at (never followed)
-    for (const vp of viewports) {
+    let isBundle = false; // learnt from the first page: bundle sites mark every section `data-luran-section`
+    // The main viewports first; then the overflow-only widths, which depend on what the first page turned out to be.
+    const plan: { vp: Viewport; overflowOnly: boolean }[] = viewports.map((v) => ({ vp: v, overflowOnly: false }));
+    let probesAdded = false;
+    for (let i = 0; i < plan.length || !probesAdded; i++) {
+      if (i === plan.length) {
+        probesAdded = true;
+        const widths = (opts.overflowWidths ?? (isBundle ? [390] : [])).filter((w) => !viewports.some((v) => v.width === w));
+        for (const w of widths) plan.push({ vp: { width: w, height: 844, name: "overflow-probe" }, overflowOnly: true });
+        if (i === plan.length) break;
+      }
+      const { vp, overflowOnly } = plan[i];
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
         deviceScaleFactor: 1,
@@ -201,7 +222,12 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           const page = await ctx.newPage();
           const records: { req: import("playwright-core").Request; res?: import("playwright-core").Response; status: number; type: string; failed?: string }[] = [];
           const consoleRecords: ConsoleRecord[] = [];
-          page.on("console", (m) => m.type() === "error" && consoleRecords.push({ kind: "console", text: m.text() }));
+          const cspConsole: string[] = [];
+          page.on("console", (m) => {
+            if (m.type() !== "error") return;
+            consoleRecords.push({ kind: "console", text: m.text() });
+            if (cspConsole.length < 50) cspConsole.push(m.text());
+          });
           page.on("pageerror", (e) => consoleRecords.push({ kind: "pageerror", text: e.message }));
           page.on("response", (r) => records.push({ req: r.request(), res: r, status: r.status(), type: r.request().resourceType() }));
           page.on("requestfailed", (r) => records.push({ req: r, status: 0, type: r.resourceType(), failed: r.failure()?.errorText ?? "failed" }));
@@ -229,14 +255,31 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           tick("goto", t0);
           // A verdict about the wrong page is worse than none: the draft marks itself (`data-preview`), and a published or
           // status page does not. Refuse to go on when the renderer did not hand the draft over.
-          if (preview && !(await page.evaluate("!!document.querySelector('[data-preview=\"1\"]')"))) {
+          // spec drafts carry `data-preview="1"`; a bundle draft is the only bundle page that loads the preview bridge (src/bundle/assemble.ts)
+          if (preview && !(await page.evaluate("!!document.querySelector('[data-preview=\"1\"], script[src$=\"/_luran/preview-bridge.js\"]')"))) {
             await page.close();
             throw new PreviewError(`the renderer did not show the draft for "/${slug}" (it showed the published page or a status page)`);
           }
           await settle(page, vp);
           tick("settle", t0);
           const loadMs = Date.now() - t0;
+          // CSP violations are read now, before anything the WORKER does to the page (axe, the contrast style tag): only what the site did.
+          const cspEvents = (await page.evaluate("window.__qa.csp || []").catch(() => [])) as Omit<CspRecord, "source">[];
+          const csp = mergeCsp(
+            cspEvents.map((e) => ({ ...e, source: "event" as const })),
+            cspConsole,
+          );
+          if (!isBundle && (await page.evaluate("!!document.querySelector('[data-luran-section]')").catch(() => false))) isBundle = true;
           if (opts.mutateDom) await opts.mutateDom(page);
+
+          if (overflowOnly) {
+            // a probe width: sideways overflow only, nothing else is measured or reported for it
+            const rawProbe = (await page.evaluate(COLLECT_SCRIPT)) as RawPage;
+            rawProbe.pageSlug = slug;
+            all.push(...overflowFindings(rawProbe, { viewportWidth: vp.width, page: slug }));
+            await page.close();
+            continue;
+          }
 
           const raw = (await page.evaluate(COLLECT_SCRIPT)) as RawPage;
           raw.pageSlug = slug;
@@ -313,7 +356,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
           for (const [u, s] of await probeAll(external, { external: true, trustedOrigin: base.origin })) statusCache.set(u, s);
 
           tick("links", t0);
-          const findings = analyzePage({ raw, net, console: consoleRecords, metrics, axe, samples, linkStatuses: statusCache, budget });
+          const findings = analyzePage({ raw, net, console: consoleRecords, csp, metrics, axe, samples, linkStatuses: statusCache, budget });
           all.push(...findings);
 
           let shot: string | undefined;
@@ -334,7 +377,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
       } finally {
         await ctx.close();
       }
-      vpReports.push(vpReport);
+      if (!overflowOnly) vpReports.push(vpReport); // a probe width reports findings only: the response lists the viewports that were fully measured
     }
   } finally {
     if (ownBrowser) await browser.close();

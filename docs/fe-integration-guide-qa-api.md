@@ -86,6 +86,108 @@ If the page itself cannot be loaded the response is still `200` with an **error 
 - A site can be **blocked from publishing** by a finding the owner did not cause (e.g. a heading that overflows on phones). The UI must say which section and offer the fix or the visual critique, not just "check failed".
 - If the visual critique edits the site, **show what changed** (the loop records a summary and ops per round) and allow undo; it may shorten text or retarget a link.
 
+## Bundle sites (chat-first builder), added 2026-12-21
+Same request, same response shape; what is new is below. **Provenance:** the findings are copied verbatim from `docs/evidence/bundle-qa/*.json`, produced by running the worker's `runQa` against bundle sites served by the renderer's own response builders (`scripts/bundle-qa-evidence.ts`). They were captured from the worker's `runQa` (not over HTTP); the same codes were then seen over the worker's HTTP endpoint against a live `next dev` renderer (`docs/evidence/bundle-qa/live-http-published.json`, status 200, same envelope as above, only the findings are new). The page hosts in `target`/`detail.file` are local test origins.
+
+- **Two new codes.** `QA_CSP_VIOLATION` (`severity: "error"`, so it sets `blocked: true`) and `QA_UNFILLED_IMAGE_SLOT` (`severity: "warning"`, never blocks). Copy keyed on `code` needs an entry for each; an unknown code must fall back to `message` and `severity`.
+- **`QA_OVERFLOW_X` now also appears with `390` in `viewports`** (a bundle site gets an extra overflow-only pass at 390px); `viewports[]` in the response still lists only 360, 768, 1280. `selector` and `sectionId` are present and name the widest element.
+- **`detail.blocked` is a URL, or `inline`, or `eval`**: do not show it to an owner as is; it is for logs and for the repair prompt.
+- **Field-nesting trap:** on `QA_CSP_VIOLATION` the useful fields are in `detail` (`directive`, `blocked`, `file`, `line`); there is no `selector` and no `sectionId`. `page` is the page it happened on (`""` = home).
+
+```json
+{
+  "code": "QA_OVERFLOW_X",
+  "severity": "error",
+  "message": "The page is 55px wider than a 360px screen, so it scrolls sideways (widest: section#promo > div.wrap > div.promo-banner, 54px past the edge).",
+  "viewports": [
+    360,
+    390
+  ],
+  "page": "",
+  "sectionId": "promo",
+  "selector": "section#promo > div.wrap > div.promo-banner",
+  "detail": {
+    "docScrollWidth": 415,
+    "viewport": 360,
+    "overshootPx": 55,
+    "culprits": [
+      {
+        "selector": "section#promo > div.wrap > div.promo-banner",
+        "sectionId": "promo",
+        "overshoot": 54
+      },
+      {
+        "selector": "section#promo > div.wrap > div.promo-banner > h2",
+        "sectionId": "promo",
+        "overshoot": 30
+      },
+      {
+        "selector": "section#promo > div.wrap > div.promo-banner > p",
+        "sectionId": "promo",
+        "overshoot": 30
+      }
+    ]
+  }
+}
+```
+```json
+{
+  "code": "QA_UNFILLED_IMAGE_SLOT",
+  "severity": "warning",
+  "message": "The picture spot \"chef-portrait\" has no image bound, so a placeholder shows.",
+  "viewports": [
+    360,
+    768,
+    1280
+  ],
+  "page": "",
+  "sectionId": "chef",
+  "selector": "section#chef > div.wrap > div.chef-card > img",
+  "detail": {
+    "slot": "chef-portrait",
+    "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22h"
+  }
+}
+```
+```json
+{
+  "code": "QA_CSP_VIOLATION",
+  "severity": "error",
+  "message": "The page's security policy blocked a img-src load: https://evil.test/pixel.png.",
+  "viewports": [
+    360,
+    768,
+    1280
+  ],
+  "page": "",
+  "detail": {
+    "directive": "img-src",
+    "blocked": "https://evil.test/pixel.png",
+    "source": "event"
+  }
+}
+```
+```json
+{
+  "code": "QA_CSP_VIOLATION",
+  "severity": "error",
+  "message": "The page's security policy blocked a connect-src load: https://evil.test/beacon?x=1.",
+  "viewports": [
+    360,
+    768,
+    1280
+  ],
+  "page": "",
+  "detail": {
+    "directive": "connect-src",
+    "blocked": "https://evil.test/beacon?x=1",
+    "source": "event",
+    "file": "http://ev-seeded-csp.localhost:58667/_luran/site.850b594caf29.js",
+    "line": 6
+  }
+}
+```
+
 ## Verification table
 | Behaviour | Status |
 |---|---|
@@ -96,3 +198,6 @@ If the page itself cannot be loaded the response is still `200` with an **error 
 | 500 shape | **not verified live** |
 | Behaviour on a real public (non-localhost) URL | **not verified**: only `.localhost` targets were exercised |
 | Critique loop as an HTTP endpoint | does not exist yet (library only) |
+| Bundle sites: finding shapes of `QA_OVERFLOW_X` (390), `QA_UNFILLED_IMAGE_SLOT`, `QA_CSP_VIOLATION` | verified by running the worker's `runQa` on renderer-faithful sites (`docs/evidence/bundle-qa/`); over the HTTP endpoint against a live `next dev` renderer for the published overflow and CSP cases (`live-http-published.json`) |
+| Bundle draft check (preview bridge as the draft marker) | verified against a stand-in that follows the renderer's cookie rules (`src/qa/bundle-qa.test.ts`); **not** against `next dev` with real preview keys |
+| Gate on staging | **off** until the QA VM exists; nothing calls `POST /qa` there |

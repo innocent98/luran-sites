@@ -112,3 +112,13 @@ Plan: `PLAN-chat-first-site-builder.md` section 4 (lead's notes folder). SOP: `d
 - [x] T7 Widget `Luran.open({prompt})` (2026-12-20): vendored widget patched; chat app must act on `luran:prefill` (follow-up); same-origin widget on bundle pages done in the PR D line below
 - [x] Chat widget on bundle pages (2026-12-20, lead-approved CSP deviation): `frame-src` + `LURAN_WIDGET_CHAT_ORIGIN`, same-origin widget, config proxy; backend must send `widget` credentials
 - [x] T8 Docs, public-api bundle section, evidence screenshots (2026-12-20): `docs/evidence/bundle-renderer/`
+
+## Module: Bundle QA (stream S7 of the chat-first site builder; T1 and T3 in this repo, T2 is the backend)
+SOP: `docs/sop/bundle-qa.md`. Runbook: `docs/runbook/qa-service.md`. Branch `feature/bundle-qa`. **The QA gate stays OFF on staging until the QA VM exists (Adebayo's item).**
+
+- [x] T1 QA worker on bundle sites (2026-12-21): published and draft (preview bridge as the draft marker), sections by `data-luran-section`, 360/768/1280 plus a 390px overflow-only pass, `QA_CSP_VIOLATION` (error) and `QA_UNFILLED_IMAGE_SLOT` (warning), overflow now measured on the layout viewport (it was invisible on emulated phones), parent/child text no longer an overlap, tests with the 4 corpus sites and 3 seeded defects, evidence in `docs/evidence/bundle-qa/`
+- [x] T3 Runbook, `docs/qa/service.md` bundle section, finding-code table, SOP (2026-12-21)
+- [ ] T2 Backend: map `QA_CSP_VIOLATION` (blocks) and `QA_UNFILLED_IMAGE_SLOT` (shows, does not block); unknown codes by `severity` (backend repo, separate task)
+- [ ] Corpus follow-up (lead/S3): footer wrapper has no class so `.site-foot` styles never apply (footer contrast 1.0 to 1.7:1 in store-fashion, law-firm, restaurant); eyebrow contrast; `restaurant` `/visit` layout shift
+- [x] Published bundle sites through `next dev` + mock API + the worker's HTTP server (2026-12-21, `docs/evidence/bundle-qa/live-http-published.json`)
+- [ ] Draft route against `next dev` + mock API with real preview keys; QA run on a Linux host and a real https tenant domain (needs the QA VM)

@@ -5,13 +5,19 @@
  * Rects are in page coordinates (viewport rect + scroll offset); the runner scrolls to the top first.
  */
 export const COLLECT_SCRIPT = String.raw`(() => {
-  const vw = window.innerWidth;
+  // The LAYOUT viewport. On an emulated phone, window.innerWidth grows to the width of the widest content (Chrome shrinks the page to fit it),
+  // which would hide exactly the sideways overflow this check exists to find: a 360px phone with a 438px-wide banner reports innerWidth 438.
+  // documentElement.clientWidth stays the device width (360), and scrollWidth is the true content width.
+  const vw = document.documentElement.clientWidth || window.innerWidth;
   const sx = window.scrollX, sy = window.scrollY;
   const SKIP_TAGS = new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','HEAD','META','LINK','TITLE']);
   const round = (n) => Math.round(n * 10) / 10;
   const rectOf = (r) => ({ x: round(r.left + sx), y: round(r.top + sy), w: round(r.width), h: round(r.height) });
   const cs = (el) => getComputedStyle(el);
-  const sectionOf = (el) => { const s = el.closest('[data-section-id]'); return s ? s.getAttribute('data-section-id') : undefined; };
+  // spec sites mark sections data-section-id; bundle sites mark them data-luran-section (src/bundle/assemble.ts)
+  const SECTION_SEL = '[data-section-id],[data-luran-section]';
+  const sectionIdOf = (e) => e.getAttribute('data-section-id') || e.getAttribute('data-luran-section');
+  const sectionOf = (el) => { const s = el.closest(SECTION_SEL); return s ? sectionIdOf(s) : undefined; };
   const selOf = (el) => {
     const parts = []; let e = el; let depth = 0;
     while (e && e.nodeType === 1 && e !== document.body && depth < 4) {
@@ -43,6 +49,10 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     return out;
   };
   const inScroller = (el) => { for (let e = el.parentElement; e && e !== document.documentElement; e = e.parentElement) { const st = cs(e); if (st.overflowX === 'auto' || st.overflowX === 'scroll') return true; } return false; };
+  // A stable number per element, and the numbers of its ancestors: text an element shares with a child (<h1>big <em>word</em> rest</h1>)
+  // is measured as one box that encloses the child's own text, which is not an overlap.
+  const uids = new Map(); const uid = (e) => { let n = uids.get(e); if (n === undefined) { n = uids.size + 1; uids.set(e, n); } return n; };
+  const ancestorIds = (el) => { const out = []; for (let e = el.parentElement; e && e !== document.documentElement; e = e.parentElement) out.push(uid(e)); return out; };
   const box = (el) => ({ selector: selOf(el), sectionId: sectionOf(el), tag: el.tagName.toLowerCase(), text: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 60), rect: rectOf(el.getBoundingClientRect()) });
 
   const all = [...document.body.querySelectorAll('*')].filter((el) => !SKIP_TAGS.has(el.tagName) && !el.closest('svg') && !el.closest('script,style'));
@@ -70,7 +80,7 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     if (u.r <= 0 || u.b + sy <= 0) continue; // parked off-screen on purpose (skip links)
     const text = own.map((n) => n.textContent).join(' ').trim().replace(/\s+/g, ' ');
     const rect = rectOf(tr);
-    texts.push({ selector: selOf(el), sectionId: sectionOf(el), text: text.slice(0, 80), rect, color: st.color, fontSizePx: parseFloat(st.fontSize), fontWeight: parseInt(st.fontWeight, 10) || 400, opacity: effectiveOpacity(el), bg: null, complex: false, fixed: inFixed(el), scroller: inScroller(el), textFill: st.webkitTextFillColor });
+    texts.push({ selector: selOf(el), sectionId: sectionOf(el), text: text.slice(0, 80), rect, color: st.color, fontSizePx: parseFloat(st.fontSize), fontWeight: parseInt(st.fontWeight, 10) || 400, opacity: effectiveOpacity(el), bg: null, complex: false, fixed: inFixed(el), scroller: inScroller(el), textFill: st.webkitTextFillColor, eid: uid(el), anc: ancestorIds(el) });
 
     // clipped by a hidden-overflow ancestor (not a scroller, not an intentional ellipsis/line-clamp)
     const lineClamp = st.webkitLineClamp && st.webkitLineClamp !== 'none';
@@ -106,6 +116,13 @@ export const COLLECT_SCRIPT = String.raw`(() => {
       if (clipped) continue;
       overflowX.push({ ...box(el), overshoot: round(over) });
     }
+    // every candidate was filtered out (a clipping ancestor, a scroller) yet the page still scrolls sideways: name the widest element
+    // anyway, so the finding always carries a selector to start from
+    if (!overflowX.length) {
+      let widest = null; let widestOver = 0;
+      for (const el of all) { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; const o = Math.max(r.right - vw, -r.left); if (o > widestOver) { widestOver = o; widest = el; } }
+      if (widest) overflowX.push({ ...box(widest), overshoot: round(widestOver) });
+    }
     overflowX.sort((a, b) => b.overshoot - a.overshoot);
   }
 
@@ -129,7 +146,7 @@ export const COLLECT_SCRIPT = String.raw`(() => {
   for (const el of document.body.querySelectorAll('img')) {
     const st = cs(el);
     const r = el.getBoundingClientRect();
-    images.push({ selector: selOf(el), sectionId: sectionOf(el), src: el.currentSrc || el.getAttribute('src') || '', alt: el.hasAttribute('alt') ? el.getAttribute('alt') : null, role: el.getAttribute('role'), naturalW: el.naturalWidth, naturalH: el.naturalHeight, renderedW: round(r.width), renderedH: round(r.height), complete: el.complete, visible: visible(el, st) && r.width > 0 && r.height > 0 });
+    images.push({ selector: selOf(el), sectionId: sectionOf(el), slot: el.hasAttribute('data-slot') ? (el.getAttribute('data-slot') || '') : null, srcAttr: el.getAttribute('src'), src: el.currentSrc || el.getAttribute('src') || '', alt: el.hasAttribute('alt') ? el.getAttribute('alt') : null, role: el.getAttribute('role'), naturalW: el.naturalWidth, naturalH: el.naturalHeight, renderedW: round(r.width), renderedH: round(r.height), complete: el.complete, visible: visible(el, st) && r.width > 0 && r.height > 0 });
   }
 
   // ---- links ----
@@ -143,7 +160,7 @@ export const COLLECT_SCRIPT = String.raw`(() => {
   }
 
   const bb = document.body.getBoundingClientRect();
-  const sections = [...document.querySelectorAll('[data-section-id]')].map((e) => { const r = e.getBoundingClientRect(); return { id: e.getAttribute('data-section-id'), type: e.getAttribute('data-section-type'), y: Math.round(r.top + sy), h: Math.round(r.height) }; });
+  const sections = [...document.querySelectorAll(SECTION_SEL)].map((e) => { const r = e.getBoundingClientRect(); return { id: sectionIdOf(e), type: e.getAttribute('data-section-type') || e.tagName.toLowerCase(), y: Math.round(r.top + sy), h: Math.round(r.height) }; });
   return { sections, body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
 })()`;
 

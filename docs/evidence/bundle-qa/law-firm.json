@@ -1,0 +1,848 @@
+{
+  "id": "evidence-law-firm",
+  "target": "http://ev-law-firm.localhost:58465/",
+  "startedAt": "2026-12-21T06:07:13.135Z",
+  "durationMs": 15707,
+  "viewports": [
+    {
+      "viewport": {
+        "width": 360,
+        "height": 740,
+        "name": "mobile"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 36,
+            "fcpMs": 36,
+            "requests": 7,
+            "transferBytes": 24603,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 109,
+            "loadMs": 1076
+          },
+          "findingCount": 8,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 323
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 323,
+              "h": 747
+            },
+            {
+              "id": "areas",
+              "type": "section",
+              "y": 1069,
+              "h": 846
+            },
+            {
+              "id": "process",
+              "type": "section",
+              "y": 1915,
+              "h": 840
+            },
+            {
+              "id": "faq",
+              "type": "section",
+              "y": 2755,
+              "h": 702
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 3456,
+              "h": 306
+            }
+          ],
+          "pageHeight": 3763
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 9,
+            "transferBytes": 23198,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 99,
+            "loadMs": 1021
+          },
+          "findingCount": 7,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 323
+            },
+            {
+              "id": "contact-form",
+              "type": "section",
+              "y": 323,
+              "h": 1687
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2010,
+              "h": 306
+            }
+          ],
+          "pageHeight": 2316
+        },
+        {
+          "slug": "practice-areas",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 5,
+            "transferBytes": 22312,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 63,
+            "loadMs": 923
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 323
+            },
+            {
+              "id": "areas-intro",
+              "type": "section",
+              "y": 323,
+              "h": 340
+            },
+            {
+              "id": "areas-detail",
+              "type": "section",
+              "y": 663,
+              "h": 924
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1587,
+              "h": 306
+            }
+          ],
+          "pageHeight": 1893
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "name": "tablet"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 7,
+            "transferBytes": 24603,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 109,
+            "loadMs": 974
+          },
+          "findingCount": 8,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 218
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 218,
+              "h": 550
+            },
+            {
+              "id": "areas",
+              "type": "section",
+              "y": 767,
+              "h": 640
+            },
+            {
+              "id": "process",
+              "type": "section",
+              "y": 1407,
+              "h": 721
+            },
+            {
+              "id": "faq",
+              "type": "section",
+              "y": 2128,
+              "h": 673
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2801,
+              "h": 277
+            }
+          ],
+          "pageHeight": 3079
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0.223,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 9,
+            "transferBytes": 23198,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 99,
+            "loadMs": 952
+          },
+          "findingCount": 8,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 218
+            },
+            {
+              "id": "contact-form",
+              "type": "section",
+              "y": 218,
+              "h": 1622
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1840,
+              "h": 277
+            }
+          ],
+          "pageHeight": 2117
+        },
+        {
+          "slug": "practice-areas",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 5,
+            "transferBytes": 22312,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 63,
+            "loadMs": 869
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 218
+            },
+            {
+              "id": "areas-intro",
+              "type": "section",
+              "y": 218,
+              "h": 275
+            },
+            {
+              "id": "areas-detail",
+              "type": "section",
+              "y": 493,
+              "h": 728
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1221,
+              "h": 277
+            }
+          ],
+          "pageHeight": 1498
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "name": "desktop"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 7,
+            "transferBytes": 24603,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 109,
+            "loadMs": 976
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 278
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 278,
+              "h": 728
+            },
+            {
+              "id": "areas",
+              "type": "section",
+              "y": 1006,
+              "h": 458
+            },
+            {
+              "id": "process",
+              "type": "section",
+              "y": 1464,
+              "h": 454
+            },
+            {
+              "id": "faq",
+              "type": "section",
+              "y": 1918,
+              "h": 471
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2389,
+              "h": 325
+            }
+          ],
+          "pageHeight": 2714
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0.017,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 9,
+            "transferBytes": 23198,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 99,
+            "loadMs": 945
+          },
+          "findingCount": 4,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 278
+            },
+            {
+              "id": "contact-form",
+              "type": "section",
+              "y": 278,
+              "h": 1157
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1435,
+              "h": 325
+            }
+          ],
+          "pageHeight": 1760
+        },
+        {
+          "slug": "practice-areas",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 5,
+            "transferBytes": 22312,
+            "imageBytes": 0,
+            "jsBytes": 14634,
+            "domNodes": 63,
+            "loadMs": 922
+          },
+          "findingCount": 3,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 278
+            },
+            {
+              "id": "areas-intro",
+              "type": "section",
+              "y": 278,
+              "h": 359
+            },
+            {
+              "id": "areas-detail",
+              "type": "section",
+              "y": 637,
+              "h": 567
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1204,
+              "h": 325
+            }
+          ],
+          "pageHeight": 1530
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 2.98:1): \"What we do\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "areas",
+      "detail": {
+        "count": 1,
+        "worstRatio": 2.98,
+        "required": 4.5,
+        "example": "section#areas > div.wrap > p.kicker",
+        "text": "What we do",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 12.8
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 2.98:1): \"Practice areas\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "practice-areas",
+      "sectionId": "areas-intro",
+      "detail": {
+        "count": 1,
+        "worstRatio": 2.98,
+        "required": 4.5,
+        "example": "section#areas-intro > div.wrap > p.kicker:nth-of-type(1)",
+        "text": "Practice areas",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 12.8
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 2.98:1): \"Contact\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "contact",
+      "sectionId": "contact-form",
+      "detail": {
+        "count": 1,
+        "worstRatio": 2.98,
+        "required": 4.5,
+        "example": "section#contact-form > div.wrap.two > div:nth-of-type(1) > p.kicker:nth-of-type(1)",
+        "text": "Contact",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 12.8
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 2.98:1): \"Questions\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "faq",
+      "detail": {
+        "count": 1,
+        "worstRatio": 2.98,
+        "required": 4.5,
+        "example": "section#faq > div.wrap.two > div:nth-of-type(1) > p.kicker",
+        "text": "Questions",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 12.8
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 2.98:1): \"How it works\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "process",
+      "detail": {
+        "count": 1,
+        "worstRatio": 2.98,
+        "required": 4.5,
+        "example": "section#process > div.wrap > p.kicker",
+        "text": "How it works",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 12.8
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 1.04:1): \"Okoro & Partners\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "worstRatio": 1.04,
+        "required": 3,
+        "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+        "text": "Okoro & Partners",
+        "color": "rgb(255, 255, 255)",
+        "fontSizePx": 19.2
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 1.04:1): \"Okoro & Partners\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "contact",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "worstRatio": 1.04,
+        "required": 3,
+        "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+        "text": "Okoro & Partners",
+        "color": "rgb(255, 255, 255)",
+        "fontSizePx": 19.2
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 1.04:1): \"Okoro & Partners\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "practice-areas",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "worstRatio": 1.04,
+        "required": 3,
+        "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+        "text": "Okoro & Partners",
+        "color": "rgb(255, 255, 255)",
+        "fontSizePx": 19.2
+      }
+    },
+    {
+      "code": "QA_CLS_HIGH",
+      "severity": "warning",
+      "message": "The page shifts while loading (CLS 0.22).",
+      "viewports": [
+        768
+      ],
+      "page": "contact",
+      "detail": {
+        "cls": 0.223
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.11:1, needs 4.5:1): \"Solicitors\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.11,
+        "required": 4.5,
+        "example": "div.masthead:nth-of-type(2) > div.wrap > a.crest > small",
+        "text": "Solicitors",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 10.88
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.11:1, needs 4.5:1): \"Solicitors\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "contact",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.11,
+        "required": 4.5,
+        "example": "div.masthead:nth-of-type(2) > div.wrap > a.crest > small",
+        "text": "Solicitors",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 10.88
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.11:1, needs 4.5:1): \"Solicitors\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "practice-areas",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.11,
+        "required": 4.5,
+        "example": "div.masthead:nth-of-type(2) > div.wrap > a.crest > small",
+        "text": "Solicitors",
+        "color": "rgb(176, 141, 74)",
+        "fontSizePx": 10.88
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Select… Commercial Property Disputes Not sure\" (234x40).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "contact",
+      "sectionId": "contact-form",
+      "detail": {
+        "count": 1,
+        "example": "select#lp1-choice",
+        "w": 234,
+        "h": 40.3
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "2 tap target(s) are smaller than 44px, e.g. \"How do fees work?\" (304x29).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "faq",
+      "detail": {
+        "count": 2,
+        "example": "div:nth-of-type(1) > div.faq > details:nth-of-type(2) > summary",
+        "w": 304,
+        "h": 28.5
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Practice areas\" (108x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "example": "footer#site-footer > div.wrap > div:nth-of-type(2) > a:nth-of-type(1)",
+        "w": 108.3,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Practice areas\" (108x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "contact",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "example": "footer#site-footer > div.wrap > div:nth-of-type(2) > a:nth-of-type(1)",
+        "w": 108.3,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Practice areas\" (108x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "practice-areas",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "example": "footer#site-footer > div.wrap > div:nth-of-type(2) > a:nth-of-type(1)",
+        "w": 108.3,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"Book a consultation\" (124x23).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 4,
+        "example": "header#site-header > div.topbar:nth-of-type(1) > div.wrap > a",
+        "w": 124.1,
+        "h": 23.1
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"Book a consultation\" (124x23).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "contact",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 4,
+        "example": "header#site-header > div.topbar:nth-of-type(1) > div.wrap > a",
+        "w": 124.1,
+        "h": 23.1
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"Book a consultation\" (124x23).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "practice-areas",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 4,
+        "example": "header#site-header > div.topbar:nth-of-type(1) > div.wrap > a",
+        "w": 124.1,
+        "h": 23.1
+      }
+    },
+    {
+      "code": "QA_A11Y_HEADING_ORDER",
+      "severity": "info",
+      "message": "Heading levels should only increase by one (1 element).",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "contact",
+      "selector": "h3:nth-child(1)",
+      "detail": {
+        "rule": "heading-order",
+        "impact": "moderate",
+        "count": 1,
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+      }
+    }
+  ],
+  "summary": {
+    "errors": 8,
+    "warnings": 12,
+    "info": 1
+  },
+  "blocked": true,
+  "notVerified": [
+    "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+    "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+    "External links were not probed (only internal links and anchors).",
+    "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+    "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter."
+  ],
+  "tools": {
+    "playwright": "1.66.1",
+    "axe": "4.14.1",
+    "browser": "chromium"
+  }
+}

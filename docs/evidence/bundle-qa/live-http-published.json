@@ -1,0 +1,1115 @@
+{
+  "seeded-overflow": {
+    "id": "qa-mxwvtp3u-6lvd",
+    "target": "http://seeded-overflow.localhost:3100/",
+    "startedAt": "2026-12-21T06:16:38.491Z",
+    "durationMs": 10243,
+    "viewports": [
+      {
+        "viewport": {
+          "width": 360,
+          "height": 740,
+          "name": "mobile"
+        },
+        "pages": [
+          {
+            "slug": "",
+            "screenshot": "/qa/qa-mxwvtp3u-6lvd/360-home.png",
+            "metrics": {
+              "cls": 0.002,
+              "lcpMs": 628,
+              "fcpMs": 628,
+              "requests": 11,
+              "transferBytes": 102756,
+              "imageBytes": 522,
+              "jsBytes": 15251,
+              "domNodes": 71,
+              "loadMs": 2137
+            },
+            "findingCount": 5,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "hero",
+                "type": "section",
+                "y": 168,
+                "h": 744
+              },
+              {
+                "id": "strip",
+                "type": "section",
+                "y": 912,
+                "h": 126
+              },
+              {
+                "id": "promo",
+                "type": "section",
+                "y": 1038,
+                "h": 269
+              },
+              {
+                "id": "popular",
+                "type": "section",
+                "y": 1307,
+                "h": 261
+              },
+              {
+                "id": "reviews",
+                "type": "section",
+                "y": 1569,
+                "h": 144
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 1713,
+                "h": 243
+              }
+            ],
+            "pageHeight": 1956
+          },
+          {
+            "slug": "menu",
+            "screenshot": "/qa/qa-mxwvtp3u-6lvd/360-menu.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 240,
+              "fcpMs": 240,
+              "requests": 9,
+              "transferBytes": 100637,
+              "imageBytes": 0,
+              "jsBytes": 15251,
+              "domNodes": 46,
+              "loadMs": 1287
+            },
+            "findingCount": 2,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "menu-intro",
+                "type": "section",
+                "y": 168,
+                "h": 265
+              },
+              {
+                "id": "menu-list",
+                "type": "section",
+                "y": 433,
+                "h": 136
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 569,
+                "h": 243
+              }
+            ],
+            "pageHeight": 813
+          },
+          {
+            "slug": "visit",
+            "screenshot": "/qa/qa-mxwvtp3u-6lvd/360-visit.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 244,
+              "fcpMs": 244,
+              "requests": 10,
+              "transferBytes": 101225,
+              "imageBytes": 0,
+              "jsBytes": 15251,
+              "domNodes": 81,
+              "loadMs": 1380
+            },
+            "findingCount": 3,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "visit-info",
+                "type": "section",
+                "y": 168,
+                "h": 354
+              },
+              {
+                "id": "book",
+                "type": "section",
+                "y": 522,
+                "h": 971
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 1493,
+                "h": 243
+              }
+            ],
+            "pageHeight": 1736
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_IMG_BROKEN",
+        "severity": "error",
+        "message": "An image failed to load (https://res.cloudinary.com/luran-test/image/upload/v1/qa-slot.png).",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "hero",
+        "selector": "section#hero > div.wrap > div.plate:nth-of-type(2) > img",
+        "detail": {
+          "src": "https://res.cloudinary.com/luran-test/image/upload/v1/qa-slot.png",
+          "status": 404,
+          "failed": null
+        }
+      },
+      {
+        "code": "QA_OVERFLOW_X",
+        "severity": "error",
+        "message": "The page is 55px wider than a 360px screen, so it scrolls sideways (widest: section#promo > div.wrap > div.promo-banner, 54px past the edge).",
+        "viewports": [
+          360,
+          390
+        ],
+        "page": "",
+        "sectionId": "promo",
+        "selector": "section#promo > div.wrap > div.promo-banner",
+        "detail": {
+          "docScrollWidth": 415,
+          "viewport": 360,
+          "overshootPx": 55,
+          "culprits": [
+            {
+              "selector": "section#promo > div.wrap > div.promo-banner",
+              "sectionId": "promo",
+              "overshoot": 54
+            },
+            {
+              "selector": "section#promo > div.wrap > div.promo-banner > h2",
+              "sectionId": "promo",
+              "overshoot": 30
+            },
+            {
+              "selector": "section#promo > div.wrap > div.promo-banner > p",
+              "sectionId": "promo",
+              "overshoot": 30
+            }
+          ]
+        }
+      },
+      {
+        "code": "QA_TEXT_OFFSCREEN",
+        "severity": "error",
+        "message": "Text runs past the edge of the screen: \"Jollof, grilled chicken and plantain for\".",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "promo",
+        "detail": {
+          "count": 1,
+          "example": "section#promo > div.wrap > div.promo-banner > p",
+          "text": "Jollof, grilled chicken and plantain for two. Ask at the counter.",
+          "rightEdge": 387,
+          "viewport": 360
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+        "severity": "info",
+        "message": "Page should contain a level-one heading (1 element).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "selector": "html",
+        "detail": {
+          "rule": "page-has-heading-one",
+          "impact": "moderate",
+          "count": 1,
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+        }
+      }
+    ],
+    "summary": {
+      "errors": 6,
+      "warnings": 3,
+      "info": 1
+    },
+    "blocked": true,
+    "notVerified": [
+      "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+      "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+      "External links were not probed (only internal links and anchors).",
+      "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+      "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter."
+    ],
+    "tools": {
+      "playwright": "1.66.1",
+      "axe": "4.14.1",
+      "browser": "chromium"
+    }
+  },
+  "seeded-csp": {
+    "id": "qa-mxwvtx0n-ez74",
+    "target": "http://seeded-csp.localhost:3100/",
+    "startedAt": "2026-12-21T06:16:48.743Z",
+    "durationMs": 8817,
+    "viewports": [
+      {
+        "viewport": {
+          "width": 360,
+          "height": 740,
+          "name": "mobile"
+        },
+        "pages": [
+          {
+            "slug": "",
+            "screenshot": "/qa/qa-mxwvtx0n-ez74/360-home.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 236,
+              "fcpMs": 236,
+              "requests": 12,
+              "transferBytes": 102723,
+              "imageBytes": 522,
+              "jsBytes": 15332,
+              "domNodes": 69,
+              "loadMs": 1319
+            },
+            "findingCount": 5,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "hero",
+                "type": "section",
+                "y": 168,
+                "h": 744
+              },
+              {
+                "id": "strip",
+                "type": "section",
+                "y": 912,
+                "h": 126
+              },
+              {
+                "id": "tracker",
+                "type": "section",
+                "y": 1038,
+                "h": 144
+              },
+              {
+                "id": "popular",
+                "type": "section",
+                "y": 1182,
+                "h": 261
+              },
+              {
+                "id": "reviews",
+                "type": "section",
+                "y": 1443,
+                "h": 144
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 1587,
+                "h": 243
+              }
+            ],
+            "pageHeight": 1830
+          },
+          {
+            "slug": "menu",
+            "screenshot": "/qa/qa-mxwvtx0n-ez74/360-menu.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 224,
+              "fcpMs": 224,
+              "requests": 9,
+              "transferBytes": 100692,
+              "imageBytes": 0,
+              "jsBytes": 15332,
+              "domNodes": 46,
+              "loadMs": 1253
+            },
+            "findingCount": 3,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "menu-intro",
+                "type": "section",
+                "y": 168,
+                "h": 265
+              },
+              {
+                "id": "menu-list",
+                "type": "section",
+                "y": 433,
+                "h": 136
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 569,
+                "h": 243
+              }
+            ],
+            "pageHeight": 813
+          },
+          {
+            "slug": "visit",
+            "screenshot": "/qa/qa-mxwvtx0n-ez74/360-visit.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 232,
+              "fcpMs": 232,
+              "requests": 10,
+              "transferBytes": 101275,
+              "imageBytes": 0,
+              "jsBytes": 15332,
+              "domNodes": 81,
+              "loadMs": 1302
+            },
+            "findingCount": 4,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "visit-info",
+                "type": "section",
+                "y": 168,
+                "h": 354
+              },
+              {
+                "id": "book",
+                "type": "section",
+                "y": 522,
+                "h": 971
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 1493,
+                "h": 243
+              }
+            ],
+            "pageHeight": 1736
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CSP_VIOLATION",
+        "severity": "error",
+        "message": "The page's security policy blocked a connect-src load: https://evil.test/beacon?x=1.",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "detail": {
+          "directive": "connect-src",
+          "blocked": "https://evil.test/beacon?x=1",
+          "source": "event",
+          "file": "http://seeded-csp.localhost:3100/_luran/site.850b594caf29.js",
+          "line": 6
+        }
+      },
+      {
+        "code": "QA_CSP_VIOLATION",
+        "severity": "error",
+        "message": "The page's security policy blocked a img-src load: https://evil.test/pixel.png.",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "detail": {
+          "directive": "img-src",
+          "blocked": "https://evil.test/pixel.png",
+          "source": "event"
+        }
+      },
+      {
+        "code": "QA_CSP_VIOLATION",
+        "severity": "error",
+        "message": "The page's security policy blocked a connect-src load: https://evil.test/beacon?x=1.",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "detail": {
+          "directive": "connect-src",
+          "blocked": "https://evil.test/beacon?x=1",
+          "source": "event",
+          "file": "http://seeded-csp.localhost:3100/_luran/site.850b594caf29.js",
+          "line": 6
+        }
+      },
+      {
+        "code": "QA_CSP_VIOLATION",
+        "severity": "error",
+        "message": "The page's security policy blocked a connect-src load: https://evil.test/beacon?x=1.",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "detail": {
+          "directive": "connect-src",
+          "blocked": "https://evil.test/beacon?x=1",
+          "source": "event",
+          "file": "http://seeded-csp.localhost:3100/_luran/site.850b594caf29.js",
+          "line": 6
+        }
+      },
+      {
+        "code": "QA_IMG_BROKEN",
+        "severity": "error",
+        "message": "An image failed to load (https://res.cloudinary.com/luran-test/image/upload/v1/qa-slot.png).",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "hero",
+        "selector": "section#hero > div.wrap > div.plate:nth-of-type(2) > img",
+        "detail": {
+          "src": "https://res.cloudinary.com/luran-test/image/upload/v1/qa-slot.png",
+          "status": 404,
+          "failed": null
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+        "severity": "info",
+        "message": "Page should contain a level-one heading (1 element).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "selector": "html",
+        "detail": {
+          "rule": "page-has-heading-one",
+          "impact": "moderate",
+          "count": 1,
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+        }
+      }
+    ],
+    "summary": {
+      "errors": 8,
+      "warnings": 3,
+      "info": 1
+    },
+    "blocked": true,
+    "notVerified": [
+      "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+      "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+      "External links were not probed (only internal links and anchors).",
+      "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+      "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter."
+    ],
+    "tools": {
+      "playwright": "1.66.1",
+      "axe": "4.14.1",
+      "browser": "chromium"
+    }
+  },
+  "restaurant": {
+    "id": "qa-mxwvu3tn-o6v6",
+    "target": "http://restaurant.localhost:3100/",
+    "startedAt": "2026-12-21T06:16:57.563Z",
+    "durationMs": 18530,
+    "viewports": [
+      {
+        "viewport": {
+          "width": 360,
+          "height": 740,
+          "name": "mobile"
+        },
+        "pages": [
+          {
+            "slug": "",
+            "screenshot": "/qa/qa-mxwvu3tn-o6v6/360-home.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 252,
+              "fcpMs": 232,
+              "requests": 10,
+              "transferBytes": 103538,
+              "imageBytes": 0,
+              "jsBytes": 15241,
+              "domNodes": 97,
+              "loadMs": 1403
+            },
+            "findingCount": 3,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "hero",
+                "type": "section",
+                "y": 168,
+                "h": 799
+              },
+              {
+                "id": "strip",
+                "type": "section",
+                "y": 967,
+                "h": 126
+              },
+              {
+                "id": "popular",
+                "type": "section",
+                "y": 1093,
+                "h": 985
+              },
+              {
+                "id": "reviews",
+                "type": "section",
+                "y": 2078,
+                "h": 733
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 2810,
+                "h": 269
+              }
+            ],
+            "pageHeight": 3079
+          },
+          {
+            "slug": "menu",
+            "screenshot": "/qa/qa-mxwvu3tn-o6v6/360-menu.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 228,
+              "fcpMs": 228,
+              "requests": 9,
+              "transferBytes": 101190,
+              "imageBytes": 0,
+              "jsBytes": 15241,
+              "domNodes": 63,
+              "loadMs": 1300
+            },
+            "findingCount": 3,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "menu-intro",
+                "type": "section",
+                "y": 168,
+                "h": 265
+              },
+              {
+                "id": "menu-list",
+                "type": "section",
+                "y": 433,
+                "h": 859
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 1293,
+                "h": 269
+              }
+            ],
+            "pageHeight": 1562
+          },
+          {
+            "slug": "visit",
+            "screenshot": "/qa/qa-mxwvu3tn-o6v6/360-visit.png",
+            "metrics": {
+              "cls": 0,
+              "lcpMs": 244,
+              "fcpMs": 244,
+              "requests": 29,
+              "transferBytes": 1989670,
+              "imageBytes": 14056,
+              "jsBytes": 1885538,
+              "domNodes": 89,
+              "loadMs": 5411
+            },
+            "findingCount": 5,
+            "sections": [
+              {
+                "id": "site-header",
+                "type": "header",
+                "y": 0,
+                "h": 168
+              },
+              {
+                "id": "visit-info",
+                "type": "section",
+                "y": 168,
+                "h": 827
+              },
+              {
+                "id": "book",
+                "type": "section",
+                "y": 995,
+                "h": 971
+              },
+              {
+                "id": "site-footer",
+                "type": "footer",
+                "y": 1965,
+                "h": 269
+              }
+            ],
+            "pageHeight": 2234
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_CONTRAST_LOW",
+        "severity": "error",
+        "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "sectionId": "site-footer",
+        "detail": {
+          "count": 1,
+          "worstRatio": 1.71,
+          "required": 3,
+          "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
+          "text": "Mama Nkechi’s Kitchen",
+          "color": "rgb(240, 180, 58)",
+          "fontSizePx": 20.8
+        }
+      },
+      {
+        "code": "QA_PERF_TRANSFER",
+        "severity": "warning",
+        "message": "The page downloads 2.0 MB (budget 1.5 MB).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "detail": {
+          "transferBytes": 1989670,
+          "imageBytes": 14056,
+          "jsBytes": 1885538
+        }
+      },
+      {
+        "code": "QA_REQUEST_FAILED",
+        "severity": "warning",
+        "message": "A file failed to load (net::ERR_BLOCKED_BY_CLIENT.Inspector): https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInf",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "detail": {
+          "url": "https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo",
+          "status": 0,
+          "type": "xhr"
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_TAP_TARGET_SMALL",
+        "severity": "warning",
+        "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (38x24).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "sectionId": "site-header",
+        "detail": {
+          "count": 3,
+          "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
+          "w": 37.9,
+          "h": 24.3
+        }
+      },
+      {
+        "code": "QA_UNFILLED_IMAGE_SLOT",
+        "severity": "warning",
+        "message": "The picture spot \"hero-plate\" has no image bound, so a placeholder shows.",
+        "viewports": [
+          360
+        ],
+        "page": "",
+        "sectionId": "hero",
+        "selector": "section#hero > div.wrap > div.plate:nth-of-type(2) > img",
+        "detail": {
+          "slot": "hero-plate",
+          "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22h"
+        }
+      },
+      {
+        "code": "QA_A11Y_HEADING_ORDER",
+        "severity": "info",
+        "message": "Heading levels should only increase by one (1 element).",
+        "viewports": [
+          360
+        ],
+        "page": "menu",
+        "selector": "li[data-id=\"off_jollof\"] > h3",
+        "detail": {
+          "rule": "heading-order",
+          "impact": "moderate",
+          "count": 1,
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+        }
+      },
+      {
+        "code": "QA_A11Y_PAGE_HAS_HEADING_ONE",
+        "severity": "info",
+        "message": "Page should contain a level-one heading (1 element).",
+        "viewports": [
+          360
+        ],
+        "page": "visit",
+        "selector": "html",
+        "detail": {
+          "rule": "page-has-heading-one",
+          "impact": "moderate",
+          "count": 1,
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI"
+        }
+      }
+    ],
+    "summary": {
+      "errors": 3,
+      "warnings": 6,
+      "info": 2
+    },
+    "blocked": true,
+    "notVerified": [
+      "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+      "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+      "External links were not probed (only internal links and anchors).",
+      "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+      "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter."
+    ],
+    "tools": {
+      "playwright": "1.66.1",
+      "axe": "4.14.1",
+      "browser": "chromium"
+    }
+  }
+}
