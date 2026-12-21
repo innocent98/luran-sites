@@ -52,6 +52,9 @@ export type RawText = {
   scroller?: boolean;
   /** `-webkit-text-fill-color` (gradient/clip text sets it transparent). */
   textFill?: string;
+  /** Element number, and the numbers of its ancestors: lets the overlap check skip a parent against its own inline child. */
+  eid?: number;
+  anc?: number[];
 };
 
 export type RawBox = { selector: string; sectionId?: string; tag: string; text: string; rect: Rect };
@@ -61,6 +64,10 @@ export type RawTap = RawBox & { inlineInText: boolean; href?: string };
 export type RawImage = {
   selector: string;
   sectionId?: string;
+  /** Bundle sites: the `data-slot` name of an image the renderer fills from the bundle's assets; null = not a slot. */
+  slot?: string | null;
+  /** The raw `src` attribute (null = absent). `src` below is the resolved `currentSrc`. */
+  srcAttr?: string | null;
   src: string;
   /** null = the attribute is absent; "" = explicitly decorative. */
   alt: string | null;
@@ -95,6 +102,9 @@ export type RawPage = {
   clips: RawClip[];
   nodeCount: number;
 };
+
+/** One Content-Security-Policy violation seen while the page loaded with its scripts running. */
+export type CspRecord = { directive: string; blocked: string; source: "event" | "console"; /** where the offending code lives, when the browser says */ file?: string; line?: number; sample?: string };
 
 export type NetworkRecord = { url: string; status: number; type: string; bytes: number; failed?: string };
 

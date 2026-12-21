@@ -6,7 +6,8 @@ const ORDER: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
 export function mergeFindings(all: Finding[]): Finding[] {
   const by = new Map<string, Finding>();
   for (const f of all) {
-    const key = [f.code, f.page ?? "", f.sectionId ?? "", f.selector ?? "", f.severity].join("|");
+    // `detail.blocked` keeps two different CSP violations on one page apart (they have no selector); other findings have none
+    const key = [f.code, f.page ?? "", f.sectionId ?? "", f.selector ?? "", f.severity, String(f.detail?.blocked ?? "")].join("|");
     const hit = by.get(key);
     if (!hit) by.set(key, { ...f, viewports: [...f.viewports] });
     else for (const v of f.viewports) if (!hit.viewports.includes(v)) hit.viewports.push(v);

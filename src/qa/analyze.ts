@@ -5,7 +5,7 @@
 import { CODES, axeCode, type QaCode } from "./codes";
 import { contrastRatio, over, parseColor, requiredRatio, type Rgba } from "./color";
 import { checkContactLink } from "./link-rules";
-import type { Finding, NetworkRecord, PageMetrics, RawBox, RawPage, RawText, Severity } from "./types";
+import type { CspRecord, Finding, NetworkRecord, PageMetrics, RawBox, RawPage, RawText, Severity } from "./types";
 
 export type Budget = {
   cls: number;
@@ -52,7 +52,7 @@ export function overflowFindings(raw: RawPage, ctx: Ctx): Finding[] {
   if (over > 1) {
     const worst = raw.overflowX[0];
     out.push(
-      mk("QA_OVERFLOW_X", ctx, `The page is ${Math.round(over)}px wider than a ${vw}px screen, so it scrolls sideways.`, {
+      mk("QA_OVERFLOW_X", ctx, `The page is ${Math.round(over)}px wider than a ${vw}px screen, so it scrolls sideways${worst ? ` (widest: ${worst.selector}, ${Math.round(worst.overshoot)}px past the edge)` : ""}.`, {
         sectionId: worst?.sectionId,
         selector: worst?.selector,
         detail: { docScrollWidth: raw.docScrollWidth, viewport: vw, overshootPx: Math.round(over), culprits: raw.overflowX.slice(0, 3).map((o) => ({ selector: o.selector, sectionId: o.sectionId, overshoot: o.overshoot })) },
@@ -105,6 +105,8 @@ export function overlapFindings(raw: RawPage, ctx: Ctx): Finding[] {
       const ix = Math.min(a.rect.x + a.rect.w, b.rect.x + b.rect.w) - Math.max(a.rect.x, b.rect.x);
       const iy = Math.min(a.rect.y + a.rect.h, b.rect.y + b.rect.h) - Math.max(a.rect.y, b.rect.y);
       if (ix <= 1 || iy <= 1) continue;
+      // a parent's text box encloses its inline child's text (<h1>I build <span>fast</span> software</h1>): same sentence, not a collision
+      if ((b.eid !== undefined && a.anc?.includes(b.eid)) || (a.eid !== undefined && b.anc?.includes(a.eid))) continue;
       const ratio = (ix * iy) / Math.min(a.rect.w * a.rect.h, b.rect.w * b.rect.h);
       if (ratio > 0.3) hits.push({ a, b, ratio });
     }
@@ -225,6 +227,16 @@ export function isWeakAlt(alt: string): boolean {
   return WEAK_ALT.some((re) => re.test(a));
 }
 
+/**
+ * A slot with no image bound. The bundle renderer always writes a `src` on `<img data-slot>`: a Cloudinary https URL when an asset is bound,
+ * otherwise its built-in neutral placeholder (a `data:image/svg+xml` URI, src/bundle/assemble.ts NEUTRAL_IMAGE). So "unfilled" is: no src at all,
+ * or a data: image. No import from src/bundle: the QA worker image carries src/qa only.
+ */
+export function isPlaceholderSrc(src: string | null | undefined): boolean {
+  const s = (src ?? "").trim();
+  return s === "" || /^data:image\//i.test(s);
+}
+
 export function imageFindings(raw: RawPage, net: NetworkRecord[], ctx: Ctx, budget: Budget = DEFAULT_BUDGET): Finding[] {
   const byUrl = new Map(net.map((n) => [n.url, n]));
   const out: Finding[] = [];
@@ -236,6 +248,10 @@ export function imageFindings(raw: RawPage, net: NetworkRecord[], ctx: Ctx, budg
       out.push(mk("QA_IMG_ALT_MISSING", ctx, `An image has no alt text (${img.src.split("/").slice(-1)[0].slice(0, 40)}).`, { ...here, detail: { src: img.src } }));
     } else if (img.alt !== null && isWeakAlt(img.alt)) {
       out.push(mk("QA_IMG_ALT_WEAK", ctx, `An image's alt text "${img.alt.slice(0, 40)}" does not describe it.`, { ...here, detail: { src: img.src, alt: img.alt } }));
+    }
+    if (img.slot != null && isPlaceholderSrc(img.srcAttr ?? img.src)) {
+      out.push(mk("QA_UNFILLED_IMAGE_SLOT", ctx, `The picture spot "${img.slot}" has no image bound, so a placeholder shows.`, { ...here, detail: { slot: img.slot, src: (img.srcAttr ?? img.src ?? "").slice(0, 40) } }));
+      continue; // the placeholder is a built-in data: image; its alt and weight are not the owner's to fix
     }
     const failedNet = !rec || rec.status >= 400 || !!rec.failed;
     if (img.complete && img.naturalW === 0 && img.src && failedNet) {
@@ -305,11 +321,59 @@ export function linkFindings(raw: RawPage, ctx: Ctx, statuses: LinkStatuses = ne
 
 export type ConsoleRecord = { kind: "console" | "pageerror"; text: string };
 
+/** A console line the browser writes for a blocked-by-policy load. They are reported once, as QA_CSP_VIOLATION, never as a plain console error too. */
+export const isCspConsoleText = (text: string) => /Content Security Policy|violates the following|Refused to (?:load|execute|apply|connect|frame|create|evaluate|run|send|navigate)/i.test(text);
+
+/** Console lines the browser logs for a CSP block, as records (the `securitypolicyviolation` event normally gets there first). */
+export function cspFromConsole(text: string): CspRecord | null {
+  if (!isCspConsoleText(text)) return null;
+  // What was blocked is named BEFORE "violates the following directive"/"because it violates": a quoted target, a bare URL (fetch: "Fetch API cannot
+  // load <url>. Refused to connect..."), or the words inline/eval. Quotes after that point belong to the directive ('self', 'unsafe-inline').
+  const head = text.split(/ violates | because /i)[0];
+  const quoted = /'([^']{1,300})'/.exec(head)?.[1];
+  const url = /https?:\/\/[^\s'"]+/.exec(head)?.[0]?.replace(/[.,;]+$/, "");
+  const blocked = quoted ?? url ?? (/inline/i.test(head) ? "inline" : /eval|string as code/i.test(head) ? "eval" : "unknown");
+  const directive = /directive:?\s*"([a-z-]+)/i.exec(text)?.[1] ?? "unknown";
+  return { directive, blocked, source: "console" };
+}
+
+/** Event records first; a console line only adds a violation the event listener missed (same blocked target = same violation). */
+export function mergeCsp(events: CspRecord[], consoleTexts: string[]): CspRecord[] {
+  const out = [...events];
+  const seen = new Set(events.map((e) => e.blocked));
+  for (const t of consoleTexts) {
+    const c = cspFromConsole(t);
+    if (c && !seen.has(c.blocked)) {
+      seen.add(c.blocked);
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+/**
+ * Every CSP violation is an ERROR: the page runs under a policy built to stop exactly these (design 5.5), so a tenant file that trips it
+ * is broken for visitors, and the parts runtime and the site's own css/js must produce none. One finding per (directive, blocked target).
+ */
+export function cspFindings(records: CspRecord[], ctx: Ctx): Finding[] {
+  const out: Finding[] = [];
+  const seen = new Set<string>();
+  for (const r of records) {
+    const blocked = r.blocked.length > 200 ? r.blocked.slice(0, 200) + "…" : r.blocked;
+    const key = `${r.directive}|${blocked}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(mk("QA_CSP_VIOLATION", ctx, `The page's security policy blocked ${r.directive === "unknown" ? "something" : `a ${r.directive.replace(/-(elem|attr)$/, "")} load`}: ${blocked}.`, { selector: undefined, detail: { directive: r.directive, blocked, source: r.source, ...(r.file ? { file: r.file.slice(0, 120) } : {}), ...(r.line ? { line: r.line } : {}), ...(r.sample ? { sample: r.sample.slice(0, 80) } : {}) } }));
+  }
+  return out;
+}
+
 export function runtimeFindings(consoleRecords: ConsoleRecord[], net: NetworkRecord[], ctx: Ctx): Finding[] {
   const out: Finding[] = [];
   const seen = new Set<string>();
   for (const c of consoleRecords) {
     if (c.kind === "console" && /^Failed to load resource/i.test(c.text)) continue; // covered by the request check
+    if (c.kind === "console" && isCspConsoleText(c.text)) continue; // covered by the CSP check
     const key = c.kind + c.text.slice(0, 120);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -359,6 +423,8 @@ export type PageInput = {
   console: ConsoleRecord[];
   metrics: PageMetrics;
   axe: AxeViolation[];
+  /** CSP violations collected while the page loaded and its scripts ran (events plus console lines, see mergeCsp). */
+  csp?: CspRecord[];
   samples?: ContrastSamples;
   linkStatuses?: LinkStatuses;
   budget?: Budget;
@@ -375,6 +441,7 @@ export function analyzePage(input: PageInput): Finding[] {
     ...imageFindings(input.raw, input.net, ctx, input.budget),
     ...linkFindings(input.raw, ctx, input.linkStatuses),
     ...runtimeFindings(input.console, input.net, ctx),
+    ...cspFindings(input.csp ?? [], ctx),
     ...metricFindings(input.metrics, ctx, input.budget),
     ...axeFindings(input.axe, ctx),
   ];

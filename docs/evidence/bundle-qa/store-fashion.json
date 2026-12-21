@@ -1,0 +1,803 @@
+{
+  "id": "evidence-store-fashion",
+  "target": "http://ev-store-fashion.localhost:58426/",
+  "startedAt": "2026-12-21T06:06:44.560Z",
+  "durationMs": 14550,
+  "viewports": [
+    {
+      "viewport": {
+        "width": 360,
+        "height": 740,
+        "name": "mobile"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 92,
+            "fcpMs": 64,
+            "requests": 8,
+            "transferBytes": 26581,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 112,
+            "loadMs": 1139
+          },
+          "findingCount": 7,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 172
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 172,
+              "h": 882
+            },
+            {
+              "id": "featured",
+              "type": "section",
+              "y": 1053,
+              "h": 1094
+            },
+            {
+              "id": "values",
+              "type": "section",
+              "y": 2147,
+              "h": 661
+            },
+            {
+              "id": "order",
+              "type": "section",
+              "y": 2808,
+              "h": 492
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 3300,
+              "h": 410
+            }
+          ],
+          "pageHeight": 3710
+        },
+        {
+          "slug": "shop",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 8,
+            "transferBytes": 24490,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 81,
+            "loadMs": 927
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 172
+            },
+            {
+              "id": "shop-intro",
+              "type": "section",
+              "y": 172,
+              "h": 301
+            },
+            {
+              "id": "shop-grid",
+              "type": "section",
+              "y": 473,
+              "h": 950
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1423,
+              "h": 410
+            }
+          ],
+          "pageHeight": 1833
+        },
+        {
+          "slug": "about",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 8,
+            "transferBytes": 24525,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 87,
+            "loadMs": 981
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 172
+            },
+            {
+              "id": "story",
+              "type": "section",
+              "y": 172,
+              "h": 989
+            },
+            {
+              "id": "contact",
+              "type": "section",
+              "y": 1160,
+              "h": 837
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1997,
+              "h": 410
+            }
+          ],
+          "pageHeight": 2407
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "name": "tablet"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 36,
+            "fcpMs": 36,
+            "requests": 8,
+            "transferBytes": 26581,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 112,
+            "loadMs": 992
+          },
+          "findingCount": 7,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 172
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 172,
+              "h": 1261
+            },
+            {
+              "id": "featured",
+              "type": "section",
+              "y": 1433,
+              "h": 776
+            },
+            {
+              "id": "values",
+              "type": "section",
+              "y": 2209,
+              "h": 489
+            },
+            {
+              "id": "order",
+              "type": "section",
+              "y": 2698,
+              "h": 368
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 3066,
+              "h": 410
+            }
+          ],
+          "pageHeight": 3476
+        },
+        {
+          "slug": "shop",
+          "metrics": {
+            "cls": 0.117,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 8,
+            "transferBytes": 24490,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 81,
+            "loadMs": 880
+          },
+          "findingCount": 6,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 172
+            },
+            {
+              "id": "shop-intro",
+              "type": "section",
+              "y": 172,
+              "h": 285
+            },
+            {
+              "id": "shop-grid",
+              "type": "section",
+              "y": 457,
+              "h": 569
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1026,
+              "h": 410
+            }
+          ],
+          "pageHeight": 1436
+        },
+        {
+          "slug": "about",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 8,
+            "transferBytes": 24525,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 87,
+            "loadMs": 942
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 172
+            },
+            {
+              "id": "story",
+              "type": "section",
+              "y": 172,
+              "h": 1337
+            },
+            {
+              "id": "contact",
+              "type": "section",
+              "y": 1509,
+              "h": 781
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2290,
+              "h": 410
+            }
+          ],
+          "pageHeight": 2700
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "name": "desktop"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 8,
+            "transferBytes": 26581,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 112,
+            "loadMs": 1088
+          },
+          "findingCount": 5,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 205
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 205,
+              "h": 1857
+            },
+            {
+              "id": "featured",
+              "type": "section",
+              "y": 2061,
+              "h": 666
+            },
+            {
+              "id": "values",
+              "type": "section",
+              "y": 2728,
+              "h": 356
+            },
+            {
+              "id": "order",
+              "type": "section",
+              "y": 3084,
+              "h": 431
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 3515,
+              "h": 450
+            }
+          ],
+          "pageHeight": 3965
+        },
+        {
+          "slug": "shop",
+          "metrics": {
+            "cls": 0.022,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 8,
+            "transferBytes": 24490,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 81,
+            "loadMs": 938
+          },
+          "findingCount": 3,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 205
+            },
+            {
+              "id": "shop-intro",
+              "type": "section",
+              "y": 205,
+              "h": 364
+            },
+            {
+              "id": "shop-grid",
+              "type": "section",
+              "y": 569,
+              "h": 559
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1128,
+              "h": 450
+            }
+          ],
+          "pageHeight": 1578
+        },
+        {
+          "slug": "about",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 8,
+            "transferBytes": 24525,
+            "imageBytes": 0,
+            "jsBytes": 15066,
+            "domNodes": 87,
+            "loadMs": 958
+          },
+          "findingCount": 3,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 205
+            },
+            {
+              "id": "story",
+              "type": "section",
+              "y": 205,
+              "h": 804
+            },
+            {
+              "id": "contact",
+              "type": "section",
+              "y": 1009,
+              "h": 816
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1824,
+              "h": 450
+            }
+          ],
+          "pageHeight": 2275
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 1.08:1): \"Explore\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 2,
+        "worstRatio": 1.08,
+        "required": 4.5,
+        "example": "footer#site-footer > div.wrap > div.reveal.in:nth-of-type(2) > strong",
+        "text": "Explore",
+        "color": "rgb(255, 255, 255)",
+        "fontSizePx": 17
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 1.08:1): \"Explore\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "shop",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 2,
+        "worstRatio": 1.08,
+        "required": 4.5,
+        "example": "footer#site-footer > div.wrap > div.reveal.in:nth-of-type(2) > strong",
+        "text": "Explore",
+        "color": "rgb(255, 255, 255)",
+        "fontSizePx": 17
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 1.08:1): \"Explore\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "about",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 2,
+        "worstRatio": 1.08,
+        "required": 4.5,
+        "example": "footer#site-footer > div.wrap > div.reveal.in:nth-of-type(2) > strong",
+        "text": "Explore",
+        "color": "rgb(255, 255, 255)",
+        "fontSizePx": 17
+      }
+    },
+    {
+      "code": "QA_CONTRAST_LOW",
+      "severity": "error",
+      "message": "Text is hard to read (contrast 2.36:1): \"How we work\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "values",
+      "detail": {
+        "count": 1,
+        "worstRatio": 2.36,
+        "required": 4.5,
+        "example": "section#values > div.wrap > p.eyebrow.reveal",
+        "text": "How we work",
+        "color": "rgb(196, 98, 58)",
+        "fontSizePx": 12.48
+      }
+    },
+    {
+      "code": "QA_CLS_HIGH",
+      "severity": "warning",
+      "message": "The page shifts while loading (CLS 0.12).",
+      "viewports": [
+        768
+      ],
+      "page": "shop",
+      "detail": {
+        "cls": 0.117
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.78:1, needs 4.5:1): \"Just in\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "featured",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.78,
+        "required": 4.5,
+        "example": "section#featured > div.wrap > p.eyebrow.reveal:nth-of-type(1)",
+        "text": "Just in",
+        "color": "rgb(196, 98, 58)",
+        "fontSizePx": 12.48
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.78:1, needs 4.5:1): \"New season, small batch\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "hero",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.78,
+        "required": 4.5,
+        "example": "section#hero > div.wrap > div.reveal.in:nth-of-type(1) > p.eyebrow:nth-of-type(1)",
+        "text": "New season, small batch",
+        "color": "rgb(196, 98, 58)",
+        "fontSizePx": 12.48
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.78:1, needs 4.5:1): \"The collection\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "shop",
+      "sectionId": "shop-intro",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.78,
+        "required": 4.5,
+        "example": "section#shop-intro > div.wrap > p.eyebrow.reveal:nth-of-type(1)",
+        "text": "The collection",
+        "color": "rgb(196, 98, 58)",
+        "fontSizePx": 12.48
+      }
+    },
+    {
+      "code": "QA_CONTRAST_AA",
+      "severity": "warning",
+      "message": "Text is below the accessibility guideline (3.78:1, needs 4.5:1): \"Our story\".",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "about",
+      "sectionId": "story",
+      "detail": {
+        "count": 1,
+        "worstRatio": 3.78,
+        "required": 4.5,
+        "example": "section#story > div.wrap.split > div.reveal.in:nth-of-type(1) > p.eyebrow:nth-of-type(1)",
+        "text": "Our story",
+        "color": "rgb(196, 98, 58)",
+        "fontSizePx": 12.48
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Our story\" (71x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "example": "footer#site-footer > div.wrap > div.reveal.in:nth-of-type(2) > a:nth-of-type(2)",
+        "w": 71.1,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Our story\" (71x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "shop",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "example": "footer#site-footer > div.wrap > div.reveal.in:nth-of-type(2) > a:nth-of-type(2)",
+        "w": 71.1,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"Our story\" (71x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "about",
+      "sectionId": "site-footer",
+      "detail": {
+        "count": 1,
+        "example": "footer#site-footer > div.wrap > div.reveal.in:nth-of-type(2) > a:nth-of-type(2)",
+        "w": 71.1,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "2 tap target(s) are smaller than 44px, e.g. \"Adire & Co.\" (113x24).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 2,
+        "example": "header#site-header > div.wrap > a.brand",
+        "w": 113,
+        "h": 24
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "2 tap target(s) are smaller than 44px, e.g. \"Adire & Co.\" (113x24).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "shop",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 2,
+        "example": "header#site-header > div.wrap > a.brand",
+        "w": 113,
+        "h": 24
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "2 tap target(s) are smaller than 44px, e.g. \"Adire & Co.\" (113x24).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "about",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 2,
+        "example": "header#site-header > div.wrap > a.brand",
+        "w": 113,
+        "h": 24
+      }
+    },
+    {
+      "code": "QA_UNFILLED_IMAGE_SLOT",
+      "severity": "warning",
+      "message": "The picture spot \"hero-image\" has no image bound, so a placeholder shows.",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "",
+      "sectionId": "hero",
+      "selector": "section#hero > div.wrap > div.ph.reveal:nth-of-type(2) > img",
+      "detail": {
+        "slot": "hero-image",
+        "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22h"
+      }
+    },
+    {
+      "code": "QA_UNFILLED_IMAGE_SLOT",
+      "severity": "warning",
+      "message": "The picture spot \"story-image\" has no image bound, so a placeholder shows.",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "about",
+      "sectionId": "story",
+      "selector": "section#story > div.wrap.split > div.ph.reveal:nth-of-type(2) > img",
+      "detail": {
+        "slot": "story-image",
+        "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22h"
+      }
+    },
+    {
+      "code": "QA_A11Y_HEADING_ORDER",
+      "severity": "info",
+      "message": "Heading levels should only increase by one (1 element).",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "shop",
+      "selector": "li[data-id=\"off_agbada\"] > h3",
+      "detail": {
+        "rule": "heading-order",
+        "impact": "moderate",
+        "count": 1,
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+      }
+    }
+  ],
+  "summary": {
+    "errors": 4,
+    "warnings": 13,
+    "info": 1
+  },
+  "blocked": true,
+  "notVerified": [
+    "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+    "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+    "External links were not probed (only internal links and anchors).",
+    "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+    "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter."
+  ],
+  "tools": {
+    "playwright": "1.66.1",
+    "axe": "4.14.1",
+    "browser": "chromium"
+  }
+}

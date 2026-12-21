@@ -1,0 +1,566 @@
+{
+  "id": "evidence-portfolio-developer-slots-bound",
+  "target": "http://ev-portfolio-developer-slots-bound.localhost:58550/",
+  "startedAt": "2026-12-21T06:07:58.956Z",
+  "durationMs": 14012,
+  "viewports": [
+    {
+      "viewport": {
+        "width": 360,
+        "height": 740,
+        "name": "mobile"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 7,
+            "transferBytes": 24719,
+            "imageBytes": 128,
+            "jsBytes": 14966,
+            "domNodes": 99,
+            "loadMs": 1072
+          },
+          "findingCount": 2,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 169
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 169,
+              "h": 651
+            },
+            {
+              "id": "selected",
+              "type": "section",
+              "y": 820,
+              "h": 1486
+            },
+            {
+              "id": "about",
+              "type": "section",
+              "y": 2306,
+              "h": 744
+            },
+            {
+              "id": "talk",
+              "type": "section",
+              "y": 3050,
+              "h": 455
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 3505,
+              "h": 197
+            }
+          ],
+          "pageHeight": 3702
+        },
+        {
+          "slug": "work",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 6,
+            "transferBytes": 23298,
+            "imageBytes": 128,
+            "jsBytes": 14966,
+            "domNodes": 73,
+            "loadMs": 966
+          },
+          "findingCount": 3,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 169
+            },
+            {
+              "id": "work-intro",
+              "type": "section",
+              "y": 169,
+              "h": 323
+            },
+            {
+              "id": "work-grid",
+              "type": "section",
+              "y": 492,
+              "h": 1538
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2030,
+              "h": 197
+            }
+          ],
+          "pageHeight": 2227
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 24,
+            "fcpMs": 24,
+            "requests": 6,
+            "transferBytes": 21759,
+            "imageBytes": 0,
+            "jsBytes": 14966,
+            "domNodes": 59,
+            "loadMs": 884
+          },
+          "findingCount": 1,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 169
+            },
+            {
+              "id": "contact-form",
+              "type": "section",
+              "y": 169,
+              "h": 660
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 829,
+              "h": 197
+            }
+          ],
+          "pageHeight": 1027
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 768,
+        "height": 1024,
+        "name": "tablet"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 7,
+            "transferBytes": 24719,
+            "imageBytes": 128,
+            "jsBytes": 14966,
+            "domNodes": 99,
+            "loadMs": 978
+          },
+          "findingCount": 2,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 217
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 217,
+              "h": 653
+            },
+            {
+              "id": "selected",
+              "type": "section",
+              "y": 870,
+              "h": 1110
+            },
+            {
+              "id": "about",
+              "type": "section",
+              "y": 1980,
+              "h": 590
+            },
+            {
+              "id": "talk",
+              "type": "section",
+              "y": 2570,
+              "h": 364
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2934,
+              "h": 245
+            }
+          ],
+          "pageHeight": 3179
+        },
+        {
+          "slug": "work",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 6,
+            "transferBytes": 23298,
+            "imageBytes": 128,
+            "jsBytes": 14966,
+            "domNodes": 73,
+            "loadMs": 882
+          },
+          "findingCount": 3,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 217
+            },
+            {
+              "id": "work-intro",
+              "type": "section",
+              "y": 217,
+              "h": 390
+            },
+            {
+              "id": "work-grid",
+              "type": "section",
+              "y": 607,
+              "h": 900
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1507,
+              "h": 245
+            }
+          ],
+          "pageHeight": 1752
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0.12,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 6,
+            "transferBytes": 21759,
+            "imageBytes": 0,
+            "jsBytes": 14966,
+            "domNodes": 59,
+            "loadMs": 887
+          },
+          "findingCount": 2,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 217
+            },
+            {
+              "id": "contact-form",
+              "type": "section",
+              "y": 217,
+              "h": 727
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 944,
+              "h": 245
+            }
+          ],
+          "pageHeight": 1190
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 800,
+        "name": "desktop"
+      },
+      "pages": [
+        {
+          "slug": "",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 7,
+            "transferBytes": 24719,
+            "imageBytes": 128,
+            "jsBytes": 14966,
+            "domNodes": 99,
+            "loadMs": 1019
+          },
+          "findingCount": 0,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 217
+            },
+            {
+              "id": "hero",
+              "type": "section",
+              "y": 217,
+              "h": 732
+            },
+            {
+              "id": "selected",
+              "type": "section",
+              "y": 949,
+              "h": 717
+            },
+            {
+              "id": "about",
+              "type": "section",
+              "y": 1666,
+              "h": 608
+            },
+            {
+              "id": "talk",
+              "type": "section",
+              "y": 2274,
+              "h": 382
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 2655,
+              "h": 245
+            }
+          ],
+          "pageHeight": 2901
+        },
+        {
+          "slug": "work",
+          "metrics": {
+            "cls": 0,
+            "lcpMs": 32,
+            "fcpMs": 32,
+            "requests": 6,
+            "transferBytes": 23298,
+            "imageBytes": 128,
+            "jsBytes": 14966,
+            "domNodes": 73,
+            "loadMs": 932
+          },
+          "findingCount": 1,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 217
+            },
+            {
+              "id": "work-intro",
+              "type": "section",
+              "y": 217,
+              "h": 437
+            },
+            {
+              "id": "work-grid",
+              "type": "section",
+              "y": 654,
+              "h": 906
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 1560,
+              "h": 245
+            }
+          ],
+          "pageHeight": 1806
+        },
+        {
+          "slug": "contact",
+          "metrics": {
+            "cls": 0.073,
+            "lcpMs": 28,
+            "fcpMs": 28,
+            "requests": 6,
+            "transferBytes": 21759,
+            "imageBytes": 0,
+            "jsBytes": 14966,
+            "domNodes": 59,
+            "loadMs": 887
+          },
+          "findingCount": 0,
+          "sections": [
+            {
+              "id": "site-header",
+              "type": "header",
+              "y": 0,
+              "h": 217
+            },
+            {
+              "id": "contact-form",
+              "type": "section",
+              "y": 217,
+              "h": 774
+            },
+            {
+              "id": "site-footer",
+              "type": "footer",
+              "y": 991,
+              "h": 245
+            }
+          ],
+          "pageHeight": 1236
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "code": "QA_CLS_HIGH",
+      "severity": "warning",
+      "message": "The page shifts while loading (CLS 0.12).",
+      "viewports": [
+        768
+      ],
+      "page": "contact",
+      "detail": {
+        "cls": 0.12
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "1 tap target(s) are smaller than 44px, e.g. \"All projects →\" (104x20).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "selected",
+      "detail": {
+        "count": 1,
+        "example": "section#selected > div.wrap > p:nth-of-type(2) > a",
+        "w": 104.1,
+        "h": 20
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"Work\" (35x25).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 4,
+        "example": "div.bar > div.wrap > nav > a:nth-of-type(1)",
+        "w": 35,
+        "h": 25
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"Work\" (35x25).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "work",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 4,
+        "example": "div.bar > div.wrap > nav > a:nth-of-type(1)",
+        "w": 35,
+        "h": 25
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"Work\" (35x25).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "contact",
+      "sectionId": "site-header",
+      "detail": {
+        "count": 4,
+        "example": "div.bar > div.wrap > nav > a:nth-of-type(1)",
+        "w": 35,
+        "h": 25
+      }
+    },
+    {
+      "code": "QA_TAP_TARGET_SMALL",
+      "severity": "warning",
+      "message": "4 tap target(s) are smaller than 44px, e.g. \"all\" (57x33).",
+      "viewports": [
+        360,
+        768
+      ],
+      "page": "work",
+      "sectionId": "work-intro",
+      "detail": {
+        "count": 4,
+        "example": "section#work-intro > div.wrap > div.filters > button:nth-of-type(1)",
+        "w": 57,
+        "h": 33
+      }
+    },
+    {
+      "code": "QA_A11Y_HEADING_ORDER",
+      "severity": "info",
+      "message": "Heading levels should only increase by one (1 element).",
+      "viewports": [
+        360,
+        768,
+        1280
+      ],
+      "page": "work",
+      "selector": "article[data-tag=\"web app\"] > h3",
+      "detail": {
+        "rule": "heading-order",
+        "impact": "moderate",
+        "count": 1,
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+      }
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 6,
+    "info": 1
+  },
+  "blocked": false,
+  "notVerified": [
+    "Mobile network and CPU throttling are not applied: timings and LCP are local-network numbers; byte and request counts are the reliable performance signals.",
+    "Contrast is measured from a pixel grid behind each text box (30 points, worst 10th percentile); text with a transparent fill (gradient text) is skipped.",
+    "External links were not probed (only internal links and anchors).",
+    "Keyboard order, visible focus and screen-reader reading order are only covered by the axe rules that can run in a static page.",
+    "Whether copy is accurate, well written or on brand is not checked here; that is the visual critique and the claim-grounding linter."
+  ],
+  "tools": {
+    "playwright": "1.66.1",
+    "axe": "4.14.1",
+    "browser": "chromium"
+  }
+}

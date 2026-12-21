@@ -30,6 +30,8 @@ export const CODES = {
   QA_LINK_MALFORMED: { severity: "error", title: "Phone, email or WhatsApp link is malformed", ownerHint: "A contact link is not written correctly, so it will not open." },
   QA_LINK_EXTERNAL_UNREACHABLE: { severity: "warning", title: "External link could not be reached", ownerHint: "A link to another website did not answer." },
   QA_CONSOLE_ERROR: { severity: "warning", title: "Browser console error", ownerHint: "The page logged an error while loading." },
+  QA_UNFILLED_IMAGE_SLOT: { severity: "warning", title: "Picture placeholder still showing", ownerHint: "A picture spot on your site has no photo yet, so a grey placeholder shows. Add a photo or remove the spot." },
+  QA_CSP_VIOLATION: { severity: "error", title: "Page tried to load something it is not allowed to", ownerHint: "Something on the page (a script, style or picture from another website) was blocked for your visitors' safety, so part of the page will not work." },
   QA_PAGE_ERROR: { severity: "error", title: "Script crashed", ownerHint: "A script on the page crashed." },
   QA_REQUEST_FAILED: { severity: "warning", title: "Part of the page failed to load", ownerHint: "A file the page asked for could not be loaded." },
   QA_CLS_HIGH: { severity: "warning", title: "Page jumps around while loading", ownerHint: "Content shifts while the page loads, which is annoying on a phone." },

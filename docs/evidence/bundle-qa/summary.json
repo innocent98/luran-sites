@@ -1,0 +1,205 @@
+[
+  {
+    "site": "store-fashion",
+    "blocked": true,
+    "summary": {
+      "errors": 4,
+      "warnings": 13,
+      "info": 1
+    },
+    "codes": [
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "w:QA_CLS_HIGH",
+      "w:QA_CONTRAST_AA",
+      "w:QA_TAP_TARGET_SMALL",
+      "w:QA_UNFILLED_IMAGE_SLOT"
+    ]
+  },
+  {
+    "site": "portfolio-developer",
+    "blocked": false,
+    "summary": {
+      "errors": 0,
+      "warnings": 13,
+      "info": 1
+    },
+    "codes": [
+      "i:QA_A11Y_HEADING_ORDER",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL",
+      "w:QA_UNFILLED_IMAGE_SLOT"
+    ]
+  },
+  {
+    "site": "law-firm",
+    "blocked": true,
+    "summary": {
+      "errors": 8,
+      "warnings": 12,
+      "info": 1
+    },
+    "codes": [
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "w:QA_CLS_HIGH",
+      "w:QA_CONTRAST_AA",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "restaurant",
+    "blocked": true,
+    "summary": {
+      "errors": 4,
+      "warnings": 6,
+      "info": 2
+    },
+    "codes": [
+      "e:QA_CLS_HIGH",
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL",
+      "w:QA_UNFILLED_IMAGE_SLOT"
+    ]
+  },
+  {
+    "site": "store-fashion-slots-bound",
+    "blocked": true,
+    "summary": {
+      "errors": 4,
+      "warnings": 11,
+      "info": 1
+    },
+    "codes": [
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "w:QA_CLS_HIGH",
+      "w:QA_CONTRAST_AA",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "portfolio-developer-slots-bound",
+    "blocked": false,
+    "summary": {
+      "errors": 0,
+      "warnings": 6,
+      "info": 1
+    },
+    "codes": [
+      "i:QA_A11Y_HEADING_ORDER",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "law-firm-slots-bound",
+    "blocked": true,
+    "summary": {
+      "errors": 8,
+      "warnings": 12,
+      "info": 1
+    },
+    "codes": [
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "w:QA_CLS_HIGH",
+      "w:QA_CONTRAST_AA",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "restaurant-slots-bound",
+    "blocked": true,
+    "summary": {
+      "errors": 4,
+      "warnings": 5,
+      "info": 2
+    },
+    "codes": [
+      "e:QA_CLS_HIGH",
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "seeded-overflow",
+    "blocked": true,
+    "summary": {
+      "errors": 6,
+      "warnings": 5,
+      "info": 2
+    },
+    "codes": [
+      "e:QA_CLS_HIGH",
+      "e:QA_CONTRAST_LOW",
+      "e:QA_OVERFLOW_X",
+      "e:QA_TEXT_OFFSCREEN",
+      "i:QA_A11Y_HEADING_ORDER",
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "seeded-unfilled-slot",
+    "blocked": true,
+    "summary": {
+      "errors": 4,
+      "warnings": 6,
+      "info": 2
+    },
+    "codes": [
+      "e:QA_CLS_HIGH",
+      "e:QA_CONTRAST_LOW",
+      "i:QA_A11Y_HEADING_ORDER",
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL",
+      "w:QA_UNFILLED_IMAGE_SLOT"
+    ]
+  },
+  {
+    "site": "seeded-csp",
+    "blocked": true,
+    "summary": {
+      "errors": 8,
+      "warnings": 5,
+      "info": 2
+    },
+    "codes": [
+      "e:QA_CLS_HIGH",
+      "e:QA_CONTRAST_LOW",
+      "e:QA_CSP_VIOLATION",
+      "i:QA_A11Y_HEADING_ORDER",
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  },
+  {
+    "site": "draft-overflow",
+    "blocked": true,
+    "summary": {
+      "errors": 6,
+      "warnings": 5,
+      "info": 2
+    },
+    "codes": [
+      "e:QA_CLS_HIGH",
+      "e:QA_CONTRAST_LOW",
+      "e:QA_OVERFLOW_X",
+      "e:QA_TEXT_OFFSCREEN",
+      "i:QA_A11Y_HEADING_ORDER",
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
+      "w:QA_CLS_HIGH",
+      "w:QA_TAP_TARGET_SMALL"
+    ]
+  }
+]
