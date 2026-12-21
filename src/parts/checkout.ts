@@ -1,4 +1,5 @@
 import { cartCount, chatOrderPrompt, estimate, loadCart, MAX_QTY, MIN_QTY, onCartChange, removeLine, saveCart, setLineQty, type Cart, type Money } from "./cart";
+import { checkoutEnabled } from "./config";
 import { openChat, whatsappNumber } from "./contact";
 import { el, fill, inPreview } from "./dom";
 import { clip, formatPrice, waLink } from "./logic";
@@ -14,7 +15,9 @@ const AUTOCOMPLETE: Record<BuyerField, string> = { name: "name", phone: "tel", e
  * `/_luran/checkout`; the API prices the order from the catalogue and the browser is sent to Paystack ONLY if the answer is an https
  * `checkout.paystack.com` URL. Every string from the shopper, the catalogue or the server goes in with textContent.
  */
-export function renderCheckout(host: HTMLElement, uid: string) {
+export async function renderCheckout(host: HTMLElement, uid: string) {
+  // A shop that cannot take payments shows no cart at all (see config.ts: only an explicit "no" hides it).
+  if (!(await checkoutEnabled())) return host.replaceChildren();
   const label = clip(host.getAttribute("label"), 40) || "Cart";
   const preview = inPreview();
   const lang = document.documentElement.lang || "en";
@@ -141,7 +144,13 @@ export function renderCheckout(host: HTMLElement, uid: string) {
   closeBtn.addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => e.target === dialog && dialog.close()); // a click on the dimmed area
   clearBtn.addEventListener("click", () => update({ items: [] }));
-  document.addEventListener("luran:open-cart", open);
+  // A tenant's own "open cart" button fires `luran:open-cart`. Only the first cart on the page answers (two drawers would stack),
+  // and a cart that has left the page stops listening.
+  const onOpenCart = () => {
+    if (!host.isConnected) return document.removeEventListener("luran:open-cart", onOpenCart);
+    if (document.querySelector("luran-checkout") === host) open();
+  };
+  document.addEventListener("luran:open-cart", onOpenCart);
 
   // The drawer, a product button elsewhere on the page and another tab all share one cart.
   const alive = () => host.isConnected;

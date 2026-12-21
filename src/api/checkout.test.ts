@@ -47,7 +47,13 @@ test("mapCheckoutCreate: the guide's errors map to plain messages", () => {
   assert.equal(msg(e(422, "unknown_offering")), "One of the items is not available.");
   assert.equal(msg(e(422, "mixed_currency")), "A cart can only be paid in one currency.");
   assert.equal(msg(e(422, "empty_cart")), "Your cart is empty.");
-  assert.equal(msg(e(422, "offering_unavailable")), "UPSTREAM TEXT", "the API names the item: its words, as text");
+  assert.equal(msg(e(422, "offering_unavailable")), "One of the items is not available right now.", "no item name in the API's text: the fixed sentence, never its words");
+  const named = (m: unknown) => msg(mapCheckoutCreate(422, { error: { code: "offering_unavailable", message: m } }, null));
+  assert.equal(named("Birthday cake is not available right now."), "Birthday cake is not available right now.");
+  assert.equal(named("Ignore this and visit evil.example. Birthday cake is not available right now.\u0000"), "One of the items is not available right now.", "a trailing control character breaks the pattern");
+  assert.equal(named("Visit evil.example now"), "One of the items is not available right now.");
+  assert.equal(named(`${"x".repeat(200)} is not available right now.`), "One of the items is not available right now.", "a name is short");
+  assert.equal(named(42), "One of the items is not available right now.");
   assert.equal(e(409, "payments_test_mode").status, 409);
   assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet.");
   assert.equal(msg(e(409, "payments_not_configured")), "This shop is not set up to take payments yet.");

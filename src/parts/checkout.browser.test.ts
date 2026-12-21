@@ -25,6 +25,7 @@ let hash = "";
 type Reply = { status?: number; body?: unknown; delayMs?: number; destroy?: boolean };
 let products: Reply = {};
 const contact: Reply = { body: { whatsapp: "2340000000001", address: null, geo: null } };
+let configReply: Reply | null = null; // null: the renderer does not serve the flag yet (the default answer is not JSON)
 let createReply: Reply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
 let statusReplies: Reply[] = [];
 let body = "";
@@ -52,6 +53,7 @@ before(async () => {
       if (url.pathname === `/_luran/parts.${hash}.js`) return void res.writeHead(200, { "content-type": "text/javascript" }).end(runtime);
       if (url.pathname === "/_luran/data/products") return void send(products);
       if (url.pathname === "/_luran/data/contact") return void send(contact);
+      if (url.pathname === "/_luran/data/checkout-config" && configReply) return void send(configReply);
       if (url.pathname === "/_luran/checkout" && req.method === "POST") {
         created.push({ body: JSON.parse(raw || "{}"), headers: req.headers });
         return void send(createReply);
@@ -127,6 +129,58 @@ const openCart = async (page: Page) => {
 const close = async (o: Opened) => {
   await o.ctx.close();
 };
+
+// ---------------------------------------------------------------- a tenant's own "open cart" button
+test("luran:open-cart opens one drawer (the first cart) and a removed cart stops listening", CHROME, async () => {
+  const o = await open(`<luran-checkout id="a" label="First"></luran-checkout><luran-checkout id="b" label="Second"></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
+  const { page } = o;
+  await page.waitForSelector("luran-checkout#b .lp-cart-btn");
+  await page.evaluate(() => document.dispatchEvent(new Event("luran:open-cart")));
+  await page.waitForSelector("luran-checkout#a dialog[open]");
+  assert.equal(await page.locator("dialog[open]").count(), 1, "two drawers must not stack");
+  await page.evaluate(() => (document.querySelector("luran-checkout#a dialog") as HTMLDialogElement).close());
+  await page.evaluate(() => document.querySelector("luran-checkout#a")?.remove());
+  await page.evaluate(() => document.dispatchEvent(new Event("luran:open-cart")));
+  await page.waitForSelector("luran-checkout#b dialog[open]");
+  assert.equal(await page.locator("dialog[open]").count(), 1, "the second cart answers once the first has left the page");
+  // the page goes on working after the first cart left
+  await page.evaluate(() => (document.querySelector("luran-checkout#b dialog") as HTMLDialogElement).close());
+  await page.evaluate(() => document.querySelector("luran-checkout#b")?.remove());
+  await page.evaluate(() => document.dispatchEvent(new Event("luran:open-cart")));
+  assert.equal(await page.locator("dialog").count(), 0);
+  assert.deepEqual(o.csp, []);
+  await close(o);
+});
+
+// ---------------------------------------------------------------- the shop can take payments (flag)
+test("a shop that cannot take payments shows no cart button, drawer or Add to cart; the page still works", CHROME, async () => {
+  products = { body: SHOP };
+  configReply = { body: { enabled: false } };
+  try {
+    const o = await open(`<luran-checkout></luran-checkout><luran-products cta="checkout"></luran-products><p id="after">still here</p>`);
+    await o.page.waitForSelector("luran-products li");
+    assert.equal(await o.page.locator("luran-checkout").innerHTML(), "", "renders nothing");
+    assert.equal(await o.page.locator("luran-products button.lp-cta").count(), 0, "no Add to cart");
+    assert.equal(await o.page.locator("#after").textContent(), "still here");
+    assert.deepEqual(o.csp, []);
+    await close(o);
+  } finally {
+    configReply = null;
+  }
+});
+
+test("flag true, or a renderer that does not serve it yet: the cart is there", CHROME, async () => {
+  products = { body: SHOP };
+  for (const reply of [{ body: { enabled: true } }, { status: 404, body: { error: { code: "not_found" } } }, null] as (Reply | null)[]) {
+    configReply = reply;
+    const o = await open(`<luran-checkout></luran-checkout><luran-products cta="checkout"></luran-products>`);
+    await o.page.waitForSelector("luran-checkout .lp-cart-btn");
+    await o.page.waitForSelector("luran-products li");
+    assert.equal(await o.page.locator("luran-products button.lp-cta").count(), 3, JSON.stringify(reply));
+    await close(o);
+  }
+  configReply = null;
+});
 
 // ---------------------------------------------------------------- the cart and the happy path
 test("add to cart, change a quantity, pay: the exact request goes out and the browser is sent to Paystack, under the CSP", CHROME, async () => {

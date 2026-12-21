@@ -13,7 +13,7 @@ const NEW = "bbbbbbbbbbbb";
 function site(partsHash: string | null): PublishedBundle {
   const r = validateBundle(JSON.parse(readFileSync("fixtures/bundles/valid/store-fashion.json", "utf8")).bundle);
   if (!r.ok) throw new Error("corpus");
-  return { kind: "published_bundle", siteId: "s", versionId: "v", etag: "e", host: "ret.sites.test", primaryHost: "ret.sites.test", publishedAt: null, bundle: r.bundle, partsHash, widget: { tenantId: "t", publicKey: "pk_live_x" }, bound: BOUND, plan: { poweredByRequired: false } };
+  return { kind: "published_bundle", siteId: "s", versionId: "v", etag: "e", host: "ret.sites.test", primaryHost: "ret.sites.test", publishedAt: null, bundle: r.bundle, partsHash, widget: { tenantId: "t", publicKey: ["pk", "live", "abcdefgh12345678"].join("_") }, bound: BOUND, plan: { poweredByRequired: false } };
 }
 
 test("the return page loads the CURRENT runtime even when the version is pinned to an older one", async () => {

@@ -1,3 +1,4 @@
+import { checkoutEnabled } from "./config";
 import { getData } from "./data";
 import { el, fill, isHttps } from "./dom";
 import { clampInt, clip, formatPrice, oneOf, waLink } from "./logic";
@@ -22,7 +23,7 @@ export async function renderProducts(host: HTMLElement) {
   const wa = cta === "whatsapp" ? await whatsappNumber() : null;
   const lang = document.documentElement.lang || "en";
   // "Add to cart" needs somewhere to look at the cart: only a page with a <luran-checkout> gets the button.
-  const checkout = cta === "checkout" && document.querySelector("luran-checkout") !== null;
+  const checkout = cta === "checkout" && document.querySelector("luran-checkout") !== null && (await checkoutEnabled());
   const lis = items.map((o) => {
     const kids: (Node | null)[] = [];
     if (o.imageUrl && isHttps(o.imageUrl)) kids.push(el("img", { src: o.imageUrl, alt: clip(o.name, 120), loading: "lazy", referrerpolicy: "no-referrer" }));

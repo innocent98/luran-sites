@@ -62,6 +62,14 @@ const FIELDS = new Set(["name", "phone", "email", "address", "note"]);
 const FIELD_CODES = new Set(["required", "invalid", "too_long"]);
 
 /** `POST checkout` answer -> reply. Anything undocumented is a plain 502 "try again", so a stack trace or another shop's data cannot get through. */
+const UNAVAILABLE_TAIL = " is not available right now.";
+/** The item name inside the API's "<name> is not available right now." sentence; null for any other shape. A name, never a sentence. */
+export function unavailableName(message: unknown): string | null {
+  if (typeof message !== "string" || !message.endsWith(UNAVAILABLE_TAIL)) return null;
+  const name = message.slice(0, -UNAVAILABLE_TAIL.length).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  return name && name.length <= 120 ? name : null;
+}
+
 export function mapCheckoutCreate(status: number, body: unknown, retryAfter: string | null): Reply {
   const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const err = (o.error && typeof o.error === "object" ? o.error : {}) as Record<string, unknown>;
@@ -82,9 +90,9 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
       return fail(422, "validation_failed", "Please check the highlighted fields.", { details: { fields } });
     }
     if (code === "offering_unavailable") {
-      // The API names the item ("Birthday cake is not available right now."): its own words, as text, capped.
-      const m = typeof err.message === "string" && err.message.trim() ? clip(err.message, 160) : "One of the items is not available right now.";
-      return fail(422, "offering_unavailable", m);
+      // The API names the item ("Birthday cake is not available right now."). Only that name is taken from it; the sentence is ours.
+      const name = unavailableName(err.message);
+      return fail(422, "offering_unavailable", name ? `${name} is not available right now.` : "One of the items is not available right now.");
     }
     if (CART_RULES[code]) return fail(422, code, CART_RULES[code]);
   }
