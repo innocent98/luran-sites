@@ -100,7 +100,8 @@ test("a click inside a section posts luran:select with its id, page and box, and
   const frame = page.frameLocator("#p");
   const sec = frame.locator(`[data-luran-section="${firstId}"]`);
   await sec.scrollIntoViewIfNeeded();
-  await sec.click({ position: { x: 20, y: 20 }, noWaitAfter: true });
+  // y: 120, not 20: the store-fashion corpus header is genuinely sticky (68px), and a click at the top edge of a section lands on it
+  await sec.click({ position: { x: 20, y: 120 }, noWaitAfter: true });
   await page.waitForFunction(() => (window as unknown as { msgs: { data: { type: string } }[] }).msgs.some((m) => m.data.type === "luran:select"), undefined, { timeout: 5000 });
   const sel = (await msgs(page)).find((m) => m.data.type === "luran:select")!;
   assert.equal(sel.origin, preview);

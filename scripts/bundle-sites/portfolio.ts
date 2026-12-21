@@ -9,22 +9,22 @@ h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0 0 .5em}
 h1{font-size:clamp(2.6rem,7vw,5.2rem)}h2{font-size:clamp(1.7rem,3.4vw,2.4rem)}h3{font-size:1.15rem}
 p{margin:0 0 1em;color:var(--muted)}a{color:var(--accent)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-[data-luran-section]{padding:76px 0}
+main>[data-luran-section]{padding:76px 0}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.82rem;letter-spacing:.04em;color:var(--accent)}
 .grad{background:linear-gradient(95deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn{display:inline-block;padding:13px 24px;border-radius:10px;background:var(--accent);color:#06130d;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-family:inherit;font-size:.95rem}
 .btn:hover{filter:brightness(1.08)}.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .bar{border-bottom:1px solid var(--line);background:rgba(11,13,18,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
 .bar .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
-.bar nav{display:flex;gap:26px}.bar nav a{color:var(--ink);text-decoration:none;font-size:.92rem}.bar nav a:hover{color:var(--accent)}
-.logo{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--ink);text-decoration:none}
+.bar nav{display:flex;gap:26px}.bar nav a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;color:var(--ink);text-decoration:none;font-size:.92rem}.bar nav a:hover{color:var(--accent)}
+.logo{display:inline-flex;align-items:center;min-height:44px;font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--ink);text-decoration:none}
 .hero{padding-top:110px}
 .hero .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
 .hero .lead{font-size:1.25rem;max-width:46ch}
 .stack{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
 .chip{font-family:"JetBrains Mono",monospace;font-size:.78rem;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
-.filters button{font-family:"JetBrains Mono",monospace;font-size:.8rem;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.filters button{font-family:"JetBrains Mono",monospace;font-size:.8rem;padding:12px 18px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .filters button[aria-pressed=true]{background:var(--accent);color:#06130d;border-color:var(--accent)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px;transition:transform .2s,border-color .2s}
@@ -33,10 +33,11 @@ p{margin:0 0 1em;color:var(--muted)}a{color:var(--accent)}
 .card .ph{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#1a2132;margin-bottom:18px}.card .ph img{width:100%;height:100%;object-fit:cover}
 .timeline{border-left:1px solid var(--line);padding-left:26px;display:grid;gap:30px}
 .timeline article{position:relative}.timeline article::before{content:"";position:absolute;left:-32px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--accent)}
+.more{display:inline-flex;align-items:center;min-height:44px}
 .contact-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:34px;max-width:640px}
 .foot{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:.9rem}
 .foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-@media (max-width:700px){[data-luran-section]{padding:52px 0}.hero{padding-top:64px}.bar nav{gap:16px}}
+@media (max-width:700px){main>[data-luran-section]{padding:52px 0}.hero{padding-top:64px}.bar nav{gap:16px}}
 `.trim();
 
 const js = `
@@ -68,7 +69,7 @@ export const portfolio: BundleInput = {
       description: "Software developer building fast web apps and APIs.",
       sections: [
         { id: "hero", html: `<div class="wrap hero"><p class="mono">&gt; hello, world</p><h1>I build <span class="grad">fast, careful</span> software for the web.</h1><p class="lead">Full-stack developer. I like clean APIs, quick pages and products people actually use.</p><div class="actions"><a class="btn" href="/work">See my work</a><a class="btn ghost" href="/contact">Get in touch</a></div><div class="stack"><span class="chip">TypeScript</span><span class="chip">React</span><span class="chip">Node</span><span class="chip">Python</span><span class="chip">PostgreSQL</span></div></div>` },
-        { id: "selected", html: `<div class="wrap"><p class="mono">selected work</p><h2>A few things I have shipped</h2><div class="cards">${card("web app", "Ledgerly", "A bookkeeping app for small shops with offline mode and a clean reports view.", "work-one")}${card("api", "Paylink API", "A payments API wrapper with retries, idempotency and webhooks that just work.", "work-two")}${card("web", "Trail Notes", "A fast note-taking site with keyboard shortcuts and instant search.", "work-three")}</div><p style="margin-top:28px"><a href="/work">All projects &rarr;</a></p></div>` },
+        { id: "selected", html: `<div class="wrap"><p class="mono">selected work</p><h2>A few things I have shipped</h2><div class="cards">${card("web app", "Ledgerly", "A bookkeeping app for small shops with offline mode and a clean reports view.", "work-one")}${card("api", "Paylink API", "A payments API wrapper with retries, idempotency and webhooks that just work.", "work-two")}${card("web", "Trail Notes", "A fast note-taking site with keyboard shortcuts and instant search.", "work-three")}</div><p style="margin-top:28px"><a class="more" href="/work">All projects &rarr;</a></p></div>` },
         { id: "about", html: `<div class="wrap"><p class="mono">about</p><h2>Small teams, big care</h2><p style="max-width:62ch">I work with founders and small teams to take an idea from sketch to something live. I write the code, keep the scope honest and explain the trade-offs along the way.</p><div class="timeline"><article><h3>Product engineering</h3><p>Designing and building features end to end, from the database to the pixels.</p></article><article><h3>Performance and reliability</h3><p>Making slow things fast and flaky things boring.</p></article><article><h3>Mentoring</h3><p>Code reviews and pairing for developers earlier in their careers.</p></article></div></div>` },
         { id: "talk", html: `<div class="wrap"><div class="contact-box"><h2>Have something in mind?</h2><p>Ask my assistant a quick question, or leave a note on the contact page.</p><luran-chat prompt="I would like to hire a developer" label="Ask a question"></luran-chat> <a class="btn ghost" href="/contact">Write to me</a></div></div>` },
       ],

@@ -2,7 +2,7 @@
 import type { BundleInput } from "../../src/bundle/schema";
 
 const css = `
-:root{--bg:#faf6ef;--ink:#1d2a22;--muted:#5e6a62;--green:#1f4d3a;--clay:#c4623a;--sand:#efe6d6;--line:#e2d8c4;--radius:14px}
+:root{--bg:#faf6ef;--ink:#1d2a22;--muted:#5e6a62;--green:#1f4d3a;--clay:#c4623a;--clay-text:#a2461f;--sand:#efe6d6;--line:#e2d8c4;--radius:14px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:"Fraunces",Georgia,serif;line-height:1.1;margin:0 0 .5em;letter-spacing:-.015em}
@@ -10,16 +10,18 @@ h1{font-size:clamp(2.4rem,6vw,4.4rem)}h2{font-size:clamp(1.8rem,3.6vw,2.7rem)}h3
 p{margin:0 0 1em}a{color:inherit}
 img{max-width:100%;display:block}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-[data-luran-section]{padding:72px 0}
-.eyebrow{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--clay);font-weight:600;margin-bottom:14px}
+main>[data-luran-section]{padding:72px 0}
+.eyebrow{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--clay-text);font-weight:600;margin-bottom:14px}
+#values .eyebrow{color:#f2c9ae}
 .btn{display:inline-block;padding:14px 26px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;font-weight:600;font-size:.95rem;border:0;cursor:pointer;transition:transform .15s,background .15s}
 .btn:hover{background:#163a2b;transform:translateY(-1px)}
 .btn.ghost{background:transparent;color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
-.site-head{position:sticky;top:0;z-index:20;background:rgba(250,246,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+body>header{position:sticky;top:0;z-index:20}
+.site-head{background:rgba(250,246,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .site-head .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-.brand{font-family:"Fraunces",serif;font-weight:700;font-size:1.35rem;text-decoration:none;color:var(--green)}
-.nav{display:flex;gap:28px;align-items:center}.nav a{text-decoration:none;font-weight:500;font-size:.95rem}.nav a:hover{color:var(--clay)}
-.nav-toggle{display:none;background:none;border:0;font-size:1.6rem;cursor:pointer;color:var(--ink)}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-family:"Fraunces",serif;font-weight:700;font-size:1.35rem;text-decoration:none;color:var(--green)}
+.nav{display:flex;gap:28px;align-items:center}.nav a{text-decoration:none;font-weight:500;font-size:.95rem;display:inline-flex;align-items:center;min-height:44px}.nav a:hover{color:var(--clay)}
+.nav-toggle{display:none;background:none;border:0;font-size:1.6rem;cursor:pointer;color:var(--ink);min-width:44px;min-height:44px}
 .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
 .hero p.lead{font-size:1.2rem;color:var(--muted);max-width:34ch}
 .hero .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
@@ -34,12 +36,12 @@ img{max-width:100%;display:block}
 .cta-card .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .site-foot{background:#14211a;color:#c9d3cc;padding:56px 0 40px;font-size:.92rem}
 .site-foot .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}
-.site-foot a{color:#c9d3cc;text-decoration:none;display:block;margin-bottom:6px}.site-foot a:hover{color:#fff}
+.site-foot a{color:#c9d3cc;text-decoration:none;display:block;padding:11px 0}.site-foot a:hover{color:#fff}
 .site-foot .brand{color:#fff}
 .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
-luran-products{display:block;margin-top:28px}
+luran-products{display:block;margin-top:28px;min-height:24rem}
 @media (max-width:860px){
- [data-luran-section]{padding:52px 0}
+ main>[data-luran-section]{padding:52px 0}
  .hero .wrap,.split,.values,.site-foot .wrap{grid-template-columns:1fr}
  .hero .ph{order:-1;aspect-ratio:16/11}
  .nav-toggle{display:block}
@@ -52,7 +54,7 @@ luran-products{display:block;margin-top:28px}
 const js = `
 (function(){
   var toggle=document.querySelector('.nav-toggle'),nav=document.querySelector('.nav');
-  if(toggle&&nav){toggle.addEventListener('click',function(){var open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});}
+  if(toggle&&nav){toggle.addEventListener('click',function(){var shown=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(shown));});}
   var items=document.querySelectorAll('[data-luran-section] .wrap > *');
   if(!('IntersectionObserver' in window)){return;}
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12});
@@ -66,11 +68,11 @@ export const store: BundleInput = {
   layout: {
     header: {
       id: "site-header",
-      html: `<div class="wrap"><a class="brand" href="/">Adire &amp; Co.</a><button class="nav-toggle" aria-label="Menu" aria-expanded="false">&#9776;</button><nav class="nav" aria-label="Main"><a href="/shop">Shop</a><a href="/about">Our story</a><a href="/#order">Order</a><luran-checkout label="Cart"></luran-checkout></nav></div>`,
+      html: `<div class="site-head"><div class="wrap"><a class="brand" href="/">Adire &amp; Co.</a><button class="nav-toggle" aria-label="Menu" aria-expanded="false">&#9776;</button><nav class="nav" aria-label="Main"><a href="/shop">Shop</a><a href="/about">Our story</a><a href="/#order">Order</a><luran-checkout label="Cart"></luran-checkout></nav></div></div>`,
     },
     footer: {
       id: "site-footer",
-      html: `<div class="wrap"><div><a class="brand" href="/">Adire &amp; Co.</a><p style="margin-top:12px;max-width:34ch">Hand-dyed in small batches. Every piece is a little different, on purpose.</p></div><div><strong style="color:#fff">Explore</strong><a href="/shop">Shop</a><a href="/about">Our story</a></div><div><strong style="color:#fff">Talk to us</strong><luran-whatsapp message="Hello, I would like to ask about an order" label="WhatsApp"></luran-whatsapp><luran-hours></luran-hours></div></div>`,
+      html: `<div class="site-foot"><div class="wrap"><div><a class="brand" href="/">Adire &amp; Co.</a><p style="margin-top:12px;max-width:34ch">Hand-dyed in small batches. Every piece is a little different, on purpose.</p></div><div><strong style="color:#fff">Explore</strong><a href="/shop">Shop</a><a href="/about">Our story</a></div><div><strong style="color:#fff">Talk to us</strong><luran-whatsapp message="Hello, I would like to ask about an order" label="WhatsApp"></luran-whatsapp><luran-hours></luran-hours></div></div></div>`,
     },
   },
   pages: [

@@ -1,8 +1,8 @@
 {
   "id": "evidence-seeded-csp",
-  "target": "http://ev-seeded-csp.localhost:58667/",
-  "startedAt": "2026-12-21T06:09:16.222Z",
-  "durationMs": 15873,
+  "target": "http://ev-seeded-csp.localhost:63633/",
+  "startedAt": "2026-12-21T06:36:51.624Z",
+  "durationMs": 17128,
   "viewports": [
     {
       "viewport": {
@@ -15,103 +15,103 @@
           "slug": "",
           "metrics": {
             "cls": 0,
-            "lcpMs": 28,
-            "fcpMs": 28,
+            "lcpMs": 32,
+            "fcpMs": 32,
             "requests": 10,
-            "transferBytes": 24294,
+            "transferBytes": 25062,
             "imageBytes": 128,
-            "jsBytes": 14845,
-            "domNodes": 100,
-            "loadMs": 1071
+            "jsBytes": 15060,
+            "domNodes": 101,
+            "loadMs": 1003
           },
-          "findingCount": 4,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 168
+              "h": 72
             },
             {
               "id": "hero",
               "type": "section",
-              "y": 168,
+              "y": 72,
               "h": 799
             },
             {
               "id": "strip",
               "type": "section",
-              "y": 967,
+              "y": 871,
               "h": 126
             },
             {
               "id": "tracker",
               "type": "section",
-              "y": 1093,
+              "y": 997,
               "h": 144
             },
             {
               "id": "popular",
               "type": "section",
-              "y": 1237,
+              "y": 1141,
               "h": 985
             },
             {
               "id": "reviews",
               "type": "section",
-              "y": 2221,
+              "y": 2125,
               "h": 733
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 2954,
-              "h": 269
+              "y": 2858,
+              "h": 243
             }
           ],
-          "pageHeight": 3223
+          "pageHeight": 3101
         },
         {
           "slug": "menu",
           "metrics": {
             "cls": 0,
-            "lcpMs": 24,
-            "fcpMs": 24,
+            "lcpMs": 32,
+            "fcpMs": 32,
             "requests": 7,
-            "transferBytes": 22443,
+            "transferBytes": 23211,
             "imageBytes": 0,
-            "jsBytes": 14845,
-            "domNodes": 63,
-            "loadMs": 930
+            "jsBytes": 15060,
+            "domNodes": 64,
+            "loadMs": 914
           },
-          "findingCount": 4,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 168
+              "h": 72
             },
             {
               "id": "menu-intro",
               "type": "section",
-              "y": 168,
+              "y": 72,
               "h": 265
             },
             {
               "id": "menu-list",
               "type": "section",
-              "y": 433,
+              "y": 337,
               "h": 859
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1293,
-              "h": 269
+              "y": 1197,
+              "h": 243
             }
           ],
-          "pageHeight": 1562
+          "pageHeight": 1440
         },
         {
           "slug": "visit",
@@ -120,40 +120,40 @@
             "lcpMs": 28,
             "fcpMs": 28,
             "requests": 9,
-            "transferBytes": 22810,
+            "transferBytes": 23578,
             "imageBytes": 0,
-            "jsBytes": 14845,
-            "domNodes": 89,
-            "loadMs": 995
+            "jsBytes": 15060,
+            "domNodes": 90,
+            "loadMs": 980
           },
-          "findingCount": 4,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 168
+              "h": 72
             },
             {
               "id": "visit-info",
               "type": "section",
-              "y": 168,
-              "h": 826
+              "y": 72,
+              "h": 759
             },
             {
               "id": "book",
               "type": "section",
-              "y": 994,
+              "y": 831,
               "h": 971
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1964,
-              "h": 269
+              "y": 1802,
+              "h": 243
             }
           ],
-          "pageHeight": 2233
+          "pageHeight": 2045
         }
       ]
     },
@@ -171,142 +171,142 @@
             "lcpMs": 32,
             "fcpMs": 32,
             "requests": 10,
-            "transferBytes": 24294,
+            "transferBytes": 25062,
             "imageBytes": 128,
-            "jsBytes": 14845,
-            "domNodes": 100,
-            "loadMs": 986
+            "jsBytes": 15060,
+            "domNodes": 101,
+            "loadMs": 920
           },
-          "findingCount": 4,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 168
+              "h": 72
             },
             {
               "id": "hero",
               "type": "section",
-              "y": 168,
+              "y": 72,
               "h": 726
             },
             {
               "id": "strip",
               "type": "section",
-              "y": 894,
+              "y": 798,
               "h": 126
             },
             {
               "id": "tracker",
               "type": "section",
-              "y": 1020,
+              "y": 924,
               "h": 144
             },
             {
               "id": "popular",
               "type": "section",
-              "y": 1163,
+              "y": 1067,
               "h": 869
             },
             {
               "id": "reviews",
               "type": "section",
-              "y": 2032,
+              "y": 1936,
               "h": 534
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 2566,
-              "h": 269
+              "y": 2470,
+              "h": 173
             }
           ],
-          "pageHeight": 2835
+          "pageHeight": 2642
         },
         {
           "slug": "menu",
           "metrics": {
-            "cls": 0.141,
-            "lcpMs": 24,
-            "fcpMs": 24,
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
             "requests": 7,
-            "transferBytes": 22443,
+            "transferBytes": 23211,
             "imageBytes": 0,
-            "jsBytes": 14845,
-            "domNodes": 63,
-            "loadMs": 881
+            "jsBytes": 15060,
+            "domNodes": 64,
+            "loadMs": 872
           },
-          "findingCount": 5,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 168
+              "h": 72
             },
             {
               "id": "menu-intro",
               "type": "section",
-              "y": 168,
+              "y": 72,
               "h": 254
             },
             {
               "id": "menu-list",
               "type": "section",
-              "y": 422,
+              "y": 326,
               "h": 770
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1192,
-              "h": 269
+              "y": 1096,
+              "h": 173
             }
           ],
-          "pageHeight": 1461
+          "pageHeight": 1269
         },
         {
           "slug": "visit",
           "metrics": {
-            "cls": 0.634,
-            "lcpMs": 24,
-            "fcpMs": 24,
+            "cls": 0,
+            "lcpMs": 28,
+            "fcpMs": 28,
             "requests": 9,
-            "transferBytes": 22810,
+            "transferBytes": 23578,
             "imageBytes": 0,
-            "jsBytes": 14845,
-            "domNodes": 89,
-            "loadMs": 944
+            "jsBytes": 15060,
+            "domNodes": 90,
+            "loadMs": 935
           },
-          "findingCount": 5,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 168
+              "h": 72
             },
             {
               "id": "visit-info",
               "type": "section",
-              "y": 168,
-              "h": 831
+              "y": 72,
+              "h": 1037
             },
             {
               "id": "book",
               "type": "section",
-              "y": 999,
+              "y": 1109,
               "h": 944
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1943,
-              "h": 269
+              "y": 2052,
+              "h": 173
             }
           ],
-          "pageHeight": 2211
+          "pageHeight": 2225
         }
       ]
     },
@@ -321,225 +321,150 @@
           "slug": "",
           "metrics": {
             "cls": 0,
-            "lcpMs": 32,
-            "fcpMs": 32,
+            "lcpMs": 44,
+            "fcpMs": 44,
             "requests": 10,
-            "transferBytes": 24294,
+            "transferBytes": 25062,
             "imageBytes": 128,
-            "jsBytes": 14845,
-            "domNodes": 100,
-            "loadMs": 1072
+            "jsBytes": 15060,
+            "domNodes": 101,
+            "loadMs": 1066
           },
-          "findingCount": 3,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 212
+              "h": 72
             },
             {
               "id": "hero",
               "type": "section",
-              "y": 212,
+              "y": 72,
               "h": 1607
             },
             {
               "id": "strip",
               "type": "section",
-              "y": 1819,
+              "y": 1679,
               "h": 170
             },
             {
               "id": "tracker",
               "type": "section",
-              "y": 1989,
+              "y": 1849,
               "h": 188
             },
             {
               "id": "popular",
               "type": "section",
-              "y": 2176,
+              "y": 2036,
               "h": 967
             },
             {
               "id": "reviews",
               "type": "section",
-              "y": 3143,
-              "h": 432
+              "y": 3003,
+              "h": 441
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 3575,
-              "h": 313
+              "y": 3444,
+              "h": 173
             }
           ],
-          "pageHeight": 3888
+          "pageHeight": 3616
         },
         {
           "slug": "menu",
           "metrics": {
-            "cls": 0.032,
-            "lcpMs": 28,
-            "fcpMs": 28,
+            "cls": 0,
+            "lcpMs": 44,
+            "fcpMs": 44,
             "requests": 7,
-            "transferBytes": 22443,
+            "transferBytes": 23211,
             "imageBytes": 0,
-            "jsBytes": 14845,
-            "domNodes": 63,
-            "loadMs": 922
+            "jsBytes": 15060,
+            "domNodes": 64,
+            "loadMs": 936
           },
-          "findingCount": 3,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 212
+              "h": 72
             },
             {
               "id": "menu-intro",
               "type": "section",
-              "y": 212,
+              "y": 72,
               "h": 328
             },
             {
               "id": "menu-list",
               "type": "section",
-              "y": 540,
+              "y": 400,
               "h": 842
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1382,
-              "h": 313
+              "y": 1242,
+              "h": 173
             }
           ],
-          "pageHeight": 1695
+          "pageHeight": 1415
         },
         {
           "slug": "visit",
           "metrics": {
-            "cls": 0.108,
-            "lcpMs": 24,
-            "fcpMs": 24,
+            "cls": 0,
+            "lcpMs": 36,
+            "fcpMs": 36,
             "requests": 9,
-            "transferBytes": 22810,
+            "transferBytes": 23578,
             "imageBytes": 0,
-            "jsBytes": 14845,
-            "domNodes": 89,
-            "loadMs": 990
+            "jsBytes": 15060,
+            "domNodes": 90,
+            "loadMs": 953
           },
-          "findingCount": 4,
+          "findingCount": 2,
           "sections": [
             {
               "id": "site-header",
               "type": "header",
               "y": 0,
-              "h": 212
+              "h": 72
             },
             {
               "id": "visit-info",
               "type": "section",
-              "y": 212,
-              "h": 641
+              "y": 72,
+              "h": 584
             },
             {
               "id": "book",
               "type": "section",
-              "y": 853,
+              "y": 656,
               "h": 1014
             },
             {
               "id": "site-footer",
               "type": "footer",
-              "y": 1867,
-              "h": 313
+              "y": 1670,
+              "h": 173
             }
           ],
-          "pageHeight": 2180
+          "pageHeight": 1842
         }
       ]
     }
   ],
   "findings": [
-    {
-      "code": "QA_CLS_HIGH",
-      "severity": "error",
-      "message": "The page shifts while loading (CLS 0.63).",
-      "viewports": [
-        768
-      ],
-      "page": "visit",
-      "detail": {
-        "cls": 0.634
-      }
-    },
-    {
-      "code": "QA_CONTRAST_LOW",
-      "severity": "error",
-      "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
-      "viewports": [
-        360,
-        768,
-        1280
-      ],
-      "page": "",
-      "sectionId": "site-footer",
-      "detail": {
-        "count": 1,
-        "worstRatio": 1.71,
-        "required": 3,
-        "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
-        "text": "Mama Nkechi’s Kitchen",
-        "color": "rgb(240, 180, 58)",
-        "fontSizePx": 20.8
-      }
-    },
-    {
-      "code": "QA_CONTRAST_LOW",
-      "severity": "error",
-      "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
-      "viewports": [
-        360,
-        768,
-        1280
-      ],
-      "page": "menu",
-      "sectionId": "site-footer",
-      "detail": {
-        "count": 1,
-        "worstRatio": 1.71,
-        "required": 3,
-        "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
-        "text": "Mama Nkechi’s Kitchen",
-        "color": "rgb(240, 180, 58)",
-        "fontSizePx": 20.8
-      }
-    },
-    {
-      "code": "QA_CONTRAST_LOW",
-      "severity": "error",
-      "message": "Text is hard to read (contrast 1.71:1): \"Mama Nkechi’s Kitchen\".",
-      "viewports": [
-        360,
-        768,
-        1280
-      ],
-      "page": "visit",
-      "sectionId": "site-footer",
-      "detail": {
-        "count": 1,
-        "worstRatio": 1.71,
-        "required": 3,
-        "example": "footer#site-footer > div.wrap > div:nth-of-type(1) > strong",
-        "text": "Mama Nkechi’s Kitchen",
-        "color": "rgb(240, 180, 58)",
-        "fontSizePx": 20.8
-      }
-    },
     {
       "code": "QA_CSP_VIOLATION",
       "severity": "error",
@@ -570,8 +495,8 @@
         "directive": "connect-src",
         "blocked": "https://evil.test/beacon?x=1",
         "source": "event",
-        "file": "http://ev-seeded-csp.localhost:58667/_luran/site.850b594caf29.js",
-        "line": 6
+        "file": "http://ev-seeded-csp.localhost:63633/_luran/site.7551bfe9803e.js",
+        "line": 11
       }
     },
     {
@@ -588,8 +513,8 @@
         "directive": "connect-src",
         "blocked": "https://evil.test/beacon?x=1",
         "source": "event",
-        "file": "http://ev-seeded-csp.localhost:58667/_luran/site.850b594caf29.js",
-        "line": 6
+        "file": "http://ev-seeded-csp.localhost:63633/_luran/site.7551bfe9803e.js",
+        "line": 11
       }
     },
     {
@@ -606,83 +531,8 @@
         "directive": "connect-src",
         "blocked": "https://evil.test/beacon?x=1",
         "source": "event",
-        "file": "http://ev-seeded-csp.localhost:58667/_luran/site.850b594caf29.js",
-        "line": 6
-      }
-    },
-    {
-      "code": "QA_CLS_HIGH",
-      "severity": "warning",
-      "message": "The page shifts while loading (CLS 0.14).",
-      "viewports": [
-        768
-      ],
-      "page": "menu",
-      "detail": {
-        "cls": 0.141
-      }
-    },
-    {
-      "code": "QA_CLS_HIGH",
-      "severity": "warning",
-      "message": "The page shifts while loading (CLS 0.11).",
-      "viewports": [
-        1280
-      ],
-      "page": "visit",
-      "detail": {
-        "cls": 0.108
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (40x24).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "",
-      "sectionId": "site-header",
-      "detail": {
-        "count": 3,
-        "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
-        "w": 39.8,
-        "h": 24.3
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (40x24).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "menu",
-      "sectionId": "site-header",
-      "detail": {
-        "count": 3,
-        "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
-        "w": 39.8,
-        "h": 24.3
-      }
-    },
-    {
-      "code": "QA_TAP_TARGET_SMALL",
-      "severity": "warning",
-      "message": "3 tap target(s) are smaller than 44px, e.g. \"Menu\" (40x24).",
-      "viewports": [
-        360,
-        768
-      ],
-      "page": "visit",
-      "sectionId": "site-header",
-      "detail": {
-        "count": 3,
-        "example": "div.head > div.wrap > nav > a:nth-of-type(1)",
-        "w": 39.8,
-        "h": 24.3
+        "file": "http://ev-seeded-csp.localhost:63633/_luran/site.7551bfe9803e.js",
+        "line": 11
       }
     },
     {
@@ -723,8 +573,8 @@
     }
   ],
   "summary": {
-    "errors": 8,
-    "warnings": 5,
+    "errors": 4,
+    "warnings": 0,
     "info": 2
   },
   "blocked": true,

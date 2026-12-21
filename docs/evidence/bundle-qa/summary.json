@@ -1,18 +1,14 @@
 [
   {
     "site": "store-fashion",
-    "blocked": true,
+    "blocked": false,
     "summary": {
-      "errors": 4,
-      "warnings": 13,
+      "errors": 0,
+      "warnings": 2,
       "info": 1
     },
     "codes": [
-      "e:QA_CONTRAST_LOW",
       "i:QA_A11Y_HEADING_ORDER",
-      "w:QA_CLS_HIGH",
-      "w:QA_CONTRAST_AA",
-      "w:QA_TAP_TARGET_SMALL",
       "w:QA_UNFILLED_IMAGE_SLOT"
     ]
   },
@@ -21,64 +17,50 @@
     "blocked": false,
     "summary": {
       "errors": 0,
-      "warnings": 13,
+      "warnings": 7,
       "info": 1
     },
     "codes": [
       "i:QA_A11Y_HEADING_ORDER",
-      "w:QA_CLS_HIGH",
-      "w:QA_TAP_TARGET_SMALL",
       "w:QA_UNFILLED_IMAGE_SLOT"
     ]
   },
   {
     "site": "law-firm",
-    "blocked": true,
+    "blocked": false,
     "summary": {
-      "errors": 8,
-      "warnings": 12,
+      "errors": 0,
+      "warnings": 0,
       "info": 1
     },
     "codes": [
-      "e:QA_CONTRAST_LOW",
-      "i:QA_A11Y_HEADING_ORDER",
-      "w:QA_CLS_HIGH",
-      "w:QA_CONTRAST_AA",
-      "w:QA_TAP_TARGET_SMALL"
+      "i:QA_A11Y_HEADING_ORDER"
     ]
   },
   {
     "site": "restaurant",
-    "blocked": true,
+    "blocked": false,
     "summary": {
-      "errors": 4,
-      "warnings": 6,
+      "errors": 0,
+      "warnings": 1,
       "info": 2
     },
     "codes": [
-      "e:QA_CLS_HIGH",
-      "e:QA_CONTRAST_LOW",
       "i:QA_A11Y_HEADING_ORDER",
       "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
-      "w:QA_CLS_HIGH",
-      "w:QA_TAP_TARGET_SMALL",
       "w:QA_UNFILLED_IMAGE_SLOT"
     ]
   },
   {
     "site": "store-fashion-slots-bound",
-    "blocked": true,
+    "blocked": false,
     "summary": {
-      "errors": 4,
-      "warnings": 11,
+      "errors": 0,
+      "warnings": 0,
       "info": 1
     },
     "codes": [
-      "e:QA_CONTRAST_LOW",
-      "i:QA_A11Y_HEADING_ORDER",
-      "w:QA_CLS_HIGH",
-      "w:QA_CONTRAST_AA",
-      "w:QA_TAP_TARGET_SMALL"
+      "i:QA_A11Y_HEADING_ORDER"
     ]
   },
   {
@@ -86,46 +68,36 @@
     "blocked": false,
     "summary": {
       "errors": 0,
-      "warnings": 6,
+      "warnings": 0,
       "info": 1
     },
     "codes": [
-      "i:QA_A11Y_HEADING_ORDER",
-      "w:QA_CLS_HIGH",
-      "w:QA_TAP_TARGET_SMALL"
+      "i:QA_A11Y_HEADING_ORDER"
     ]
   },
   {
     "site": "law-firm-slots-bound",
-    "blocked": true,
+    "blocked": false,
     "summary": {
-      "errors": 8,
-      "warnings": 12,
+      "errors": 0,
+      "warnings": 0,
       "info": 1
     },
     "codes": [
-      "e:QA_CONTRAST_LOW",
-      "i:QA_A11Y_HEADING_ORDER",
-      "w:QA_CLS_HIGH",
-      "w:QA_CONTRAST_AA",
-      "w:QA_TAP_TARGET_SMALL"
+      "i:QA_A11Y_HEADING_ORDER"
     ]
   },
   {
     "site": "restaurant-slots-bound",
-    "blocked": true,
+    "blocked": false,
     "summary": {
-      "errors": 4,
-      "warnings": 5,
+      "errors": 0,
+      "warnings": 0,
       "info": 2
     },
     "codes": [
-      "e:QA_CLS_HIGH",
-      "e:QA_CONTRAST_LOW",
       "i:QA_A11Y_HEADING_ORDER",
-      "i:QA_A11Y_PAGE_HAS_HEADING_ONE",
-      "w:QA_CLS_HIGH",
-      "w:QA_TAP_TARGET_SMALL"
+      "i:QA_A11Y_PAGE_HAS_HEADING_ONE"
     ]
   },
   {

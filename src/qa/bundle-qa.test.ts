@@ -129,16 +129,17 @@ for (const name of CORPUS) {
       report.findings.filter((f) => f.code === "QA_UNFILLED_IMAGE_SLOT").map((f) => f.detail?.slot as string).sort().filter((s, i, a) => a.indexOf(s) === i),
       SHIPPED_UNFILLED[name],
     );
-    // The old deterministic checks also run. The corpus has genuine contrast and layout-shift defects of its own (docs/sop/bundle-qa.md, "What the corpus showed"):
-    // pin that the ERRORS stay within them, so a new kind of error on a good site fails here.
-    assert.deepEqual(codes(report, "error").filter((c) => !["QA_CONTRAST_LOW", "QA_CLS_HIGH"].includes(c)), []);
+    // CLEAN bar for the corpus (docs/sop/bundle-corpus-fixes.md): no error, and no warning other than an unfilled image slot. The corpus is the example a
+    // model copies, so contrast, tap targets and layout shift are held to the same bar as a broken page. Fix the corpus, never loosen a check.
+    assert.equal(report.blocked, false);
+    assert.deepEqual(report.findings.filter((f) => f.severity !== "info" && f.code !== "QA_UNFILLED_IMAGE_SLOT").map((f) => [f.severity, f.code, f.page, f.message]), []);
   });
 }
 
 test("corpus with every slot bound: no QA_UNFILLED_IMAGE_SLOT at all", CHROME, async () => {
   const { report } = await qa("fixtures/bundles/valid/portfolio-developer.json", { bind: true, bound: "portfolio-developer" });
   assert.equal(report.findings.filter((f) => f.code === "QA_UNFILLED_IMAGE_SLOT").length, 0);
-  assert.equal(report.blocked, false, "portfolio-developer is fully clean of errors once its slots are bound");
+  assert.deepEqual(report.findings.filter((f) => f.severity !== "info"), [], "portfolio-developer is fully clean (no error, no warning) once its slots are bound");
 });
 
 test("seeded overflow: an ERROR with the offending element, at 360 AND 390; the 390 pass runs even when 360 is not a requested viewport", CHROME, async () => {

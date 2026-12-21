@@ -5,6 +5,18 @@
 //   - fixtures/bundles/valid/*.json   4 complete sites (store, portfolio, law firm, restaurant): `{description, bundle}`
 //   - fixtures/bundles/invalid/*.json single-fault cases: `{description, reason, expectedErrors:[{code,path}], bundle}`
 // Never edit the generated files by hand: CI regenerates them and fails on a diff.
+//
+// Corpus rules (docs/sop/bundle-corpus-fixes.md). The four sites are what a model copies, so they must pass the QA worker clean (no error,
+// no warning except an unfilled image slot) and the backend JS scan (an ALLOWED SUBSET, parsed with tree-sitter):
+//   - The renderer adds NO class. It emits <header id data-luran-section>, <section id data-luran-section> and <footer id data-luran-section>;
+//     a site styles its header and footer through a wrapper div it writes INSIDE the html (<div class="foot"><div class="wrap">...). A selector
+//     like `.site-foot{}` against the footer element never matches, which is how the footers once rendered at contrast 1.0 to 1.7:1.
+//   - Sections get their padding from `main>[data-luran-section]`, never `[data-luran-section]` (that would also pad the header and footer).
+//   - Custom elements from the parts runtime are inline and empty until the runtime has run: give each `display:block` and a reserved size
+//     (min-height, or aspect-ratio for luran-map), or the content they fill in later pushes the footer down (CLS).
+//   - JS drives state with classList, data-attributes and CSS only: no open/location/eval/Function/animate(), no innerHTML family, no
+//     style.* or --custom writes, no setAttribute of type/style/name/on*/href/src/action, no computed member writes, no HTML comment tokens.
+//   - Interactive targets are at least 44px high and wide, and text colours reach 4.5:1 on the background they sit on.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { BUNDLE_LIMITS, bundleByteSize, validateBundle, type BundleInput } from "../src/bundle/schema";
