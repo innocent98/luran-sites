@@ -120,4 +120,5 @@ SOP: `docs/sop/bundle-qa.md`. Runbook: `docs/runbook/qa-service.md`. Branch `fea
 - [x] T3 Runbook, `docs/qa/service.md` bundle section, finding-code table, SOP (2026-12-21)
 - [ ] T2 Backend: map `QA_CSP_VIOLATION` (blocks) and `QA_UNFILLED_IMAGE_SLOT` (shows, does not block); unknown codes by `severity` (backend repo, separate task)
 - [ ] Corpus follow-up (lead/S3): footer wrapper has no class so `.site-foot` styles never apply (footer contrast 1.0 to 1.7:1 in store-fashion, law-firm, restaurant); eyebrow contrast; `restaurant` `/visit` layout shift
+- [x] Published bundle sites through `next dev` + mock API + the worker's HTTP server (2026-12-21, `docs/evidence/bundle-qa/live-http-published.json`)
 - [ ] Draft route against `next dev` + mock API with real preview keys; QA run on a Linux host and a real https tenant domain (needs the QA VM)

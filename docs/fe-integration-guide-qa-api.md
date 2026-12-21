@@ -87,7 +87,7 @@ If the page itself cannot be loaded the response is still `200` with an **error 
 - If the visual critique edits the site, **show what changed** (the loop records a summary and ops per round) and allow undo; it may shorten text or retarget a link.
 
 ## Bundle sites (chat-first builder), added 2026-12-21
-Same request, same response shape; what is new is below. **Provenance:** the findings are copied verbatim from `docs/evidence/bundle-qa/*.json`, produced by running the worker's `runQa` against bundle sites served by the renderer's own response builders (`scripts/bundle-qa-evidence.ts`). They were **not** captured over the worker's HTTP endpoint or from a live renderer, so the HTTP envelope (status, `Content-Type`) is the one documented above and unchanged; only the findings are new. The page hosts in `target`/`detail.file` are local test origins.
+Same request, same response shape; what is new is below. **Provenance:** the findings are copied verbatim from `docs/evidence/bundle-qa/*.json`, produced by running the worker's `runQa` against bundle sites served by the renderer's own response builders (`scripts/bundle-qa-evidence.ts`). They were captured from the worker's `runQa` (not over HTTP); the same codes were then seen over the worker's HTTP endpoint against a live `next dev` renderer (`docs/evidence/bundle-qa/live-http-published.json`, status 200, same envelope as above, only the findings are new). The page hosts in `target`/`detail.file` are local test origins.
 
 - **Two new codes.** `QA_CSP_VIOLATION` (`severity: "error"`, so it sets `blocked: true`) and `QA_UNFILLED_IMAGE_SLOT` (`severity: "warning"`, never blocks). Copy keyed on `code` needs an entry for each; an unknown code must fall back to `message` and `severity`.
 - **`QA_OVERFLOW_X` now also appears with `390` in `viewports`** (a bundle site gets an extra overflow-only pass at 390px); `viewports[]` in the response still lists only 360, 768, 1280. `selector` and `sectionId` are present and name the widest element.
@@ -198,6 +198,6 @@ Same request, same response shape; what is new is below. **Provenance:** the fin
 | 500 shape | **not verified live** |
 | Behaviour on a real public (non-localhost) URL | **not verified**: only `.localhost` targets were exercised |
 | Critique loop as an HTTP endpoint | does not exist yet (library only) |
-| Bundle sites: finding shapes of `QA_OVERFLOW_X` (390), `QA_UNFILLED_IMAGE_SLOT`, `QA_CSP_VIOLATION` | verified by running the worker's `runQa` on renderer-faithful sites (`docs/evidence/bundle-qa/`); **not** over the HTTP endpoint and **not** against a live renderer |
+| Bundle sites: finding shapes of `QA_OVERFLOW_X` (390), `QA_UNFILLED_IMAGE_SLOT`, `QA_CSP_VIOLATION` | verified by running the worker's `runQa` on renderer-faithful sites (`docs/evidence/bundle-qa/`); over the HTTP endpoint against a live `next dev` renderer for the published overflow and CSP cases (`live-http-published.json`) |
 | Bundle draft check (preview bridge as the draft marker) | verified against a stand-in that follows the renderer's cookie rules (`src/qa/bundle-qa.test.ts`); **not** against `next dev` with real preview keys |
 | Gate on staging | **off** until the QA VM exists; nothing calls `POST /qa` there |
