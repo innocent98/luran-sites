@@ -39,7 +39,7 @@ Tenants take real payments with their OWN Paystack keys (design 5.6): Luran pric
 | `src/proxy.ts` | `POST /_luran/checkout`, `GET /_luran/checkout/status`, `GET /_luran/checkout/return` (methods pinned, live bundle sites only) |
 | `src/bundle/{assemble,serve}.ts`, `src/api/security-headers.ts` | `assembleCheckoutReturn`, `checkoutReturnResponse`, `checkoutReturnHeaders` |
 | `src/api/mock-server.ts` | checkout and return endpoints of the mock API, shaped like the backend guide, with controls |
-| `public/parts/parts.b94c0dcff1ce.js`, `manifest.json` | the new runtime; the three older hashes stay (pinning) |
+| `public/parts/parts.e1138b8a0962.js`, `manifest.json` | the new runtime; the three older hashes stay (pinning) |
 | `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts`, `docs/evidence/site-checkout-part/` | screenshots (360 and 1280) and real HTTP captures |
 
 ## FE / Backend integration
@@ -96,7 +96,7 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 ## Operate / roll back
 - **Run the evidence:** `npx tsx scripts/mock-api.ts` and `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100`, then `npx tsx scripts/checkout-evidence.ts` and `scripts/checkout-captures.ts`. The evidence script waits 65 s between the two sizes (the status limiter).
 - **Verify with Paystack TEST keys (owner, later):** merge the backend PR; in the dashboard save TEST keys under Settings > Payments; on a non-production environment run one checkout with Paystack's TEST card and confirm: the browser lands on `checkout.paystack.com`, Paystack returns to `/_luran/checkout/return?reference=...`, the page goes `Confirming` then `Payment received`, the cart is emptied, and the order shows as a TEST order in the dashboard. Then record the real `authorization_url` shape in the backend guide. Never use live keys to try this.
-- **Publish the runtime:** the PR ships `parts.b94c0dcff1ce.js`; published versions keep the runtime they were pinned to (the three older files stay), so existing sites change nothing. A version published afterwards gets the new runtime and can use the checkout. The return page always uses the **current** runtime.
+- **Publish the runtime:** the PR ships `parts.e1138b8a0962.js`; published versions keep the runtime they were pinned to (the three older files stay), so existing sites change nothing. A version published afterwards gets the new runtime and can use the checkout. The return page always uses the **current** runtime.
 - **Roll back:** revert the PR. Pages pinned to the new runtime (published in between) would load without parts only if its file were deleted from the image: do not delete it; revert by shipping a newer runtime instead if any site was published on it.
 - **Settings:** `RENDERER_CLIENT_IP_HEADER` must be set in production (as for forms). Nothing new in the environment; no key of any kind is read or stored by the renderer except the existing `RENDERER_KEY` (sent server to server).
 

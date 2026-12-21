@@ -74,7 +74,9 @@ export function safePaystackUrl(u: unknown): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.hostname !== PAYSTACK_HOST || url.username || url.password || url.port) return null;
+  if (url.protocol !== "https:" || url.hostname !== PAYSTACK_HOST || url.host !== PAYSTACK_HOST) return null;
+  // Anything between the scheme and the host (user info) makes the rebuilt address differ from the parsed one.
+  if (`${url.origin}${url.pathname}${url.search}${url.hash}` !== url.href) return null;
   return url.href;
 }
 
