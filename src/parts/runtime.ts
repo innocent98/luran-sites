@@ -1,4 +1,5 @@
 import { renderCheckout } from "./checkout";
+import { renderCheckoutReturn } from "./checkout-return";
 import { injectStyles } from "./style";
 import { renderForm } from "./form";
 import { renderProducts } from "./products";
@@ -9,6 +10,7 @@ const PARTS: Record<string, Render> = {
   "luran-form": renderForm,
   "luran-products": renderProducts,
   "luran-checkout": renderCheckout,
+  "luran-checkout-return": renderCheckoutReturn, // the renderer's own return page only; not in the table tenants may use (the scan refuses it in a bundle)
   "luran-whatsapp": renderWhatsapp,
   "luran-chat": renderChat,
   "luran-reviews": renderReviews,
@@ -31,7 +33,7 @@ function makePart(render: Render) {
   };
 }
 
-/** Register the elements of the plan's table 2.3. Any other `luran-*` tag is left as an unknown, inert element. */
+/** Register the elements of the plan's table 2.3 (plus the renderer's own return-page element). Any other `luran-*` tag is left as an unknown, inert element. */
 export function defineParts() {
   injectStyles();
   for (const [tag, render] of Object.entries(PARTS)) if (!customElements.get(tag)) customElements.define(tag, makePart(render));

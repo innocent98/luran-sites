@@ -4,10 +4,10 @@
  *   assetResponse     /_luran/site.<hash>.css|js      the version's own css and js, content-addressed
  *   dataResponse      /_luran/data/<kind>             live tenant data for the parts runtime (no keys, no PII)
  */
-import { bundleHeaders, bundlePreviewHeaders } from "@/api/security-headers";
+import { bundleHeaders, bundlePreviewHeaders, checkoutReturnHeaders } from "@/api/security-headers";
 import type { Resolved } from "@/api/client";
 import { widgetEnabled } from "./widget";
-import { assembleDocument, assembleNotFound, normalizePagePath, hashText, type AssembleCtx } from "./assemble";
+import { assembleCheckoutReturn, assembleDocument, assembleNotFound, normalizePagePath, hashText, type AssembleCtx } from "./assemble";
 
 export type PublishedBundle = Extract<Resolved, { kind: "published_bundle" }>;
 
@@ -77,6 +77,16 @@ export function documentResponse(site: PublishedBundle, segments: string[], opts
   rememberAsset(opts.host, `site.${done.cssHash}.css`, TYPES.css, site.bundle.css, opts.preview);
   if (site.bundle.js.length) rememberAsset(opts.host, `site.${done.jsHash}.js`, TYPES.js, site.bundle.js, opts.preview);
   return new Response(done.html, { status: doc ? 200 : 404, headers });
+}
+
+/** The checkout return page: the site's theme around the return element, under the bundle CSP, never cached, and with no Referer sent on. */
+export function checkoutReturnResponse(site: PublishedBundle, opts: { parts: PartsPolicy; host: string }): Response {
+  // The current runtime, not the version's pinned one (an older runtime has no return element); no chat widget on this page.
+  const ctx: AssembleCtx = { ...ctxFor(site, false, opts.parts), partsHash: opts.parts.current, widget: false };
+  const done = assembleCheckoutReturn(site.bundle, ctx);
+  rememberAsset(opts.host, `site.${done.cssHash}.css`, TYPES.css, site.bundle.css);
+  if (site.bundle.js.length) rememberAsset(opts.host, `site.${done.jsHash}.js`, TYPES.js, site.bundle.js);
+  return new Response(done.html, { status: 200, headers: { ...checkoutReturnHeaders(), "content-type": "text/html; charset=utf-8" } });
 }
 
 // ---------------------------------------------------------------- assets

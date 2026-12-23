@@ -47,6 +47,16 @@ test("idempotencyKey and sameOrigin", () => {
   assert.ok(sameOrigin(H({ origin: "https://glow.sites.test:443" }), "glow.sites.test"));
   assert.ok(!sameOrigin(H({ "sec-fetch-site": "cross-site", origin: "https://glow.sites.test" }), "glow.sites.test"));
   assert.ok(!sameOrigin(H({ origin: "https://evil.example" }), "glow.sites.test"));
+  // scheme and port on a real host
+  assert.ok(sameOrigin(H({ origin: "https://shop.example.com" }), "shop.example.com"));
+  assert.ok(sameOrigin(H({ origin: "https://shop.example.com:443" }), "shop.example.com"));
+  assert.ok(!sameOrigin(H({ origin: "http://shop.example.com" }), "shop.example.com"), "http page is not the https site");
+  assert.ok(!sameOrigin(H({ origin: "https://shop.example.com:8443" }), "shop.example.com"), "another port is another origin");
+  assert.ok(!sameOrigin(H({ origin: "https://evil.example@shop.example.com.evil.example" }), "shop.example.com"));
+  // development hosts keep working over http and with a port
+  assert.ok(sameOrigin(H({ origin: "http://glow.localhost:3100" }), "glow.localhost"));
+  assert.ok(sameOrigin(H({ origin: "http://localhost:3100" }), "localhost"));
+  assert.ok(!sameOrigin(H({ origin: "ftp://glow.localhost" }), "glow.localhost"));
   assert.ok(!sameOrigin(H({ origin: "null" }), "glow.sites.test"));
   assert.ok(!sameOrigin(H({}), "glow.sites.test"), "no browser evidence at all: refuse");
 });

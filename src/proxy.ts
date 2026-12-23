@@ -17,6 +17,11 @@
  *       /_luran/widget-api/widget/public/config/<tenant>        -> /lsb/wapi/<host>/<tenant>  (live bundle sites only; GET)
  *       the same two, for a signed preview of a draft             -> /lsb/passet and /lsb/pdata (cookie-gated, never publicly cached)
  *
+ *       POST /_luran/checkout                                   -> /lsb/checkout/<host>          cart + buyer in, Paystack URL out (published bundle sites only)
+ *       GET  /_luran/checkout/config                            -> /lsb/checkout-config/<host>   may this shop show a cart ({ enabled })
+ *       GET  /_luran/checkout/status?reference=                 -> /lsb/checkout-status/<host>   one order's state, for the return page
+ *       GET  /_luran/checkout/return?reference=                 -> /lsb/checkout-return/<host>   the page Paystack sends the buyer back to (no Referer, never cached)
+ *
  * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p, /f and /lsb are not reachable directly.
  *   POST /_luran/forms/<key> (published tenant host) -> /f/<host>/<key>   form submission handler (docs/public-api.md section 4)
  *   GET  /_luran/forms/<key>/start                   -> /f/<host>/<key>/start   signs when the form was shown
@@ -27,7 +32,7 @@ import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
 import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
-import { bundleHeaders, bundlePreviewHeaders, previewHeaders, previewFrameAncestors, tenantHeaders } from "@/api/security-headers";
+import { bundleHeaders, bundlePreviewHeaders, checkoutReturnHeaders, previewHeaders, previewFrameAncestors, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
 
 export const config = {
@@ -195,6 +200,22 @@ async function route(req: NextRequest): Promise<Response> {
     if (req.method !== "POST") return json(405, "method_not_allowed", "Use POST.", { allow: "POST" });
     if (gate.kind !== "published") return json(404, "form_not_found", "This form is not available.");
     return NextResponse.rewrite(new URL(`/f/${host}/${form[1]}`, req.url), { headers: { "cache-control": "no-store" } });
+  }
+
+  // Paying (docs/sop/site-checkout-part.md): only a live bundle site takes payments. The tenant is this request's host, never the body.
+  const pay = /^\/_luran\/checkout(?:\/(status|return|config))?$/.exec(pathname);
+  if (pay) {
+    const json = (status: number, code: string, message: string, extra: Record<string, string> = {}) =>
+      Response.json({ error: { code, message } }, { status, headers: { "cache-control": "no-store", "content-security-policy": LOCKED_CSP, "referrer-policy": "no-referrer", ...extra } });
+    const want = pay[1] ? "GET" : "POST";
+    if (req.method !== want && !(want === "GET" && req.method === "HEAD")) return json(405, "method_not_allowed", `Use ${want}.`, { allow: want });
+    if (gate.kind !== "published" || gate.format !== "bundle") return json(404, "shop_not_found", "This shop is not available.");
+    if (pay[1] === "return") {
+      // The query (the order reference) is NOT passed on to the internal route: only the browser's script reads it.
+      return NextResponse.rewrite(new URL(`/lsb/checkout-return/${host}`, req.url), { headers: checkoutReturnHeaders() });
+    }
+    if (pay[1] === "config") return NextResponse.rewrite(new URL(`/lsb/checkout-config/${host}`, req.url), { headers: { "referrer-policy": "no-referrer" } }); // the handler sets the cache header: a clean answer may be kept a minute
+    return NextResponse.rewrite(new URL(pay[1] ? `/lsb/checkout-status/${host}${search}` : `/lsb/checkout/${host}`, req.url), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   }
 
   // /_luran/*: the files and data of a bundle site. Everything under /_luran that is not claimed here is a plain 404 (the spec

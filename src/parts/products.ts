@@ -1,7 +1,9 @@
+import { checkoutEnabled } from "./config";
 import { getData } from "./data";
 import { el, fill, isHttps } from "./dom";
 import { clampInt, clip, formatPrice, oneOf, waLink } from "./logic";
 import { openChat, whatsappNumber } from "./contact";
+import { addToCart } from "./cart";
 
 type Item = { id: string; name: string; description: string | null; price: { amount: number; currency: string } | null; imageUrl: string | null; category: string | null; available: boolean };
 
@@ -20,7 +22,8 @@ export async function renderProducts(host: HTMLElement) {
   host.setAttribute("data-layout", layout);
   const wa = cta === "whatsapp" ? await whatsappNumber() : null;
   const lang = document.documentElement.lang || "en";
-  const checkout = cta === "checkout" && document.documentElement.hasAttribute("data-luran-checkout");
+  // "Add to cart" needs somewhere to look at the cart: only a page with a <luran-checkout> gets the button.
+  const checkout = cta === "checkout" && document.querySelector("luran-checkout") !== null && (await checkoutEnabled());
   const lis = items.map((o) => {
     const kids: (Node | null)[] = [];
     if (o.imageUrl && isHttps(o.imageUrl)) kids.push(el("img", { src: o.imageUrl, alt: clip(o.name, 120), loading: "lazy", referrerpolicy: "no-referrer" }));
@@ -36,10 +39,18 @@ export async function renderProducts(host: HTMLElement) {
       const b = el("button", { type: "button", class: "lp-cta" }, "Ask about this");
       b.addEventListener("click", () => openChat(`Tell me about ${clip(o.name, 100)}`));
       kids.push(b);
-    } else if (checkout) {
+    } else if (checkout && o.price) {
+      // No firm price, no cart: an offering priced "on request" cannot be paid for online.
       const b = el("button", { type: "button", class: "lp-cta", "data-id": o.id }, "Add to cart");
-      b.addEventListener("click", () => document.dispatchEvent(new CustomEvent("luran:add-to-cart", { detail: { id: o.id } })));
-      kids.push(b);
+      const note = el("p", { class: "lp-note", role: "status", "aria-live": "polite" });
+      let timer = 0;
+      b.addEventListener("click", () => {
+        const r = addToCart({ id: o.id, name: o.name, price: o.price });
+        note.textContent = r.ok ? "Added to your cart." : r.message;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => (note.textContent = ""), 4000);
+      });
+      kids.push(b, note);
     }
     return el("li", { class: "lp-item", "data-id": o.id }, undefined, ...kids);
   });

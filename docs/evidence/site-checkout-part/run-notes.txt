@@ -1,0 +1,9 @@
+360px: checkout created lo-0f45..., browser sent to checkout.paystack.com
+return headers: referrer-policy=no-referrer, cache-control=private, no-store
+360px: cart after paid = null
+360px: requests outside the site: https://checkout.paystack.com/bc7ed017
+1280px: checkout created lo-bacb..., browser sent to checkout.paystack.com
+return headers: referrer-policy=no-referrer, cache-control=private, no-store
+1280px: cart after paid = null
+1280px: requests outside the site: https://checkout.paystack.com/342aabe5
+problems: 0

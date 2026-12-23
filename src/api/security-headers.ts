@@ -125,3 +125,11 @@ export function bundlePreviewHeaders(): Record<string, string> {
   const ancestors = base["content-security-policy"].replace(/^frame-ancestors /, "");
   return { ...base, "content-security-policy": tenantCsp(ancestors) };
 }
+
+/**
+ * The checkout return page. The order reference is in its URL, so it must not travel on: `Referrer-Policy: no-referrer` (also covers every
+ * request the page makes, fonts included), nothing cacheable by anyone, nothing indexed. The CSP is the bundle's, unchanged.
+ */
+export function checkoutReturnHeaders(): Record<string, string> {
+  return { ...bundleHeaders(), "referrer-policy": "no-referrer", "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" };
+}

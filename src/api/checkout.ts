@@ -1,0 +1,170 @@
+/**
+ * Server side of paying (docs/sop/site-checkout-part.md). Pure helpers used by the `/_luran/checkout` route handlers.
+ *
+ *   POST /_luran/checkout          browser -> renderer -> API `POST /public/sites/{host}/checkout`   -> { authorization_url, reference }
+ *   GET  /_luran/checkout/config   browser -> renderer -> API `GET  /public/sites/{host}/checkout/config`   -> { enabled }
+ *   GET  /_luran/checkout/status   browser -> renderer -> API `GET  /public/sites/{host}/checkout/return?reference=`   -> { order }
+ *
+ * The contract is docs/fe-integration-guide-site-payments.md of the API repo (branch feature/site-payments-backend). Nothing the API
+ * answers reaches the browser unchecked: only documented codes pass, and the messages are the guide's own words or our copies of them.
+ * No buyer data is ever logged here.
+ */
+import { clip } from "@/parts/logic";
+import { isReference, ORDER_STATUSES, safePaystackUrl } from "@/parts/pay";
+
+export type Reply = { status: number; body: unknown; retryAfter?: string };
+const fail = (status: number, code: string, message: string, extra: Partial<Reply> & { details?: unknown } = {}): Reply => ({
+  status,
+  body: { error: { code, message, ...(extra.details ? { details: extra.details } : {}) } },
+  ...(extra.retryAfter ? { retryAfter: extra.retryAfter } : {}),
+});
+
+export const UNAVAILABLE = "We could not start the payment just now. Please try again in a minute.";
+
+// ---------------------------------------------------------------- the idempotency key
+/** The API's own alphabet and length for `Idempotency-Key`: 8 to 100 of `A-Za-z0-9-_.:`. Anything else is dropped (the order is then made without one). */
+export const IDEMPOTENCY_KEY = /^[A-Za-z0-9\-_.:]{8,100}$/;
+export const idempotencyHeader = (raw: string | null): string | null => (raw && IDEMPOTENCY_KEY.test(raw) ? raw : null);
+
+// ---------------------------------------------------------------- what the browser sends
+const OFFERING_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const str = (v: unknown, max: number) => (typeof v === "string" ? Array.from(v.trim()).slice(0, max).join("") : "");
+
+/**
+ * The browser's body, cut down to the documented fields. Prices, totals, a tenant id or any other key are dropped, never forwarded. null when it
+ * is not a cart at all (the route then answers 422); quantities and lengths are NOT repaired here beyond the type: the API owns those rules.
+ */
+export function cleanCheckoutRequest(body: unknown): { items: { offering_id: string; qty: number }[]; buyer: Record<string, string> } | null {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  if (!b || !Array.isArray(b.items) || !b.buyer || typeof b.buyer !== "object" || Array.isArray(b.buyer)) return null;
+  const items: { offering_id: string; qty: number }[] = [];
+  for (const raw of b.items.slice(0, 41)) {
+    // 41, not 40: the API refuses a cart over 40 lines with `too_many_items`, which needs the 41st to be seen
+    const it = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+    if (!it || typeof it.offering_id !== "string" || !OFFERING_ID.test(it.offering_id) || typeof it.qty !== "number" || !Number.isInteger(it.qty)) return null;
+    items.push({ offering_id: it.offering_id, qty: it.qty });
+  }
+  const by = b.buyer as Record<string, unknown>;
+  const buyer: Record<string, string> = { name: str(by.name, 121), phone: str(by.phone, 41), email: str(by.email, 201) };
+  const address = str(by.address, 501);
+  const note = str(by.note, 501);
+  if (address) buyer.address = address;
+  if (note) buyer.note = note;
+  return { items, buyer };
+}
+
+// ---------------------------------------------------------------- what the API answers, as the browser may see it
+const CART_RULES: Record<string, string> = {
+  invalid_quantity: "Each item needs a quantity from 1 to 50.",
+  unknown_offering: "One of the items is not available.",
+  mixed_currency: "A cart can only be paid in one currency.",
+  currency_not_supported: "This shop cannot take payments in that currency online.",
+  empty_cart: "Your cart is empty.",
+  too_many_items: "Your cart has too many different items. Please remove some.",
+  order_too_large: "This order is too large to pay for online. Please order a smaller amount or contact the shop.",
+  not_purchasable: "One of the items cannot be paid for online. Please order another way.",
+};
+const FIELDS = new Set(["name", "phone", "email", "address", "note"]);
+const FIELD_CODES = new Set(["required", "invalid", "too_long"]);
+
+/** `POST checkout` answer -> reply. Anything undocumented is a plain 502 "try again", so a stack trace or another shop's data cannot get through. */
+const UNAVAILABLE_TAIL = " is not available right now.";
+/** The item name inside the API's "<name> is not available right now." sentence; null for any other shape. A name, never a sentence. */
+export function unavailableName(message: unknown): string | null {
+  if (typeof message !== "string" || !message.endsWith(UNAVAILABLE_TAIL)) return null;
+  const name = message.slice(0, -UNAVAILABLE_TAIL.length).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  return name && name.length <= 120 ? name : null;
+}
+
+export function mapCheckoutCreate(status: number, body: unknown, retryAfter: string | null): Reply {
+  const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const err = (o.error && typeof o.error === "object" ? o.error : {}) as Record<string, unknown>;
+  const code = typeof err.code === "string" ? err.code : "";
+  const details = (err.details && typeof err.details === "object" ? err.details : {}) as Record<string, unknown>;
+
+  if (status === 201) {
+    const url = safePaystackUrl(o.authorization_url);
+    // The browser is told to navigate to this URL, so it must be Paystack's and nobody else's, whatever the API said.
+    if (!url || !isReference(o.reference)) return fail(502, "checkout_unavailable", UNAVAILABLE);
+    return { status: 201, body: { authorization_url: url, reference: o.reference } };
+  }
+  if (status === 422) {
+    if (code === "validation_failed") {
+      const f = (details.fields && typeof details.fields === "object" ? details.fields : {}) as Record<string, unknown>;
+      const fields: Record<string, string> = {};
+      for (const [k, v] of Object.entries(f)) if (FIELDS.has(k) && typeof v === "string" && FIELD_CODES.has(v)) fields[k] = v;
+      return fail(422, "validation_failed", "Please check the highlighted fields.", { details: { fields } });
+    }
+    if (code === "offering_unavailable") {
+      // The API names the item ("Birthday cake is not available right now."). Only that name is taken from it; the sentence is ours.
+      const name = unavailableName(err.message);
+      return fail(422, "offering_unavailable", name ? `${name} is not available right now.` : "One of the items is not available right now.");
+    }
+    if (CART_RULES[code]) return fail(422, code, CART_RULES[code]);
+    // The key belongs to the browser part, which starts a fresh one and sends the cart again (src/parts/checkout.ts).
+    if (code === "idempotency_key_reused") return fail(422, code, "Your cart changed. Please try paying again.");
+    if (code === "invalid_idempotency_key") return fail(422, code, "We could not send that. Please try again.");
+  }
+  if (status === 409 && code === "checkout_in_progress") {
+    // The first request is still talking to Paystack: the part waits this long, then sends the same request once more.
+    const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
+    return fail(409, "checkout_in_progress", "Your payment is still being set up. One moment.", { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
+  }
+  if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", "This shop is not taking real payments yet.");
+  if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", "This shop is not set up to take payments yet.");
+  if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", "This shop is not available.");
+  if (status === 429 && (code === "rate_limited" || code === "checkout_busy")) {
+    const secs = Math.max(1, Math.min(3600, Number(retryAfter) || Number(details.retryAfterSeconds) || (code === "checkout_busy" ? 600 : 60)));
+    return fail(429, code, code === "checkout_busy" ? "You have several unpaid orders open already. Finish one or try again later." : "Too many attempts. Try again in a minute.", { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
+  }
+  if (status === 502 && code === "payment_provider_error") return fail(502, "payment_provider_error", "We could not start the payment. Please try again.");
+  if (status === 503 && code === "payments_unavailable") return fail(503, "payments_unavailable", "This shop cannot take payments right now.");
+  if (status === 413) return fail(413, "payload_too_large", "That is too much to send at once.");
+  return fail(502, "checkout_unavailable", UNAVAILABLE);
+}
+
+/** `GET checkout/return` answer -> reply. Only the fields the return page shows; the buyer's name, and anything else, is dropped here. */
+export function mapCheckoutReturn(status: number, body: unknown, retryAfter: string | null): Reply {
+  const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (status === 200) {
+    const order = (o.order && typeof o.order === "object" ? o.order : null) as Record<string, unknown> | null;
+    const items = Array.isArray(order?.items) ? (order!.items as unknown[]).slice(0, 40) : null;
+    if (
+      !order ||
+      !items ||
+      typeof order.reference !== "string" ||
+      !isReference(order.reference) ||
+      !(ORDER_STATUSES as readonly unknown[]).includes(order.status) ||
+      typeof order.currency !== "string" ||
+      !/^[A-Z]{3}$/.test(order.currency) ||
+      !Number.isSafeInteger(order.amount_minor)
+    )
+      return fail(502, "status_unavailable", "We could not check your order just now.");
+    const lines: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number }[] = [];
+    for (const raw of items) {
+      const i = (raw ?? {}) as Record<string, unknown>;
+      if (typeof i.name === "string" && Number.isSafeInteger(i.qty) && Number.isSafeInteger(i.unit_amount_minor) && Number.isSafeInteger(i.line_amount_minor))
+        lines.push({ name: clip(i.name, 120), qty: i.qty as number, unit_amount_minor: i.unit_amount_minor as number, line_amount_minor: i.line_amount_minor as number });
+    }
+    return {
+      status: 200,
+      body: { order: { reference: order.reference, status: order.status, currency: order.currency, amount_minor: order.amount_minor, items: lines, paid_at: typeof order.paid_at === "string" ? clip(order.paid_at, 40) : null } },
+    };
+  }
+  if (status === 404) return fail(404, "order_not_found", "No order with that reference.");
+  if (status === 429) return fail(429, "rate_limited", "Too many checks. Please wait a moment.", { retryAfter: String(Math.max(1, Math.min(300, Number(retryAfter) || 5))) });
+  return fail(502, "status_unavailable", "We could not check your order just now.");
+}
+
+/** `GET checkout/config` answer -> reply: only `{ enabled }`. The API's `currency` and `mode_ok` are not needed by any part and are not passed on. */
+export function mapCheckoutConfig(status: number, body: unknown, retryAfter: string | null): Reply {
+  const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const code = ((o.error && typeof o.error === "object" ? (o.error as Record<string, unknown>).code : "") ?? "") as unknown;
+  if (status === 200 && typeof o.enabled === "boolean") return { status: 200, body: { enabled: o.enabled } };
+  if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", "This shop is not available.");
+  if (status === 429) {
+    const secs = Math.max(1, Math.min(3600, Number(retryAfter) || 60));
+    return fail(429, "rate_limited", "Too many attempts. Try again in a minute.", { retryAfter: String(secs) });
+  }
+  return fail(502, "config_unavailable", "We could not check this shop just now.");
+}

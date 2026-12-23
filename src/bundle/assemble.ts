@@ -149,3 +149,17 @@ export function assembleNotFound(b: Bundle, ctx: AssembleCtx): AssembledDoc {
   const html = shell(b, cssHash, jsHash, ctx, { title: `Page not found | ${b.meta.title}`, description: b.meta.description, path: "/", noindex: true, body: bodyOf(b, msg, ctx) });
   return { html, cssHash, jsHash };
 }
+
+/**
+ * The page Paystack sends the buyer back to (`/_luran/checkout/return?reference=...`): the site's own header, footer and css around the
+ * `<luran-checkout-return>` element, which asks for the order and draws its state. The order is never in this HTML (the reference is in
+ * the URL, and only the browser's script reads it). `ctx.partsHash` is the CURRENT runtime, not the version's pinned one: only a runtime
+ * built with this element can draw the page. noindex, and no canonical link.
+ */
+export function assembleCheckoutReturn(b: Bundle, ctx: AssembleCtx): AssembledDoc {
+  const cssHash = hashText(b.css);
+  const jsHash = hashText(b.js);
+  const inner = `<section id="checkout-return" data-luran-section="checkout-return"><div class="wrap" style="max-width:40rem;margin:0 auto;padding:48px 24px"><h1>Your order</h1><luran-checkout-return>Checking your order\u2026</luran-checkout-return><noscript><p>This page needs JavaScript to show your order. If you were charged, the shop will see your payment.</p></noscript></div></section>`;
+  const html = shell(b, cssHash, jsHash, ctx, { title: `Your order | ${b.meta.title}`, description: b.meta.description, path: "/_luran/checkout/return", noindex: true, body: bodyOf(b, inner, ctx) });
+  return { html, cssHash, jsHash };
+}

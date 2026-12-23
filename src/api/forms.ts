@@ -40,6 +40,8 @@ export function idempotencyKey(raw: string | null): string | null {
   return raw && /^[A-Za-z0-9_-]{8,120}$/.test(raw) ? raw : null;
 }
 
+const isDevHost = (h: string) => h === "localhost" || h === "127.0.0.1" || h.endsWith(".localhost") || h.endsWith(".test");
+
 /** Same-origin check for the browser POST: a cross-site page must not be able to submit on a visitor's behalf. */
 export function sameOrigin(h: Hdrs, host: string): boolean {
   const site = h.get("sec-fetch-site");
@@ -47,7 +49,12 @@ export function sameOrigin(h: Hdrs, host: string): boolean {
   const origin = h.get("origin");
   if (origin) {
     try {
-      return new URL(origin).host.toLowerCase().replace(/:\d+$/, "") === host;
+      const o = new URL(origin);
+      if (o.hostname.toLowerCase() !== host) return false;
+      // The scheme counts too: a page on http:// is not this https:// site. Development hosts (localhost, *.localhost, *.test, 127.0.0.1)
+      // may use http and any port; every other host must be https on its default port (the URL parser drops :443).
+      if (isDevHost(host)) return o.protocol === "https:" || o.protocol === "http:";
+      return o.protocol === "https:" && o.port === "";
     } catch {
       return false;
     }
