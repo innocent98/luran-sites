@@ -103,6 +103,12 @@ export async function serveBundleSite(opts: ServeOptions): Promise<ServedSite> {
       res.end(JSON.stringify({ startedAt: signStartedAt("qa-harness-secret", `site_${name}`, formStart[1], Math.floor(Date.now() / 1000)) }));
       return log(200);
     }
+    if (file === "checkout/config" && active) {
+      // the renderer answers this for a live bundle site (src/api/checkout-handlers.ts): `<luran-checkout>` and the cart buttons ask it first
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "public, max-age=60" });
+      res.end(JSON.stringify({ enabled: true }));
+      return log(200);
+    }
     if (file !== null) {
       if (file === "preview-bridge.js") return log(await send(res, cookie ? bridgeFileResponse() : new Response("Not found", { status: 404 })));
       const partsRes = partsFileResponse(file);

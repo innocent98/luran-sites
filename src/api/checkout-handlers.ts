@@ -23,7 +23,10 @@ const CONFIG_TTL_MS = 60_000; // the API says `max-age=60`; one answer per host 
 /** Headers of every answer: never cached, never indexed, and the page that asked is never named to anyone (the reference is in its URL). */
 const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff" };
 
-const reply = (r: Reply) => Response.json(r.body, { status: r.status, headers: { ...HEADERS, ...(r.retryAfter ? { "retry-after": r.retryAfter } : {}) } });
+const reply = (r: Reply, cacheControl?: string) => Response.json(r.body, { status: r.status, headers: { ...HEADERS, ...(cacheControl ? { "cache-control": cacheControl } : {}), ...(r.retryAfter ? { "retry-after": r.retryAfter } : {}) } });
+
+/** The one answer that may be kept: `{ enabled }` is the same for every visitor of a host, and the API itself says `max-age=60`. */
+const CONFIG_CACHE = "public, max-age=60";
 const err = (status: number, code: string, message: string, retryAfter?: string) => reply({ status, body: { error: { code, message } }, retryAfter });
 
 type Ready = { siteHost: string; ip: string };
@@ -112,7 +115,7 @@ export async function checkoutConfig(req: Request, host: string, now = Date.now(
   if (ready instanceof Response) return ready;
   const cache = configCache();
   const hit = cache.get(host);
-  if (hit && now - hit.at < CONFIG_TTL_MS) return reply({ status: 200, body: { enabled: hit.enabled } });
+  if (hit && now - hit.at < CONFIG_TTL_MS) return reply({ status: 200, body: { enabled: hit.enabled } }, CONFIG_CACHE);
   const u = upstream(ready.siteHost, "checkout/config", ready.ip);
   let res: Response;
   try {
@@ -126,7 +129,7 @@ export async function checkoutConfig(req: Request, host: string, now = Date.now(
     cache.delete(host);
     cache.set(host, { at: now, enabled: (mapped.body as { enabled: boolean }).enabled });
   } else if (mapped.status >= 500) console.error(`checkout: config answered ${res.status}`);
-  return reply(mapped);
+  return reply(mapped, mapped.status === 200 ? CONFIG_CACHE : undefined);
 }
 
 /** Test hook: forget the cached answers. */

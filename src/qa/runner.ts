@@ -122,6 +122,18 @@ async function settle(page: Page, viewport: Viewport) {
   await page.waitForTimeout(250);
 }
 
+/**
+ * `request.sizes()` waits for the request to finish, and a response the worker fulfilled itself with `Cache-Control: no-store` (the renderer's
+ * own checkout and form endpoints) is never reported as finished: the call would wait forever and the whole run with it. A size is a nicety, so
+ * a request that does not report one in a moment is treated as "never completed" (the caller already handles that).
+ */
+const SIZES_TIMEOUT_MS = 1500;
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("timed out")), ms)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
 function xhrBytes(n: { transfer: number; body: number }) {
   return n.transfer > 0 ? n.transfer : n.body;
 }
@@ -291,7 +303,7 @@ export async function runQa(opts: QaOptions): Promise<QaReport> {
             let body = 0;
             let transfer = 0;
             try {
-              const s = await r.req.sizes();
+              const s = await withTimeout(r.req.sizes(), SIZES_TIMEOUT_MS);
               body = s.responseBodySize;
               transfer = s.responseBodySize + s.responseHeadersSize;
             } catch {

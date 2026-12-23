@@ -214,7 +214,7 @@ async function route(req: NextRequest): Promise<Response> {
       // The query (the order reference) is NOT passed on to the internal route: only the browser's script reads it.
       return NextResponse.rewrite(new URL(`/lsb/checkout-return/${host}`, req.url), { headers: checkoutReturnHeaders() });
     }
-    if (pay[1] === "config") return NextResponse.rewrite(new URL(`/lsb/checkout-config/${host}`, req.url), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+    if (pay[1] === "config") return NextResponse.rewrite(new URL(`/lsb/checkout-config/${host}`, req.url), { headers: { "referrer-policy": "no-referrer" } }); // the handler sets the cache header: a clean answer may be kept a minute
     return NextResponse.rewrite(new URL(pay[1] ? `/lsb/checkout-status/${host}${search}` : `/lsb/checkout/${host}`, req.url), { headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   }
 

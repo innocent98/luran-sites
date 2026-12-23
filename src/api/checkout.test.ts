@@ -349,7 +349,7 @@ test("config: { enabled } from the API, asked for this host only, and cached for
   const r = await config(HOST, t0);
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), { enabled: true });
-  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal(r.headers.get("cache-control"), "public, max-age=60", "the same for every visitor of a host: it may be kept a minute");
   // the owner removes the keys: the cached answer holds for 60 s, then the new one shows
   await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
   assert.deepEqual(await (await config(HOST, t0 + 59_000)).json(), { enabled: true }, "still the cached answer");
@@ -364,6 +364,7 @@ test("config: a spec site, an unknown host and a down API; nothing but { enabled
   const ok = await config(HOST, 5_000_000);
   const text = await ok.text();
   assert.equal(text, JSON.stringify({ enabled: true }), "no currency, no mode_ok, nothing else");
+  assert.equal((await config("nobody.localhost")).headers.get("cache-control"), "no-store", "only a clean answer is cacheable");
   assert.ok(!text.includes(KEY));
   await ctl("state", { slug: "store-fashion", state: "down" });
   resetConfigCache();
