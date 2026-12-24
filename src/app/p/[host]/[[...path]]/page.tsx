@@ -6,7 +6,7 @@ import { ALL_PAIRINGS, FontAssets } from "@/blocks/font-assets";
 import { sourceMode } from "@/api/config";
 import { normalizeHost } from "@/api/host";
 import { PreviewBridge } from "../../../preview-bridge";
-import { pageMetadata, withPlan, type Published, type TenantParams } from "../../../tenant";
+import { pageMetadata, type Published, type TenantParams } from "../../../tenant";
 
 // Editor preview: always dynamic, never cached. Only reached through the proxy, which has verified a signed
 // preview token (or is in the local disk harness) and then sets x-luran-preview-ver itself.
@@ -44,7 +44,7 @@ export default async function PreviewPage({ params }: { params: Promise<TenantPa
   return (
     <>
       <FontAssets fonts={ALL_PAIRINGS} />
-      <PreviewBridge initialSpec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} />
+      <PreviewBridge initialSpec={site.spec} pageSlug={page.slug} bound={site.bound} />
     </>
   );
 }

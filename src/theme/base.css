@@ -623,19 +623,6 @@ html:has(.lsite) {
 .lsite .ftr__note {
   margin-left: 14px;
 }
-.lsite .ftr__luran {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  color: var(--fg);
-  font-weight: 600;
-  opacity: 1;
-  transition: opacity var(--dur);
-}
-.lsite .ftr__luran:hover {
-  opacity: 1;
-}
 @media (max-width: 860px) {
   .lsite .ftr__grid {
     grid-template-columns: 1fr 1fr;
@@ -759,9 +746,4 @@ html:has(.lsite) {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-/* the footer credit is a link: give it a 44px target */
-.lsite .ftr__luran {
-  min-height: 44px;
 }
