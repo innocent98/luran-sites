@@ -15,7 +15,7 @@
    },
    "footer": {
     "id": "site-footer",
-    "html": "<div class=\"foot\"><div class=\"wrap\"><span>&copy; <span data-year>2026</span> Tobi Adeyemi</span><span class=\"mono\">Built with Luran</span></div></div>"
+    "html": "<div class=\"foot\"><div class=\"wrap\"><span>&copy; <span data-year>2026</span> Tobi Adeyemi</span></div></div>"
    }
   },
   "pages": [
