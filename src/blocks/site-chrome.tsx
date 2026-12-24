@@ -128,15 +128,6 @@ export function SiteFooter({ ctx }: { ctx: Ctx }) {
               Report this site
             </a>
           ) : null}
-          {site.footer.showPoweredBy ? (
-            <a className="ftr__luran" href="https://luranai.com" target="_blank" rel="noopener noreferrer">
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M5 11V5h1.8v4.6H11V11z" fill="currentColor" />
-              </svg>
-              <span>Powered by Luran</span>
-            </a>
-          ) : null}
         </div>
       </div>
     </footer>

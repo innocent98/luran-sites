@@ -1501,12 +1501,6 @@
   border-radius: 50%;
   border-color: color-mix(in srgb, var(--fg) 35%, transparent);
 }
-.lsite[data-style="bloom"] .ftr__luran {
-  padding: 8px 14px;
-  /* an outline, not a tint: tinting the footer toward its own text colour lowers the text contrast */
-  border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
-  border-radius: 999px;
-}
 
 /* ##########################################################################
    SLATE: precise / technical. Hairline grid, specimen-style mounts, mono
@@ -2026,11 +2020,6 @@
 }
 .lsite[data-style="slate"] .ftr__social a {
   border-radius: var(--r-sm);
-}
-.lsite[data-style="slate"] .ftr__luran {
-  font-family: var(--font-label);
-  font-size: 0.8rem;
-  font-weight: 500;
 }
 
 /* Family hero grids are declared after each family's own mobile block, so

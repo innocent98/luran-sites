@@ -25,7 +25,7 @@ export type PartsPolicy = { current: string | null };
 function ctxFor(site: PublishedBundle, preview: boolean, parts: PartsPolicy): AssembleCtx {
   const offeringImages: Record<string, string> = {};
   for (const o of site.bound.offerings) if (o.imageUrl && CLOUDINARY.test(o.imageUrl)) offeringImages[o.id] = o.imageUrl;
-  return { origin: originOf(site), partsHash: site.partsHash ?? parts.current, poweredBy: site.plan.poweredByRequired, preview, offeringImages, widget: !preview && widgetEnabled(site) };
+  return { origin: originOf(site), partsHash: site.partsHash ?? parts.current, preview, offeringImages, widget: !preview && widgetEnabled(site) };
 }
 
 // ---------------------------------------------------------------- remembered assets

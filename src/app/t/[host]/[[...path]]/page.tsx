@@ -7,7 +7,7 @@ import { safeImageSrc } from "@/blocks/lib/url-guard";
 import { imageSrcSet } from "@/blocks/lib/image-srcset";
 import { JsonLd } from "../../../json-ld";
 import { jsonLdFor } from "../../../seo";
-import { loadTenant, pageMetadata, withPlan, type TenantParams } from "../../../tenant";
+import { loadTenant, pageMetadata, type TenantParams } from "../../../tenant";
 
 // Incremental static regeneration: rendered on first request, kept for 60 s, purged on demand by
 // POST /api/revalidate (tag host:<host>). Nothing in this route may read headers() or searchParams.
@@ -45,7 +45,7 @@ export default async function TenantPage({ params }: { params: Promise<TenantPar
     <>
       <FontAssets fonts={[site.spec.theme.fonts]} />
       <JsonLd data={jsonLdFor(site, page.slug)} />
-      <SiteRenderer spec={withPlan(site.spec, site)} pageSlug={page.slug} bound={site.bound} host={site.primaryHost} />
+      <SiteRenderer spec={site.spec} pageSlug={page.slug} bound={site.bound} host={site.primaryHost} />
     </>
   );
 }

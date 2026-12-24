@@ -124,7 +124,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       publishedAt: published ? "2026-12-18T10:15:00Z" : null,
       suspended,
       suspension: suspended ? { reason: st === "suspended_abuse" ? "abuse" : "owner_paused", since: "2026-12-17T08:00:00Z" } : null,
-      plan: { poweredByRequired: slug.includes("free") },
+      plan: { poweredByRequired: false },
       spec: published ? (site ?? null) : null,
       ...(bundle ? { bundle: published ? bundle : null, partsHash: published ? (opts.partsHash ?? null) : null, widget: published ? (opts.widget ?? null) : null } : {}),
       bound,

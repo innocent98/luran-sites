@@ -60,7 +60,7 @@ export const portfolio: BundleInput = {
   meta: { title: "Tobi Adeyemi | Software developer", description: "Portfolio of Tobi Adeyemi, a software developer building fast web apps and APIs.", lang: "en", themeColor: "#0b0d12" },
   layout: {
     header: { id: "site-header", html: `<div class="bar"><div class="wrap"><a class="logo" href="/">tobi.dev</a><nav aria-label="Main"><a href="/work">Work</a><a href="/#about">About</a><a href="/contact">Contact</a></nav></div></div>` },
-    footer: { id: "site-footer", html: `<div class="foot"><div class="wrap"><span>&copy; <span data-year>2026</span> Tobi Adeyemi</span><span class="mono">Built with Luran</span></div></div>` },
+    footer: { id: "site-footer", html: `<div class="foot"><div class="wrap"><span>&copy; <span data-year>2026</span> Tobi Adeyemi</span></div></div>` },
   },
   pages: [
     {

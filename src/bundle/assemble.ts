@@ -18,7 +18,6 @@ export type AssembleCtx = {
   origin: string;
   /** Pinned parts runtime (`parts.<hash>.js`); null serves no parts script at all. */
   partsHash: string | null;
-  poweredBy: boolean;
   /** Editor preview: noindex and the selection bridge. Never true for a published page. */
   preview: boolean;
   /** Load the chat widget (`/_luran/widget.js` + `/_luran/widget-init.js`) on pages that place `<luran-chat>`: the site has widget credentials and the chat origin is configured. Never in a preview. */
@@ -123,8 +122,7 @@ function shell(b: Bundle, cssHash: string, jsHash: string, ctx: AssembleCtx, s: 
     ...(ctx.partsHash ? [`<script src="/_luran/parts.${ctx.partsHash}.js" defer></script>`] : []),
     ...(ctx.preview ? [`<script src="/_luran/preview-bridge.js" defer></script>`] : []),
   ];
-  const badge = ctx.poweredBy ? `<p style="margin:0;padding:12px;text-align:center;font:13px/1.4 system-ui,sans-serif;background:#fff;color:#444">Powered by Luran</p>` : "";
-  return `<!doctype html>\n<html lang="${esc(b.meta.lang)}">\n<head>\n${head.join("\n")}\n</head>\n<body>\n${s.body}\n${badge}${scripts.join("\n")}\n</body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="${esc(b.meta.lang)}">\n<head>\n${head.join("\n")}\n</head>\n<body>\n${s.body}\n${scripts.join("\n")}\n</body>\n</html>\n`;
 }
 
 function bodyOf(b: Bundle, sections: string, ctx: AssembleCtx): string {

@@ -11,7 +11,7 @@ const load = (name: string): Bundle => {
   if (!r.ok) throw new Error("corpus invalid");
   return r.bundle;
 };
-const ctx: AssembleCtx = { origin: "https://shop.example", partsHash: "abcdef012345", poweredBy: false, preview: false };
+const ctx: AssembleCtx = { origin: "https://shop.example", partsHash: "abcdef012345", preview: false };
 const store = load("store-fashion");
 
 test("assembleDocument wraps each section with id and data-luran-section", () => {
@@ -110,9 +110,8 @@ test("an img that already carries a src keeps no foreign src: data-slot always w
   assert.ok(!html.includes("evil.test"));
 });
 
-test("powered-by line is added on plans that require it and never otherwise", () => {
-  assert.ok(!assembleDocument(store, "/", ctx)!.html.includes("Powered by Luran"));
-  assert.ok(assembleDocument(store, "/", { ...ctx, poweredBy: true })!.html.includes("Powered by Luran"));
+test("no \"Powered by Luran\" mark is added to a published page", () => {
+  assert.ok(!/powered by/i.test(assembleDocument(store, "/", ctx)!.html));
 });
 
 test("preview mode: noindex and the bridge script; published pages carry no bridge", () => {
@@ -153,7 +152,7 @@ test("the four corpus sites assemble on every page", () => {
 test("the widget scripts are on a published page only when asked for, in order, and never in a preview", () => {
   const b = load("restaurant");
   const chat = { ...b, pages: b.pages.map((p, i) => (i === 0 ? { ...p, sections: [...p.sections, { id: "talk", html: '<luran-chat prompt="Hi" label="Chat"></luran-chat>' }] } : p)) };
-  const html = (over: Partial<AssembleCtx>) => assembleDocument(chat, "/", { origin: "https://x.test", partsHash: "0123456789ab", poweredBy: false, preview: false, ...over })!.html;
+  const html = (over: Partial<AssembleCtx>) => assembleDocument(chat, "/", { origin: "https://x.test", partsHash: "0123456789ab", preview: false, ...over })!.html;
   assert.ok(!html({}).includes("widget"));
   const on = html({ widget: true });
   assert.ok(on.indexOf('<script src="/_luran/widget.js" defer>') >= 0 && on.indexOf("widget.js") < on.indexOf("widget-init.js") && on.indexOf("widget-init.js") < on.indexOf("parts.0123456789ab.js"), "widget, its init, then parts");
@@ -162,7 +161,7 @@ test("the widget scripts are on a published page only when asked for, in order, 
 
 test("the widget loads only on the pages that place <luran-chat>, header and footer included", () => {
   const b = load("restaurant");
-  const open = { origin: "https://x.test", partsHash: "0123456789ab", poweredBy: false, preview: false, widget: true } as const;
+  const open = { origin: "https://x.test", partsHash: "0123456789ab", preview: false, widget: true } as const;
   const chat = '<luran-chat prompt="Hi" label="Chat"></luran-chat>';
   const withChatOn = (i: number): Bundle => ({ ...b, pages: b.pages.map((p, k) => (k === i ? { ...p, sections: [...p.sections, { id: "talk", html: chat }] } : p)) });
   const one = withChatOn(0);

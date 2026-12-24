@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchByHost, fetchByHostFresh, type Resolved } from "@/api/client";
 import { normalizeHost } from "@/api/host";
-import type { SiteSpec } from "@/spec";
 import { ogLocale, originFor, pageUrl } from "./seo";
 
 export type TenantParams = { host: string; path?: string[] };
@@ -19,11 +18,6 @@ export async function loadTenant(params: Promise<TenantParams>, fresh = false): 
   // The proxy already answered every other state with its real status; a race lands here as a plain 404.
   if (r.kind !== "published") notFound();
   return { host, pageSlug: (path ?? []).map(decodeURIComponent).join("/"), site: r };
-}
-
-/** The "Powered by Luran" line is mandatory on plans that require it, whatever the spec says. */
-export function withPlan(spec: SiteSpec, site: Published): SiteSpec {
-  return site.plan.poweredByRequired && !spec.footer.showPoweredBy ? { ...spec, footer: { ...spec.footer, showPoweredBy: true } } : spec;
 }
 
 export function pageMetadata(site: Published, pageSlug: string): Metadata {

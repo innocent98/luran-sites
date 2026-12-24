@@ -41,7 +41,7 @@ Headers in: `X-Renderer-Key`, optional `If-None-Match: "<etag>"`.
   "publishedAt": "2026-12-18T10:15:00Z",
   "suspended": false,
   "suspension": null,
-  "plan": { "poweredByRequired": true },
+  "plan": { "poweredByRequired": false },
   "spec": { "schema_version": 1, "slug": "demo-shop", "...": "a complete SiteSpec, already validated by the API" },
   "bound": {
     "offerings": [
@@ -76,7 +76,7 @@ Field rules:
 | `bound` | live tenant data, `null` unless published. See 1.1. Every key present |
 | `primaryHost` | the canonical host (a custom domain once verified, else the sites subdomain). If it differs from `host`, the renderer answers `308` to the same path on `primaryHost` |
 | `suspension` | `null` unless suspended: `{ "reason": "abuse" \| "plan_lapsed" \| "owner_paused", "since": "<iso>" }`. Only these three reasons are ever sent |
-| `plan.poweredByRequired` | when `true` the renderer shows "Powered by Luran" even if `spec.footer.showPoweredBy` is false |
+| `plan.poweredByRequired` | always `false`; kept for contract compatibility. The renderer draws no "Powered by Luran" mark for any site and ignores this flag and `spec.footer.showPoweredBy` |
 | `etag` | strong tag of `(versionId, bound data hash)`; changes when ANY of spec or bound changes |
 | `suspended` | convenience: `state === "suspended"` |
 
