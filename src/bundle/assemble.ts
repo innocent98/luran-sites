@@ -51,14 +51,64 @@ const NEUTRAL_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice"><defs><pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="24" height="24" fill="#e9e6df"/><rect width="12" height="24" fill="#e1ddd4"/></pattern></defs><rect width="800" height="600" fill="url(#p)"/></svg>';
 export const NEUTRAL_IMAGE = `data:image/svg+xml,${encodeURIComponent(NEUTRAL_SVG)}`;
 
+/**
+ * Designed fallback art for a slot that has no picture (none made yet, the plan has no pictures, or the allowance is spent).
+ * It replaces the old striped "no photo" pattern: a soft three-colour gradient with a few large translucent shapes, a different
+ * palette and composition per slot name, so a page of empty slots still looks intentional. Deterministic (same slot, same art),
+ * no external references, and still a `data:image/svg+xml` URI, so the QA gate keeps reporting the slot as unfilled (a warning, never a block).
+ * The SVG slices (`preserveAspectRatio="xMidYMid slice"`) to fill a box of any shape.
+ */
+const ART_PALETTES: readonly [string, string, string][] = [
+  ["#f6e9da", "#e9b896", "#c4714b"], // clay
+  ["#e8f0e6", "#b7d2b3", "#6c9b80"], // sage
+  ["#e3eff6", "#9fc8df", "#3f7ea6"], // lagoon
+  ["#f0e5f2", "#cbaad9", "#6d5ba8"], // dusk
+  ["#fdeed6", "#f6b97c", "#de6149"], // sunrise
+  ["#e9ecf1", "#b4bdcc", "#5b6984"], // slate
+  ["#fbe8ea", "#efb5bf", "#c2607a"], // rose
+  ["#e5eee8", "#88b19c", "#2d6a56"], // forest
+];
+
+function hashSeed(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function fallbackArt(seed: string): string {
+  const h = hashSeed(seed || "slot");
+  const [c1, c2, c3] = ART_PALETTES[h % ART_PALETTES.length];
+  const f = (shift: number, mod: number) => ((h >>> shift) % mod) / mod; // 0..1 from the hash
+  const x1 = Math.round(150 + f(3, 100) * 350), y1 = Math.round(120 + f(7, 100) * 250);
+  const x2 = Math.round(650 + f(11, 100) * 400), y2 = Math.round(380 + f(15, 100) * 280);
+  const r1 = Math.round(380 + f(19, 100) * 220), r2 = Math.round(330 + f(23, 100) * 240);
+  const angle = Math.round(20 + f(5, 100) * 60);
+  const ring = Math.round(220 + f(13, 100) * 200);
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">' +
+    `<defs><linearGradient id="g" gradientTransform="rotate(${angle} .5 .5)"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>` +
+    `<radialGradient id="a"><stop offset="0" stop-color="${c3}" stop-opacity=".55"/><stop offset="1" stop-color="${c3}" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="b"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
+    '<rect width="1200" height="800" fill="url(#g)"/>' +
+    `<circle cx="${x1}" cy="${y1}" r="${r1}" fill="url(#b)"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="${r2}" fill="url(#a)"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="${ring}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>` +
+    `<circle cx="${x2}" cy="${y2}" r="${Math.round(ring * 1.45)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>` +
+    "</svg>";
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 const CLOUDINARY = /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-./%~:@,+=]{1,400}$/;
 
-function slotSrc(slot: Slot | undefined, ctx: AssembleCtx): string {
-  if (!slot) return NEUTRAL_IMAGE;
+function slotSrc(slot: Slot | undefined, ctx: AssembleCtx, name: string): string {
+  if (!slot) return fallbackArt(name);
   const s = slot.source;
-  if (s.kind === "none") return NEUTRAL_IMAGE;
+  if (s.kind === "none") return fallbackArt(name);
   const url = s.kind === "offering" ? (ctx.offeringImages?.[s.ref] ?? "") : s.ref;
-  return CLOUDINARY.test(url) ? url : NEUTRAL_IMAGE;
+  return CLOUDINARY.test(url) ? url : fallbackArt(name);
 }
 
 const ATTR = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
@@ -80,7 +130,7 @@ function fillSlots(html: string, slots: Map<string, Slot>, ctx: AssembleCtx): st
     const slot = slots.get(slotName);
     const has = (n: string) => kept.some(([k]) => k.toLowerCase() === n);
     const out = kept.map(([k, v]) => (v === null ? k : `${k}=${quote(v)}`));
-    out.push(`src=${quote(slotSrc(slot, ctx))}`);
+    out.push(`src=${quote(slotSrc(slot, ctx, slotName))}`);
     if (!has("alt")) out.push(`alt=${quote(esc(slot?.alt ?? ""))}`);
     if (!has("loading")) out.push('loading="lazy"');
     if (!has("decoding")) out.push('decoding="async"');
