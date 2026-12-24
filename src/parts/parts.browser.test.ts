@@ -264,3 +264,61 @@ test("the return element does nothing outside the return page", CHROME, async ()
   assert.equal(seen.filter((x) => x.url.includes("checkout")).length, 0, "and asks nothing");
   await page.close();
 });
+
+const NAV = `<header><luran-nav label="Site menu" breakpoint="800"><a href="/">Home</a><a href="/menu">Menu</a><a href="/contact">Contact</a><b>junk</b></luran-nav></header><main><p>x</p></main>`;
+
+test("nav: a row of links on a wide screen, no button, junk children dropped", CHROME, async () => {
+  data = {};
+  const { page, csp, popups } = await open(NAV, "");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForSelector("luran-nav[data-mode]");
+  assert.equal(await page.locator("luran-nav").getAttribute("data-mode"), "desktop");
+  assert.equal(await page.locator("luran-nav .lp-nav-row a").count(), 3);
+  assert.equal(await page.locator("luran-nav .lp-nav-btn").isVisible(), false);
+  assert.equal(await page.locator("luran-nav b").count(), 0, "only links are kept");
+  assert.equal(await page.locator("luran-nav .lp-nav-row a").first().getAttribute("aria-current"), "page");
+  await settle(page);
+  assert.deepEqual(popups, []);
+  assert.deepEqual(csp, []);
+  await page.close();
+});
+
+test("nav: on a phone the links collapse into a 44 px hamburger that opens a drawer, closes on Escape and on a link", CHROME, async () => {
+  data = {};
+  const { page, csp } = await open(NAV);
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.waitForSelector("luran-nav[data-mode='mobile']");
+  assert.equal(await page.locator("luran-nav .lp-nav-row").isVisible(), false);
+  const btn = page.locator("luran-nav .lp-nav-btn");
+  const box = await btn.boundingBox();
+  assert.ok(box && box.width >= 44 && box.height >= 44, "tap target is at least 44 px");
+  assert.equal(await btn.getAttribute("aria-expanded"), "false");
+  assert.equal(await btn.getAttribute("aria-label"), "Site menu");
+  await btn.click();
+  assert.equal(await btn.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.locator("luran-nav dialog").evaluate((d: HTMLDialogElement) => d.open), true);
+  assert.equal(await page.locator("luran-nav dialog a").count(), 3);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("luran-nav dialog").evaluate((d: HTMLDialogElement) => d.open), false);
+  await page.waitForSelector("luran-nav .lp-nav-btn[aria-expanded='false']", { state: "attached" }); // the dialog's close event is queued
+  await btn.click();
+  await page.locator("luran-nav dialog a", { hasText: "Home" }).click();
+  assert.equal(await page.locator("luran-nav dialog").evaluate((d: HTMLDialogElement) => d.open), false);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 0, "no sideways scroll");
+  assert.deepEqual(csp, []);
+  await page.close();
+});
+
+test("nav: growing the screen switches back to the row and closes an open drawer", CHROME, async () => {
+  data = {};
+  const { page } = await open(NAV);
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.waitForSelector("luran-nav[data-mode='mobile']");
+  await page.locator("luran-nav .lp-nav-btn").click();
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.waitForSelector("luran-nav[data-mode='desktop']");
+  assert.equal(await page.locator("luran-nav dialog").evaluate((d: HTMLDialogElement) => d.open), false);
+  assert.equal(await page.locator("luran-nav .lp-nav-row").isVisible(), true);
+  await page.close();
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { axeFindings, clipFindings, contrastFindings, hasSpacing, imageFindings, isWeakAlt, linkFindings, metricFindings, overflowFindings, overlapFindings, runtimeFindings, tapFindings, worstContrast } from "./analyze";
+import { axeFindings, clipFindings, contrastFindings, hasSpacing, imageFindings, isWeakAlt, linkFindings, metricFindings, navFindings, overflowFindings, overlapFindings, runtimeFindings, sectionCountFindings, tapFindings, worstContrast } from "./analyze";
 import type { Rgba } from "./color";
 import type { RawBox, RawPage, RawText } from "./types";
 
@@ -163,4 +163,29 @@ test("axe: critical blocks, serious warns, best-practice is info", () => {
   const v = (id: string, impact: string, tags: string[]) => ({ id, impact, help: "h", tags, nodes: [{ target: ["#a"] }] });
   const f = axeFindings([v("button-name", "critical", ["wcag2a"]), v("link-name", "serious", ["wcag2a"]), v("region", "moderate", ["best-practice"]), v("landmark-one-main", "serious", ["best-practice"])], ctx);
   assert.deepEqual(f.map((x) => [x.code, x.severity]), [["QA_A11Y_BUTTON_NAME", "error"], ["QA_A11Y_LINK_NAME", "warning"], ["QA_A11Y_REGION", "info"], ["QA_A11Y_LANDMARK_ONE_MAIN", "info"]]);
+});
+
+test("mobile nav: six or more visible header links with no menu toggle is an error on a phone; a toggle, fewer links or a wide screen is fine", () => {
+  const many = page({ chrome: { headerLinksVisible: 7, hasToggle: false } });
+  const f = navFindings(many, ctx);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].code, "QA_MOBILE_NAV_MISSING");
+  assert.equal(f[0].severity, "error");
+  assert.deepEqual(navFindings(page({ chrome: { headerLinksVisible: 7, hasToggle: true } }), ctx), []);
+  assert.deepEqual(navFindings(page({ chrome: { headerLinksVisible: 5, hasToggle: false } }), ctx), []);
+  assert.deepEqual(navFindings(many, { viewportWidth: 1280, page: "" }), []);
+  assert.deepEqual(navFindings(page(), ctx), [], "no chrome data (an old page shape) says nothing");
+});
+
+test("section count: a home page with fewer than five sections is a warning, judged once at laptop width; other pages are left alone", () => {
+  const sections = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, type: "section", y: i * 600, h: 600 }));
+  const wide = { viewportWidth: 1280, page: "" };
+  const f = sectionCountFindings(page({ sections: sections(3) }), wide);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].code, "QA_SECTIONS_FEW");
+  assert.equal(f[0].severity, "warning");
+  assert.deepEqual(sectionCountFindings(page({ sections: sections(5) }), wide), []);
+  assert.deepEqual(sectionCountFindings(page({ sections: sections(3) }), { viewportWidth: 360, page: "" }), [], "once, not per viewport");
+  assert.deepEqual(sectionCountFindings(page({ sections: sections(1) }), { viewportWidth: 1280, page: "contact" }), []);
+  assert.deepEqual(sectionCountFindings(page(), wide), []);
 });

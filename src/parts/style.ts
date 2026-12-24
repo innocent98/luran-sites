@@ -3,7 +3,7 @@
  * own css wins without `!important`. Added as a constructed stylesheet (no <style> element, no markup).
  */
 const CSS = `
-:where(luran-form,luran-products,luran-reviews,luran-hours,luran-whatsapp,luran-chat,luran-map,luran-checkout,luran-checkout-return){display:block;font:inherit;color:inherit}
+:where(luran-form,luran-products,luran-reviews,luran-hours,luran-whatsapp,luran-chat,luran-map,luran-checkout,luran-checkout-return,luran-nav){display:block;font:inherit;color:inherit}
 :where(luran-checkout){display:inline-block}
 :where(luran-whatsapp,luran-chat){display:inline-block}
 :where(luran-form form){display:grid;gap:.75rem;max-width:36rem}
@@ -56,6 +56,21 @@ const CSS = `
 :where(luran-checkout-return .lp-return p,luran-checkout-return .lp-return h2){margin:0}
 :where(luran-checkout-return .lp-return-items){margin:0;padding-left:1.2rem}
 :where(luran-checkout-return .lp-return-ref){font-size:.9em;overflow-wrap:anywhere}
+:where(luran-nav .lp-nav-row){display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem}
+:where(luran-nav a){display:inline-flex;align-items:center;min-height:44px;padding:.25rem .35rem;color:inherit;text-decoration:none;font:inherit;overflow-wrap:anywhere}
+:where(luran-nav a:hover,luran-nav a[aria-current="page"]){text-decoration:underline;text-underline-offset:.3em}
+:where(luran-nav .lp-nav-btn){display:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid currentColor;border-radius:.4em;background:transparent;color:inherit;cursor:pointer}
+:where(luran-nav .lp-nav-bars){display:grid;gap:5px;width:20px}
+:where(luran-nav .lp-nav-bars span){display:block;height:2px;background:currentColor;border-radius:2px}
+:where(luran-nav[data-mode="mobile"] .lp-nav-row){display:none}
+:where(luran-nav[data-mode="mobile"] .lp-nav-btn){display:inline-flex}
+:where(luran-nav dialog.lp-nav-dialog){box-sizing:border-box;margin:0 0 0 auto;padding:1rem 1.25rem 2rem;width:min(22rem,100%);max-width:100%;height:100dvh;max-height:100dvh;border:0;overflow-y:auto;background:var(--lp-nav-bg,Canvas);color:var(--lp-nav-fg,CanvasText);font:inherit}
+:where(luran-nav dialog.lp-nav-dialog)::backdrop{background:rgba(0,0,0,.45)}
+:where(luran-nav .lp-nav-close){display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 0 1rem auto;padding:0;border:1px solid currentColor;border-radius:.4em;background:transparent;color:inherit;font:inherit;font-size:1.6rem;line-height:1;cursor:pointer}
+:where(luran-nav .lp-nav-list){display:grid;gap:.25rem}
+:where(luran-nav .lp-nav-list a){min-height:48px;padding:.5rem .25rem;font-size:1.15em;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+:where(.lp-sample-tag){display:inline-block;margin:0 0 .5rem;padding:.2rem .6rem;border-radius:999px;background:#fff3bf;color:#5c3d00;font:600 .75rem/1.4 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+[data-luran-sample]{outline:2px dashed #d9a400;outline-offset:4px}
 @media (max-width:480px){:where(luran-checkout dialog.lp-drawer){width:100%;padding:1rem}}
 `;
 

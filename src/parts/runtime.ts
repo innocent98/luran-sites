@@ -2,6 +2,8 @@ import { renderCheckout } from "./checkout";
 import { renderCheckoutReturn } from "./checkout-return";
 import { injectStyles } from "./style";
 import { renderForm } from "./form";
+import { renderNav } from "./nav";
+import { markSamples } from "./sample";
 import { renderProducts } from "./products";
 import { renderChat, renderHours, renderMap, renderReviews, renderWhatsapp } from "./simple";
 
@@ -16,6 +18,7 @@ const PARTS: Record<string, Render> = {
   "luran-reviews": renderReviews,
   "luran-hours": renderHours,
   "luran-map": renderMap,
+  "luran-nav": renderNav,
 };
 
 let seq = 0;
@@ -36,5 +39,6 @@ function makePart(render: Render) {
 /** Register the elements of the plan's table 2.3 (plus the renderer's own return-page element). Any other `luran-*` tag is left as an unknown, inert element. */
 export function defineParts() {
   injectStyles();
+  markSamples();
   for (const [tag, render] of Object.entries(PARTS)) if (!customElements.get(tag)) customElements.define(tag, makePart(render));
 }
