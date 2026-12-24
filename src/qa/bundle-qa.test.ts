@@ -167,6 +167,21 @@ test("a spec-style page that is NOT a bundle gets no extra 390 pass", CHROME, as
   assert.ok(report.findings.every((f) => !f.viewports.includes(390)));
 });
 
+test("seeded motion defects: content stuck at opacity 0 is an ERROR with the element, an animation that ignores reduced motion is a WARNING", CHROME, async () => {
+  const { report } = await qa("fixtures/qa/bundles/seeded-motion.json");
+  const hidden = report.findings.find((x) => x.code === "QA_MOTION_HIDES_CONTENT");
+  assert.ok(hidden, "found");
+  assert.equal(hidden.severity, "error", "three blocks of text that never appear");
+  assert.equal(hidden.sectionId, "motion");
+  assert.match(hidden.selector ?? "", /p\.rv|\.rv/);
+  assert.equal(hidden.detail?.count, 3);
+  const still = report.findings.find((x) => x.code === "QA_MOTION_IGNORES_REDUCED");
+  assert.ok(still, "found");
+  assert.equal(still.severity, "warning");
+  assert.deepEqual(still.detail?.names, ["spin"]);
+  assert.ok(report.blocked);
+});
+
 test("seeded unfilled slot: one WARNING naming the slot and the element; it does not block", CHROME, async () => {
   const { report } = await qa("fixtures/qa/bundles/seeded-unfilled-slot.json");
   const f = report.findings.filter((x) => x.code === "QA_UNFILLED_IMAGE_SLOT");

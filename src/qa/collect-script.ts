@@ -174,9 +174,39 @@ export const COLLECT_SCRIPT = String.raw`(() => {
   }
   const chrome = { headerLinksVisible, hasToggle };
 
+  // ---- motion: the QA browser asks for reduced motion, so a well-behaved page is still and fully visible ----
+  const motionRunning = []; let motionRunningCount = 0;
+  try {
+    for (const a of document.getAnimations()) {
+      if (a.playState !== 'running') continue;
+      const el = a.effect && a.effect.target;
+      if (!el || el.nodeType !== 1) continue;
+      const name = a.animationName || a.transitionProperty || '';
+      // the renderer's own parts, the editor preview and its own keyframes (lsite-*) are not the site's motion
+      if (/^lsite-/.test(name) || el.closest('[data-preview],[class*="lsite-"]') || (el.tagName.includes('-') && el.tagName.startsWith('LURAN-')) || el.closest('[data-luran-part],luran-chat,luran-map,luran-form,luran-products,luran-reviews,luran-hours,luran-whatsapp,luran-checkout,luran-nav')) continue;
+      motionRunningCount++;
+      if (motionRunning.length < 6) motionRunning.push({ selector: selOf(el), sectionId: sectionOf(el), name: String(name).slice(0, 40) });
+    }
+  } catch (e) { /* getAnimations is not available: nothing to report */ }
+  const motionHidden = []; let motionHiddenCount = 0;
+  for (const el of all) {
+    if (el.closest('[hidden],[aria-hidden="true"],details:not([open]),dialog,luran-nav,[data-preview],[inert]')) continue;
+    const st = cs(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || st.position === 'fixed') continue;
+    if (!(parseFloat(st.opacity) < 0.05 || effectiveOpacity(el) < 0.05)) continue;
+    const par = el.parentElement;
+    if (par && effectiveOpacity(par) < 0.05) continue; // report the top of a hidden group once
+    const text = (el.innerText || '').trim().replace(/\s+/g, ' ');
+    const r = el.getBoundingClientRect();
+    if (text.length < 8 || r.width < 40 || r.height < 12) continue;
+    motionHiddenCount++;
+    if (motionHidden.length < 6) motionHidden.push({ selector: selOf(el), sectionId: sectionOf(el), text: text.slice(0, 50) });
+  }
+  const motion = { running: motionRunning, runningCount: motionRunningCount, hidden: motionHidden, hiddenCount: motionHiddenCount };
+
   const bb = document.body.getBoundingClientRect();
   const sections = [...document.querySelectorAll(SECTION_SEL)].map((e) => { const r = e.getBoundingClientRect(); return { id: sectionIdOf(e), type: e.getAttribute('data-section-type') || e.tagName.toLowerCase(), y: Math.round(r.top + sy), h: Math.round(r.height) }; });
-  return { chrome, sections, body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
+  return { chrome, motion, sections, body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
 })()`;
 
 /** Hides every glyph so a screenshot shows only what is *behind* the text (images, gradients, scrims). */

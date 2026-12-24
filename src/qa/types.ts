@@ -92,6 +92,8 @@ export type RawPage = {
   body?: { left: number; right: number };
   /** The header region (what sits in <body> before <main>): visible internal links, and whether it has a menu toggle (luran-nav, details, a button with aria-expanded, a checkbox hack). */
   chrome?: { headerLinksVisible: number; hasToggle: boolean };
+  /** Motion seen while the browser asks for reduced motion (the QA browser always does): animations still running, and text that is invisible. */
+  motion?: { running: { selector: string; sectionId?: string; name: string }[]; runningCount: number; hidden: { selector: string; sectionId?: string; text: string }[]; hiddenCount: number };
   /** Section boxes (page coordinates) so a critique can map a screenshot region to a section id. */
   sections?: { id: string; type: string; y: number; h: number }[];
   docScrollWidth: number;

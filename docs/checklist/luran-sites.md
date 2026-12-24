@@ -146,5 +146,6 @@ SOP: `docs/sop/site-nav-part.md`. Branch `feature/site-nav-part`. Backend counte
 - [x] QA: `QA_MOBILE_NAV_MISSING` (error, six or more visible header links on a phone with no toggle) and `QA_SECTIONS_FEW` (warning, home page under five sections)
 - [x] Sample content marker in the signed preview (`data-luran-sample`)
 - [x] Corpus sites keep the clean QA bar (one more home section each)
+- [x] Motion QA (2026-12-24): `QA_MOTION_IGNORES_REDUCED` (warning) and `QA_MOTION_HIDES_CONTENT` (warning, error from three hidden blocks) read from the reduced-motion browser pass; seeded fixture, unit and browser tests, evidence
 - [ ] Re-vendor the corpus into the backend after merge
 - [ ] Live: both new QA codes against a model-built site on staging

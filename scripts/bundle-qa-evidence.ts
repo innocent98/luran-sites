@@ -1,6 +1,6 @@
 /**
  * The QA worker against bundle sites, served the way the renderer serves them (src/qa/seed/bundle-site.ts): the four corpus sites, the same four with
- * every image slot bound, the three seeded defects, and one DRAFT run. Writes the worker's own JSON reports to docs/evidence/bundle-qa/ and prints
+ * every image slot bound, the four seeded defects, and one DRAFT run. Writes the worker's own JSON reports to docs/evidence/bundle-qa/ and prints
  * one line per site. No network: Google Fonts and Cloudinary are answered locally. Needs a Chromium (QA_CHROMIUM_PATH or the Playwright cache).
  *   npx tsx scripts/bundle-qa-evidence.ts
  */
@@ -13,7 +13,7 @@ import { bindSlots, loadBundleFixture, mockExternalHosts, serveBundleSite } from
 
 const OUT = path.join(process.cwd(), "docs", "evidence", "bundle-qa");
 const CORPUS = ["store-fashion", "portfolio-developer", "law-firm", "restaurant"];
-const SEEDED = ["seeded-overflow", "seeded-unfilled-slot", "seeded-csp"];
+const SEEDED = ["seeded-overflow", "seeded-unfilled-slot", "seeded-csp", "seeded-motion"];
 const TOKEN = "draft-token-placeholder-not-a-secret";
 
 async function main() {

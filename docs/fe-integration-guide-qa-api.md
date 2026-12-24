@@ -204,3 +204,32 @@ Same request, same response shape; what is new is below. **Provenance:** the fin
 
 ## Addendum 2026-12-24: two new finding codes (stream Q3)
 `QA_MOBILE_NAV_MISSING` (`severity: "error"`, blocks) and `QA_SECTIONS_FEW` (`severity: "warning"`, does not block). Same finding shape as every other code (`code`, `severity`, `message`, `viewports`, `page`, optional `sectionId`, `selector`, `detail`). `detail` is `{links}` for the first and `{sections, min}` for the second. Verified by unit tests on hand-made page data (`src/qa/analyze.test.ts`) and by the QA worker over the four corpus sites (no new finding); NOT yet captured from a live worker run over a model-built site. Unknown codes still fall back to `severity` and `message`.
+
+## Addendum 2026-12-24: two motion finding codes (stream Q3)
+`QA_MOTION_IGNORES_REDUCED` (`severity: "warning"`) and `QA_MOTION_HIDES_CONTENT` (`severity: "warning"` for one or two blocks of invisible text, `"error"` from three, which blocks). Same finding shape as every other code. These two are copied from the worker's own report on a seeded site (`docs/evidence/bundle-qa/seeded-motion.json`, a real `runQa` run; `blocked: true`, summary `{errors: 1, warnings: 1, info: 2}`):
+
+```json
+{
+  "code": "QA_MOTION_HIDES_CONTENT",
+  "severity": "error",
+  "message": "3 blocks of content are invisible after the page settled (for example \"Our story begins in a small kitchen in Enugu.\")",
+  "viewports": [360, 768, 1280],
+  "page": "",
+  "sectionId": "motion",
+  "selector": "section#motion > div.wrap > p.rv:nth-of-type(1)",
+  "detail": { "count": 3, "samples": ["Our story begins in a small kitchen in Enugu.", "Every stew is cooked slowly, the way our mothers d", "Come hungry and leave with a full heart."] }
+}
+```
+```json
+{
+  "code": "QA_MOTION_IGNORES_REDUCED",
+  "severity": "warning",
+  "message": "1 animation is still running with reduced motion on (for example \"spin\" on section#motion > div.wrap > div.ambient)",
+  "viewports": [360, 768, 1280],
+  "page": "",
+  "sectionId": "motion",
+  "selector": "section#motion > div.wrap > div.ambient",
+  "detail": { "count": 1, "names": ["spin"] }
+}
+```
+Read `severity`, never infer it from the code. (`samples` text is cut at 50 characters by the collector; the `selector` and the sample strings are page content: render them as text.) Verified by the worker over a seeded site; NOT yet captured over a model-built site.

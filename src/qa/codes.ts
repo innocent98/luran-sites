@@ -37,6 +37,8 @@ export const CODES = {
   QA_CLS_HIGH: { severity: "warning", title: "Page jumps around while loading", ownerHint: "Content shifts while the page loads, which is annoying on a phone." },
   QA_MOBILE_NAV_MISSING: { severity: "error", title: "No mobile menu", ownerHint: "On a phone the header shows a whole row of links with no menu button, so it crowds the screen. Use a menu button that opens the links." },
   QA_SECTIONS_FEW: { severity: "warning", title: "Home page is thin", ownerHint: "The home page has only a few sections. A fuller page (what you offer, why people trust you, questions, a call to action) converts better." },
+  QA_MOTION_IGNORES_REDUCED: { severity: "warning", title: "Animations ignore the reduced-motion setting", ownerHint: "Some animations keep moving for visitors who asked their phone for less motion. They should stand still." },
+  QA_MOTION_HIDES_CONTENT: { severity: "warning", title: "Content stays invisible", ownerHint: "Some text or pictures never appear because an entrance animation hides them. Visitors who prefer less motion, or whose browser blocks scripts, see an empty gap." },
   QA_PERF_TRANSFER: { severity: "warning", title: "Page is heavy on mobile data", ownerHint: "The page downloads more data than a mobile budget allows." },
   QA_PERF_REQUESTS: { severity: "warning", title: "Too many requests", ownerHint: "The page makes more requests than the budget allows." },
   QA_PERF_LCP: { severity: "warning", title: "Main content appears slowly", ownerHint: "The biggest element on the page takes too long to show." },
