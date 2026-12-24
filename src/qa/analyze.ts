@@ -55,6 +55,27 @@ export function navFindings(raw: RawPage, ctx: Ctx): Finding[] {
   ];
 }
 
+/**
+ * Motion is an enhancement. The QA browser asks for reduced motion, so: an animation still running means the site ignores the setting (warning),
+ * and text that is invisible means an entrance animation hides content it never reveals (a warning for one or two blocks, an error from three:
+ * the site is mostly empty for those visitors). Reported once per page and viewport, with the worst examples.
+ */
+export const MOTION_HIDDEN_ERROR_AT = 3;
+export function motionFindings(raw: RawPage, ctx: Ctx): Finding[] {
+  const m = raw.motion;
+  if (!m) return [];
+  const out: Finding[] = [];
+  if (m.runningCount > 0) {
+    const first = m.running[0];
+    out.push(mk("QA_MOTION_IGNORES_REDUCED", ctx, `${m.runningCount} animation${m.runningCount === 1 ? " is" : "s are"} still running with reduced motion on (for example "${first.name}" on ${first.selector})`, { sectionId: first.sectionId, selector: first.selector, detail: { count: m.runningCount, names: [...new Set(m.running.map((r) => r.name))].slice(0, 4) } }));
+  }
+  if (m.hiddenCount > 0) {
+    const first = m.hidden[0];
+    out.push(mk("QA_MOTION_HIDES_CONTENT", ctx, `${m.hiddenCount} block${m.hiddenCount === 1 ? "" : "s"} of content ${m.hiddenCount === 1 ? "is" : "are"} invisible after the page settled (for example "${first.text}")`, { sectionId: first.sectionId, selector: first.selector, detail: { count: m.hiddenCount, samples: m.hidden.slice(0, 3).map((h) => h.text) } }, m.hiddenCount >= MOTION_HIDDEN_ERROR_AT ? "error" : "warning"));
+  }
+  return out;
+}
+
 /** The home page should have at least this many content sections (header and footer excluded). A warning: a deliberately short one-pager can publish. */
 export const MIN_HOME_SECTIONS = 5;
 const isHome = (slug: string) => slug === "" || slug === "/" || slug === "home";
@@ -458,6 +479,7 @@ export function analyzePage(input: PageInput): Finding[] {
     ...overflowFindings(input.raw, ctx),
     ...navFindings(input.raw, ctx),
     ...sectionCountFindings(input.raw, ctx),
+    ...motionFindings(input.raw, ctx),
     ...clipFindings(input.raw, ctx),
     ...overlapFindings(input.raw, ctx),
     ...contrastFindings(input.raw, ctx, input.samples),

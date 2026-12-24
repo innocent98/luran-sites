@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { axeFindings, clipFindings, contrastFindings, hasSpacing, imageFindings, isWeakAlt, linkFindings, metricFindings, navFindings, overflowFindings, overlapFindings, runtimeFindings, sectionCountFindings, tapFindings, worstContrast } from "./analyze";
+import { axeFindings, clipFindings, contrastFindings, hasSpacing, imageFindings, isWeakAlt, linkFindings, metricFindings, motionFindings, navFindings, overflowFindings, overlapFindings, runtimeFindings, sectionCountFindings, tapFindings, worstContrast } from "./analyze";
 import type { Rgba } from "./color";
 import type { RawBox, RawPage, RawText } from "./types";
 
@@ -188,4 +188,31 @@ test("section count: a home page with fewer than five sections is a warning, jud
   assert.deepEqual(sectionCountFindings(page({ sections: sections(3) }), { viewportWidth: 360, page: "" }), [], "once, not per viewport");
   assert.deepEqual(sectionCountFindings(page({ sections: sections(1) }), { viewportWidth: 1280, page: "contact" }), []);
   assert.deepEqual(sectionCountFindings(page(), wide), []);
+});
+
+test("motion: an animation still running with reduced motion on is a warning, once per page", () => {
+  const running = [{ selector: "div.mesh", sectionId: "hero", name: "drift" }];
+  const f = motionFindings(page({ motion: { running, runningCount: 3, hidden: [], hiddenCount: 0 } }), ctx);
+  assert.equal(f.length, 1);
+  assert.equal(f[0].code, "QA_MOTION_IGNORES_REDUCED");
+  assert.equal(f[0].severity, "warning");
+  assert.equal(f[0].sectionId, "hero");
+  assert.match(f[0].message, /3 animations are still running/);
+  assert.deepEqual(f[0].detail, { count: 3, names: ["drift"] });
+});
+
+test("motion: invisible content is a warning for one or two blocks and an error from three", () => {
+  const hidden = [{ selector: "h2.rv", sectionId: "story", text: "Our story begins in 1998" }];
+  const one = motionFindings(page({ motion: { running: [], runningCount: 0, hidden, hiddenCount: 1 } }), ctx);
+  assert.equal(one[0].code, "QA_MOTION_HIDES_CONTENT");
+  assert.equal(one[0].severity, "warning");
+  assert.match(one[0].message, /1 block of content is invisible/);
+  const many = motionFindings(page({ motion: { running: [], runningCount: 0, hidden, hiddenCount: 5 } }), ctx);
+  assert.equal(many[0].severity, "error");
+  assert.deepEqual(many[0].detail, { count: 5, samples: ["Our story begins in 1998"] });
+});
+
+test("motion: a still, fully visible page and a page with no motion data say nothing", () => {
+  assert.deepEqual(motionFindings(page({ motion: { running: [], runningCount: 0, hidden: [], hiddenCount: 0 } }), ctx), []);
+  assert.deepEqual(motionFindings(page(), ctx), []);
 });
