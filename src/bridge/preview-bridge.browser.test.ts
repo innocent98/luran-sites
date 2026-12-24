@@ -160,3 +160,56 @@ test("an unknown section id is answered with an error, not a crash", CHROME, asy
   await page.waitForFunction(() => (window as unknown as { msgs: { data: { type: string } }[] }).msgs.some((m) => m.data.type === "luran:refresh-error"), undefined, { timeout: 5000 });
   await page.close();
 });
+
+const selects = (page: Page) => msgs(page).then((m) => m.filter((x) => x.data.type === "luran:select").map((x) => x.data.id));
+const toParent = (page: Page, message: Record<string, unknown>) => page.evaluate((m) => (document.getElementById("p") as HTMLIFrameElement).contentWindow!.postMessage(m, "*"), message);
+
+test("browse mode: nothing is picked, a link in the header is followed, and the new page announces itself", CHROME, async () => {
+  const page = await open();
+  const frame = page.frameLocator("#p");
+  const link = frame.locator("header a[href^='/']:not([href^='/?']):not([href*='#']):not([href^='/_luran/'])").filter({ hasNotText: /^$/ }).first();
+  assert.ok(await link.count(), "the corpus header has a link to another page");
+  await toParent(page, { type: "luran:mode", mode: "browse" });
+  const before = (await msgs(page)).length;
+  await link.click({ noWaitAfter: true });
+  await page.waitForFunction((n) => (window as unknown as { msgs: unknown[] }).msgs.length > n, before, { timeout: 8000 });
+  const all = await msgs(page);
+  assert.ok(!all.some((m) => m.data.type === "luran:select"), "a click while browsing is not a selection");
+  const ready = all.slice(before).find((m) => m.data.type === "luran:ready")!;
+  assert.ok(ready, "the page that was reached sent luran:ready");
+  assert.notEqual(ready.data.page, "/", "and it says which page it is");
+  await page.close();
+});
+
+test("select mode again: the same click picks a section", CHROME, async () => {
+  const page = await open();
+  const frame = page.frameLocator("#p");
+  await toParent(page, { type: "luran:mode", mode: "browse" });
+  await toParent(page, { type: "luran:mode", mode: "select" });
+  const sec = frame.locator(`[data-luran-section="${firstId}"]`);
+  await sec.scrollIntoViewIfNeeded();
+  await sec.click({ position: { x: 20, y: 120 }, noWaitAfter: true });
+  await page.waitForFunction(() => (window as unknown as { msgs: { data: { type: string } }[] }).msgs.some((m) => m.data.type === "luran:select"), undefined, { timeout: 5000 });
+  assert.deepEqual(await selects(page), [firstId]);
+  await page.close();
+});
+
+test("a click picks the section under the pointer, even when the layout header has a layer that covers the page", CHROME, async () => {
+  // A veil in the header, fixed over the whole window: the element that is hit is inside the header, but the header's own box is a strip at the top.
+  site = load();
+  site.bundle.layout.header!.html += '<div id="veil" style="position:fixed;inset:0;z-index:5"></div>';
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  await page.goto(dashboard + "/");
+  await page.waitForFunction(() => (window as unknown as { msgs: unknown[] }).msgs.length > 0, undefined, { timeout: 8000 });
+  const frame = page.frameLocator("#p");
+  const box = await frame.locator(`[data-luran-section="${firstId}"]`).boundingBox();
+  assert.ok(box, "the first section is on screen");
+  // The pointer is over the first section, 300px below its top, which is past the sticky header.
+  const frameBox = (await page.locator("#p").boundingBox())!;
+  await page.mouse.click(frameBox.x + 200, frameBox.y + Math.max(box!.y - frameBox.y, 0) + 300);
+  await page.waitForFunction(() => (window as unknown as { msgs: { data: { type: string } }[] }).msgs.some((m) => m.data.type === "luran:select"), undefined, { timeout: 5000 });
+  const [picked] = await selects(page);
+  assert.notEqual(picked, site.bundle.layout.header!.id, "not the header");
+  assert.equal(picked, firstId);
+  await page.close();
+});
