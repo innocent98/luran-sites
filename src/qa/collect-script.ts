@@ -159,9 +159,24 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     links.push({ selector: selOf(el), sectionId: sectionOf(el), rawHref, href, text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 50), internal, hash, hashTargetExists });
   }
 
+  // ---- site chrome: the header region is whatever sits in <body> before <main> (a bundle header has no wrapper) ----
+  const mainEl = document.querySelector('main');
+  const headNodes = mainEl ? [...document.body.children].filter((c) => !SKIP_TAGS.has(c.tagName) && c !== mainEl && (c.compareDocumentPosition(mainEl) & Node.DOCUMENT_POSITION_FOLLOWING)) : [];
+  let headerLinksVisible = 0; let hasToggle = false;
+  for (const n of headNodes) {
+    if (n.matches('luran-nav') || n.querySelector('luran-nav, details > summary, button[aria-expanded], button[aria-controls], [role=button][aria-expanded], input[type=checkbox], label[for]')) hasToggle = true;
+    for (const a of (n.tagName === 'A' ? [n] : n.querySelectorAll('a[href]'))) {
+      const h = a.getAttribute('href') || '';
+      if (!(h.startsWith('/') || h.startsWith('#')) || h.startsWith('//')) continue;
+      const r = a.getBoundingClientRect();
+      if (r.width >= 1 && r.height >= 1 && visible(a, cs(a))) headerLinksVisible++;
+    }
+  }
+  const chrome = { headerLinksVisible, hasToggle };
+
   const bb = document.body.getBoundingClientRect();
   const sections = [...document.querySelectorAll(SECTION_SEL)].map((e) => { const r = e.getBoundingClientRect(); return { id: sectionIdOf(e), type: e.getAttribute('data-section-type') || e.tagName.toLowerCase(), y: Math.round(r.top + sy), h: Math.round(r.height) }; });
-  return { sections, body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
+  return { chrome, sections, body: { left: round(bb.left), right: round(bb.right) }, url: location.href, viewport: { width: vw, height: window.innerHeight }, docScrollWidth: docW, docScrollHeight: docH, overflowX: overflowX.slice(0, 12), texts, taps, images, links, clips, nodeCount: document.getElementsByTagName('*').length };
 })()`;
 
 /** Hides every glyph so a screenshot shows only what is *behind* the text (images, gradients, scrims). */

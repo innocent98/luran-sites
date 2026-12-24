@@ -35,6 +35,8 @@ export const CODES = {
   QA_PAGE_ERROR: { severity: "error", title: "Script crashed", ownerHint: "A script on the page crashed." },
   QA_REQUEST_FAILED: { severity: "warning", title: "Part of the page failed to load", ownerHint: "A file the page asked for could not be loaded." },
   QA_CLS_HIGH: { severity: "warning", title: "Page jumps around while loading", ownerHint: "Content shifts while the page loads, which is annoying on a phone." },
+  QA_MOBILE_NAV_MISSING: { severity: "error", title: "No mobile menu", ownerHint: "On a phone the header shows a whole row of links with no menu button, so it crowds the screen. Use a menu button that opens the links." },
+  QA_SECTIONS_FEW: { severity: "warning", title: "Home page is thin", ownerHint: "The home page has only a few sections. A fuller page (what you offer, why people trust you, questions, a call to action) converts better." },
   QA_PERF_TRANSFER: { severity: "warning", title: "Page is heavy on mobile data", ownerHint: "The page downloads more data than a mobile budget allows." },
   QA_PERF_REQUESTS: { severity: "warning", title: "Too many requests", ownerHint: "The page makes more requests than the budget allows." },
   QA_PERF_LCP: { severity: "warning", title: "Main content appears slowly", ownerHint: "The biggest element on the page takes too long to show." },

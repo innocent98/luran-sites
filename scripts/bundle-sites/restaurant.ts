@@ -66,6 +66,7 @@ export const restaurant: BundleInput = {
         { id: "strip", html: `<div class="wrap"><span>Dine in</span><span>&middot;</span><span>Take away</span><span>&middot;</span><span>Catering</span></div>` },
         { id: "popular", html: `<div class="wrap"><h2>Crowd favourites</h2><p style="max-width:50ch;color:var(--muted)">What our regulars keep coming back for. Prices are always up to date.</p><div class="menu-wrap"><luran-products layout="list" limit="6" cta="whatsapp"></luran-products></div></div>` },
         { id: "reviews", html: `<div class="wrap"><h2>Kind words</h2><luran-reviews limit="3" layout="grid"></luran-reviews></div>` },
+        { id: "visit-cta", html: `<div class="wrap" style="text-align:center"><h2>Hungry already?</h2><p style="max-width:44ch;margin-inline:auto">Come in, or order on WhatsApp and we will have it ready.</p><p><a class="btn" href="/visit">Find us</a></p></div>` },
       ],
     },
     {

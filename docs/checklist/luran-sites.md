@@ -138,3 +138,13 @@ SOP: `docs/sop/site-checkout-part.md`. Contract: the backend's `docs/fe-integrat
 - [ ] Backend: confirm the real `authorization_url` host
 - [ ] Live: Paystack TEST keys, real round trip (pay, return, `paid`, cart emptied), then record real captures in the backend guide
 - [ ] Optional: the guide's 10-second second polling phase; refund wording for `failed`
+
+## Module: Nav part and design-quality QA (stream Q3 of the chat-first site builder)
+SOP: `docs/sop/site-nav-part.md`. Branch `feature/site-nav-part`. Backend counterpart: `feature/site-design-quality` (luranai-api).
+
+- [x] `<luran-nav label breakpoint>`: row of links on wide screens, 44 px hamburger and a dialog drawer on phones; Escape, focus return, `aria-expanded`, `aria-current` (2026-12-24, runtime `7824a1f6a908`)
+- [x] QA: `QA_MOBILE_NAV_MISSING` (error, six or more visible header links on a phone with no toggle) and `QA_SECTIONS_FEW` (warning, home page under five sections)
+- [x] Sample content marker in the signed preview (`data-luran-sample`)
+- [x] Corpus sites keep the clean QA bar (one more home section each)
+- [ ] Re-vendor the corpus into the backend after merge
+- [ ] Live: both new QA codes against a model-built site on staging

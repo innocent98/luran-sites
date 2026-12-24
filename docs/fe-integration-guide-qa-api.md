@@ -201,3 +201,6 @@ Same request, same response shape; what is new is below. **Provenance:** the fin
 | Bundle sites: finding shapes of `QA_OVERFLOW_X` (390), `QA_UNFILLED_IMAGE_SLOT`, `QA_CSP_VIOLATION` | verified by running the worker's `runQa` on renderer-faithful sites (`docs/evidence/bundle-qa/`); over the HTTP endpoint against a live `next dev` renderer for the published overflow and CSP cases (`live-http-published.json`) |
 | Bundle draft check (preview bridge as the draft marker) | verified against a stand-in that follows the renderer's cookie rules (`src/qa/bundle-qa.test.ts`); **not** against `next dev` with real preview keys |
 | Gate on staging | **off** until the QA VM exists; nothing calls `POST /qa` there |
+
+## Addendum 2026-12-24: two new finding codes (stream Q3)
+`QA_MOBILE_NAV_MISSING` (`severity: "error"`, blocks) and `QA_SECTIONS_FEW` (`severity: "warning"`, does not block). Same finding shape as every other code (`code`, `severity`, `message`, `viewports`, `page`, optional `sectionId`, `selector`, `detail`). `detail` is `{links}` for the first and `{sections, min}` for the second. Verified by unit tests on hand-made page data (`src/qa/analyze.test.ts`) and by the QA worker over the four corpus sites (no new finding); NOT yet captured from a live worker run over a model-built site. Unknown codes still fall back to `severity` and `message`.

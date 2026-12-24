@@ -43,6 +43,28 @@ function group<T extends { sectionId?: string }>(items: T[], make: (items: T[], 
   return [...by.entries()].map(([sec, list]) => make(list, sec || undefined));
 }
 
+// ---------- site chrome and page structure ----------
+
+/** A phone header that lays out six or more links in the open with no menu button crowds the screen: error. Judged at phone widths only. */
+export const MOBILE_NAV_LINKS = 6;
+export function navFindings(raw: RawPage, ctx: Ctx): Finding[] {
+  const c = raw.chrome;
+  if (!c || ctx.viewportWidth > 600 || c.hasToggle || c.headerLinksVisible < MOBILE_NAV_LINKS) return [];
+  return [
+    mk("QA_MOBILE_NAV_MISSING", ctx, `The header shows ${c.headerLinksVisible} links in the open on a ${ctx.viewportWidth}px phone and has no menu button`, { sectionId: undefined, detail: { links: c.headerLinksVisible } }),
+  ];
+}
+
+/** The home page should have at least this many content sections (header and footer excluded). A warning: a deliberately short one-pager can publish. */
+export const MIN_HOME_SECTIONS = 5;
+const isHome = (slug: string) => slug === "" || slug === "/" || slug === "home";
+export function sectionCountFindings(raw: RawPage, ctx: Ctx): Finding[] {
+  if (!raw.sections || ctx.viewportWidth < 1000 || !isHome(ctx.page)) return [];
+  const n = raw.sections.length;
+  if (n >= MIN_HOME_SECTIONS) return [];
+  return [mk("QA_SECTIONS_FEW", ctx, `The home page has ${n} section${n === 1 ? "" : "s"}; at least ${MIN_HOME_SECTIONS} are expected`, { detail: { sections: n, min: MIN_HOME_SECTIONS } })];
+}
+
 // ---------- overflow ----------
 
 export function overflowFindings(raw: RawPage, ctx: Ctx): Finding[] {
@@ -434,6 +456,8 @@ export function analyzePage(input: PageInput): Finding[] {
   const ctx: Ctx = { viewportWidth: input.raw.viewport.width, page: input.raw.pageSlug };
   return [
     ...overflowFindings(input.raw, ctx),
+    ...navFindings(input.raw, ctx),
+    ...sectionCountFindings(input.raw, ctx),
     ...clipFindings(input.raw, ctx),
     ...overlapFindings(input.raw, ctx),
     ...contrastFindings(input.raw, ctx, input.samples),
