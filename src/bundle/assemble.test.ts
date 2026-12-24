@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { assembleDocument, assembleNotFound, findPage, hashText, normalizePagePath, type AssembleCtx } from "./assemble";
+import { assembleDocument, assembleNotFound, fallbackArt, findPage, hashText, normalizePagePath, type AssembleCtx } from "./assemble";
 import { googleFontsHref } from "./fonts";
 import { validateBundle, type Bundle } from "./schema";
 
@@ -173,4 +173,29 @@ test("the widget loads only on the pages that place <luran-chat>, header and foo
   for (const p of inFooter.pages) assert.ok(assembleDocument(inFooter, p.path, open)!.html.includes("widget.js"), `footer chat reaches ${p.path}`);
   assert.ok(assembleNotFound(inFooter, open).html.includes("widget.js"));
   assert.ok(!assembleDocument(b, "/", { ...open, widget: false })!.html.includes("widget.js"));
+});
+
+test("fallback art: designed, deterministic per slot, varied across slots, and self-contained", () => {
+  const a = fallbackArt("hero-image");
+  assert.equal(a, fallbackArt("hero-image"), "same slot, same art");
+  const names = ["hero-image", "story-image", "gallery-one", "gallery-two", "menu-photo", "about-photo", "team-photo", "work-one"];
+  const arts = new Set(names.map(fallbackArt));
+  assert.ok(arts.size >= 7, "different slots get different art");
+  for (const art of arts) {
+    assert.ok(art.startsWith("data:image/svg+xml,%3Csvg%20xmlns%3D%22http"), "still a data: SVG, so QA counts the slot as unfilled");
+    const svg = decodeURIComponent(art.slice("data:image/svg+xml,".length));
+    assert.ok(/<linearGradient/.test(svg) && /<radialGradient/.test(svg), "a gradient composition, not the striped placeholder");
+    assert.ok(!/(href|src)=|url\(\s*["']?(https?:|\/\/)|<script|<image|<foreignObject/i.test(svg), "no external references or active content");
+    assert.ok(art.length < 2500, `small (${art.length})`);
+  }
+  assert.ok(!decodeURIComponent(a).includes('id="p"'), "not the old stripes");
+});
+
+test("image slots: an empty slot shows its own fallback art, and a bound picture still wins", () => {
+  const b: Bundle = structuredClone(store);
+  const html = assembleDocument(b, "/", ctx)!.html;
+  const img = /<img[^>]*data-slot="hero-image"[^>]*>/.exec(html)![0];
+  assert.ok(img.includes(`src="${fallbackArt("hero-image")}"`), "art is seeded by the slot name");
+  b.assets[0].source = { kind: "upload", ref: "https://res.cloudinary.com/demo/image/upload/v1/hero.jpg" };
+  assert.ok(!assembleDocument(b, "/", ctx)!.html.includes(fallbackArt("hero-image")));
 });
