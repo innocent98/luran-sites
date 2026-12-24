@@ -21,7 +21,7 @@ export type AssembleCtx = {
   poweredBy: boolean;
   /** Editor preview: noindex and the selection bridge. Never true for a published page. */
   preview: boolean;
-  /** Load the chat widget (`/_luran/widget.js` + `/_luran/widget-init.js`): the site has widget credentials and the chat origin is configured. Never in a preview. */
+  /** Load the chat widget (`/_luran/widget.js` + `/_luran/widget-init.js`) on pages that place `<luran-chat>`: the site has widget credentials and the chat origin is configured. Never in a preview. */
   widget?: boolean;
   /** offering id -> https image URL, used by `source.kind = "offering"` slots. */
   offeringImages?: Record<string, string>;
@@ -94,6 +94,9 @@ const wrap = (tag: "section" | "header" | "footer", s: Section, slots: Map<strin
 
 type Shell = { title: string; description: string; path: string; noindex: boolean; body: string };
 
+/** Does this page place `<luran-chat>` (in a section, the header or the footer)? The widget loads only where the page asks for it. */
+const placesChat = (body: string): boolean => /<luran-chat[\s>/]/i.test(body);
+
 function shell(b: Bundle, cssHash: string, jsHash: string, ctx: AssembleCtx, s: Shell): string {
   const url = `${ctx.origin}${s.path}`;
   const fonts = googleFontsHref(b.css);
@@ -115,7 +118,7 @@ function shell(b: Bundle, cssHash: string, jsHash: string, ctx: AssembleCtx, s: 
     `<link rel="stylesheet" href="/_luran/site.${cssHash}.css">`,
   ];
   const scripts = [
-    ...(ctx.widget && !ctx.preview ? [`<script src="/_luran/widget.js" defer></script>`, `<script src="/_luran/widget-init.js" defer></script>`] : []),
+    ...(ctx.widget && !ctx.preview && placesChat(s.body) ? [`<script src="/_luran/widget.js" defer></script>`, `<script src="/_luran/widget-init.js" defer></script>`] : []),
     ...(b.js.length ? [`<script src="/_luran/site.${jsHash}.js" defer></script>`] : []),
     ...(ctx.partsHash ? [`<script src="/_luran/parts.${ctx.partsHash}.js" defer></script>`] : []),
     ...(ctx.preview ? [`<script src="/_luran/preview-bridge.js" defer></script>`] : []),

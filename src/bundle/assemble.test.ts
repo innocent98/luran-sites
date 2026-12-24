@@ -152,9 +152,25 @@ test("the four corpus sites assemble on every page", () => {
 
 test("the widget scripts are on a published page only when asked for, in order, and never in a preview", () => {
   const b = load("restaurant");
-  const html = (over: Partial<AssembleCtx>) => assembleDocument(b, "/", { origin: "https://x.test", partsHash: "0123456789ab", poweredBy: false, preview: false, ...over })!.html;
+  const chat = { ...b, pages: b.pages.map((p, i) => (i === 0 ? { ...p, sections: [...p.sections, { id: "talk", html: '<luran-chat prompt="Hi" label="Chat"></luran-chat>' }] } : p)) };
+  const html = (over: Partial<AssembleCtx>) => assembleDocument(chat, "/", { origin: "https://x.test", partsHash: "0123456789ab", poweredBy: false, preview: false, ...over })!.html;
   assert.ok(!html({}).includes("widget"));
   const on = html({ widget: true });
   assert.ok(on.indexOf('<script src="/_luran/widget.js" defer>') >= 0 && on.indexOf("widget.js") < on.indexOf("widget-init.js") && on.indexOf("widget-init.js") < on.indexOf("parts.0123456789ab.js"), "widget, its init, then parts");
   assert.ok(!html({ widget: true, preview: true }).includes("widget"));
+});
+
+test("the widget loads only on the pages that place <luran-chat>, header and footer included", () => {
+  const b = load("restaurant");
+  const open = { origin: "https://x.test", partsHash: "0123456789ab", poweredBy: false, preview: false, widget: true } as const;
+  const chat = '<luran-chat prompt="Hi" label="Chat"></luran-chat>';
+  const withChatOn = (i: number): Bundle => ({ ...b, pages: b.pages.map((p, k) => (k === i ? { ...p, sections: [...p.sections, { id: "talk", html: chat }] } : p)) });
+  const one = withChatOn(0);
+  assert.ok(assembleDocument(one, one.pages[0].path, open)!.html.includes("widget.js"));
+  if (one.pages.length > 1) assert.ok(!assembleDocument(one, one.pages[1].path, open)!.html.includes("widget.js"), "a page without the part loads no widget");
+  assert.ok(!assembleDocument(b, b.pages[0].path, open)!.html.includes("widget.js"), "a site without the part loads none anywhere");
+  const inFooter: Bundle = { ...b, layout: { ...b.layout, footer: { id: "site-footer", html: `<p>Hi</p>${chat}` } } };
+  for (const p of inFooter.pages) assert.ok(assembleDocument(inFooter, p.path, open)!.html.includes("widget.js"), `footer chat reaches ${p.path}`);
+  assert.ok(assembleNotFound(inFooter, open).html.includes("widget.js"));
+  assert.ok(!assembleDocument(b, "/", { ...open, widget: false })!.html.includes("widget.js"));
 });

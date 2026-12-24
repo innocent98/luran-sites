@@ -191,8 +191,10 @@ test("the chat widget runs under the unchanged CSP: same-origin script, same-ori
   resetWidgetState();
   const r = validateBundle(JSON.parse(readFileSync("fixtures/bundles/valid/restaurant.json", "utf8")).bundle);
   if (!r.ok) throw new Error("corpus");
+  // The widget loads only on a page that places <luran-chat>: the corpus site gets one on its first page.
+  const chatBundle = { ...r.bundle, pages: r.bundle.pages.map((p, i) => (i === 0 ? { ...p, sections: [...p.sections, { id: "talk", html: '<luran-chat prompt="Hi" label="Chat"></luran-chat>' }] } : p)) };
   const host = "chat.sites.test";
-  const site: PublishedBundle = { kind: "published_bundle", siteId: "s", versionId: "v", etag: "e", host, primaryHost: host, publishedAt: null, bundle: r.bundle, partsHash: null, widget: { tenantId: "tenant_0123456789", publicKey: "pk_live_abcdefgh12345678" }, bound: JSON.parse(readFileSync("fixtures/bound/restaurant.json", "utf8")), plan: { poweredByRequired: false } };
+  const site: PublishedBundle = { kind: "published_bundle", siteId: "s", versionId: "v", etag: "e", host, primaryHost: host, publishedAt: null, bundle: chatBundle, partsHash: null, widget: { tenantId: "tenant_0123456789", publicKey: "pk_live_abcdefgh12345678" }, bound: JSON.parse(readFileSync("fixtures/bound/restaurant.json", "utf8")), plan: { poweredByRequired: false } };
   const web = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
     const f = url.pathname.replace("/_luran/", "");

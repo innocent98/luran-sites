@@ -283,7 +283,7 @@ A published version may carry a **bundle** instead of a `spec` (`src/bundle/sche
 | Field | Meaning |
 |---|---|
 | `bundle` | the validated Bundle v1 document, or absent/`null` for a spec version. When both `bundle` and `spec` are present the bundle wins. A bundle that fails validation is treated like an invalid spec (the visitor sees the "needs attention" page) |
-| `widget` | `{ "tenantId": "<id>", "publicKey": "pk_live_..." }` or absent/`null`: the chat widget credentials of a bundle version (the PUBLIC key only; `tenantId` is 8 to 64 of `A-Za-z0-9_-`, the key `pk_live_` plus 8 to 128 of the same). With it, and `LURAN_WIDGET_CHAT_ORIGIN` set on the renderer, the page loads the chat widget. A malformed value is refused as an upstream error |
+| `widget` | `{ "tenantId": "<id>", "publicKey": "pk_live_..." }` or absent/`null`: the chat widget credentials of a bundle version (the PUBLIC key only; `tenantId` is 8 to 64 of `A-Za-z0-9_-`, the key `pk_live_` plus 8 to 128 of the same). With it, and `LURAN_WIDGET_CHAT_ORIGIN` set on the renderer, a page that places `<luran-chat>` (in a section, the header or the footer) loads the chat widget; a page that does not, loads none. The backend sends `widget` only for a published bundle that places the part. A malformed value is refused as an upstream error |
 | `partsHash` | 12 lowercase hex characters: the parts runtime this **published** version is pinned to (`/_luran/parts.<hash>.js`). `parts_hash` is accepted as an alias. Absent or `null` (a draft) runs the runtime the renderer image ships as current. Any other shape is refused as an upstream error and never reaches a URL |
 
 `spec` may be `null` on a bundle version. `bound` is still required: the parts read from it.

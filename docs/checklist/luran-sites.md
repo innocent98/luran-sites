@@ -111,6 +111,7 @@ Plan: `PLAN-chat-first-site-builder.md` section 4 (lead's notes folder). SOP: `d
 - [x] T6 Preview and selection bridge (2026-12-20): `src/bridge/preview-bridge.ts`, served only to a signed preview; tests with a fake parent origin
 - [x] T7 Widget `Luran.open({prompt})` (2026-12-20): vendored widget patched; chat app must act on `luran:prefill` (follow-up); same-origin widget on bundle pages done in the PR D line below
 - [x] Chat widget on bundle pages (2026-12-20, lead-approved CSP deviation): `frame-src` + `LURAN_WIDGET_CHAT_ORIGIN`, same-origin widget, config proxy; backend must send `widget` credentials
+- [x] Widget loads only on pages that place `<luran-chat>` (2026-12-24, PR `feature/widget-only-with-chat-part`; SOP `docs/sop/widget-only-with-chat-part.md`); backend sends `widget` for such sites (luranai-api `feature/bundle-bound-data`)
 - [x] T8 Docs, public-api bundle section, evidence screenshots (2026-12-20): `docs/evidence/bundle-renderer/`
 
 ## Module: Bundle QA (stream S7 of the chat-first site builder; T1 and T3 in this repo, T2 is the backend)
