@@ -236,7 +236,7 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
       }
       if (res.status === 409 && (code === "payments_test_mode" || code === "payments_not_configured")) {
         closedForGood = true;
-        return fail(serverMessage(body, "This shop is not set up to take payments yet."));
+        return fail(serverMessage(body, "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order."));
       }
       fail(serverMessage(body, CHECKOUT_FAILED));
     } catch {

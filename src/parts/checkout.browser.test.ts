@@ -475,7 +475,7 @@ test("the API's answers are shown as plain text: field errors, a shop that canno
   await pay({ status: 429, body: { error: { code: "rate_limited", message: "Too many attempts. Try again in a minute." } } });
   assert.equal(await msg(), "Too many attempts. Try again in a minute.");
   await pay({ status: 502, body: { detail: "Traceback" } });
-  assert.equal(await msg(), "We could not start the payment just now. Please try again in a minute.");
+  assert.equal(await msg(), "We could not start the payment just now. You have not been charged. Please try again in a minute.");
   await pay({ destroy: true });
   assert.match((await msg()) ?? "", /could not reach the shop/);
   assert.equal(await page.locator("luran-checkout .lp-pay").isDisabled(), false);

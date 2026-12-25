@@ -39,6 +39,10 @@ test("fields: the closed list, default, order kept, unknown dropped, secrets ref
   assert.equal(f[1].name, "choice");
   assert.deepEqual(f[1].choices, ["Commercial", "Property", "Not sure"]);
   assert.deepEqual(parseFields("name,bogus,email")?.map((x) => x.name), ["name", "email"]);
+  const a = parseFields("name,address,message")!;
+  assert.deepEqual(a.map((x) => [x.name, x.type, x.label]), [["name", "text", "Name"], ["address", "textarea", "Delivery address"], ["message", "textarea", "Message"]]);
+  assert.equal(parseFields("address:foo,name")?.map((x) => x.name).join(), "name", "address takes no argument, like every plain token");
+  assert.equal(parseFields("shipping-address"), null, "only the token `address` exists: an unknown one draws no form");
   assert.equal(parseFields("name,email,name")?.length, 2, "duplicates dropped");
   for (const bad of ["name,password", "card", "cvv,name", "name,otp", "bvn", "ssn", "pin", "name,select:Visa|Card"]) {
     if (bad === "name,select:Visa|Card") assert.ok(parseFields(bad), "option text is not a field name");

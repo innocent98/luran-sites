@@ -72,7 +72,7 @@
      },
      {
       "id": "contact",
-      "html": "<div class=\"wrap\"><div class=\"cta-card\"><h2>Say hello</h2><p style=\"color:var(--muted)\">Questions, custom sizes or wholesale. Send a note and we reply by WhatsApp or email.</p><luran-form name=\"contact\" fields=\"name,email,phone,message\" submit=\"Send message\" success=\"Thank you. We will reply soon.\"></luran-form></div></div>"
+      "html": "<div class=\"wrap\"><div class=\"cta-card\"><h2>Say hello</h2><p style=\"color:var(--muted)\">Questions, custom sizes or wholesale. Add your delivery address if you want an order sent, and we reply by WhatsApp or email.</p><luran-form name=\"contact\" fields=\"name,email,phone,address,message\" submit=\"Send message\" success=\"Thank you. We will reply soon.\"></luran-form></div></div>"
      }
     ]
    }

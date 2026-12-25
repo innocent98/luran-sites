@@ -118,7 +118,7 @@ export const store: BundleInput = {
       description: "Who we are and how adire cloth is made.",
       sections: [
         { id: "story", html: `<div class="wrap split"><div><p class="eyebrow">Our story</p><h1>Rooted in a craft that is centuries old</h1><p>Adire is the Yoruba art of resist-dyeing cloth with indigo. We work with dyers who learned the craft from their families, and we bring it to clothes people want to wear today.</p><p>Want to know more about a piece or how it was made? Ask us, we love talking about it.</p></div><div class="ph"><img data-slot="story-image" alt="Hands lifting a length of indigo cloth from a dye pot"></div></div>` },
-        { id: "contact", html: `<div class="wrap"><div class="cta-card"><h2>Say hello</h2><p style="color:var(--muted)">Questions, custom sizes or wholesale. Send a note and we reply by WhatsApp or email.</p><luran-form name="contact" fields="name,email,phone,message" submit="Send message" success="Thank you. We will reply soon."></luran-form></div></div>` },
+        { id: "contact", html: `<div class="wrap"><div class="cta-card"><h2>Say hello</h2><p style="color:var(--muted)">Questions, custom sizes or wholesale. Add your delivery address if you want an order sent, and we reply by WhatsApp or email.</p><luran-form name="contact" fields="name,email,phone,address,message" submit="Send message" success="Thank you. We will reply soon."></luran-form></div></div>` },
       ],
     },
   ],
