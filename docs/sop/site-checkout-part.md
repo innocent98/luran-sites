@@ -120,3 +120,26 @@ Lesson for the next part that fetches from the page: a QA-visible endpoint is ad
 - Buyer details are retyped on every visit (by design, no PII at rest).
 - Failed state copy does not mention refunds (the guide says a `failed` order can be a reversed charge; wording to agree with the owner).
 - A bfcache return (back button from Paystack) resubmits the same cart under the same key: the API answers the same order and URL for 24 hours; if that order was meanwhile abandoned at Paystack, confirm with the backend that the replayed URL still works.
+
+## Plain checkout messages (fix/site-checkout-form-delivery)
+
+Every refusal the buyer can see is worded as *what happened, then what to do* (`CHECKOUT_COPY` in `src/api/checkout.ts`, each at most 200 characters because the part shows at most that much, each tested). **Codes and statuses did not change**; only the words, and one new read: `payment_provider_error` now reads `details.reason` (`refused` = Paystack understood the order and said no, so trying again cannot help; anything else, or no reason from an older API, = could not be reached, try again). The API-side table of code -> message is in the API repo's `docs/sop/site-builder-naming-checkout.md`.
+
+| Code (status) | The buyer reads |
+|---|---|
+| `invalid_quantity` (422) | Each item needs a quantity from 1 to 50. Change the quantity in your cart and try again. |
+| `unknown_offering` (422) | One of the items in your cart is no longer for sale. Remove it, or refresh the page, and try again. |
+| `offering_unavailable` (422) | `<item name>` is not available right now. Remove it from your cart, or try again later. (name taken from the API's sentence; a fixed "One of the items is not available right now..." when it is not a name) |
+| `mixed_currency` (422) | The prices in your cart are not in the shop's currency, or are in two currencies. Empty the cart, add your items again and try once more. |
+| `currency_not_supported` (422) | This shop cannot take payments in its currency online yet. Please contact the shop to order another way. |
+| `empty_cart` / `too_many_items` (422) | Your cart is empty. Add an item first. / Your cart has more than 40 different items. Remove some, and order the rest separately. |
+| `order_too_large` / `not_purchasable` (422) | This order is too large to pay for online... / One of the items cannot be paid for online. Please contact the shop to order it. |
+| `payments_test_mode` (409) | This shop is not taking real payments yet. Please contact the shop to order. |
+| `payments_not_configured` (409) | This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order. |
+| `payments_unavailable` (503) | This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order. |
+| `payment_provider_error` (502) `reason: refused` | The payment service did not accept this order. The total may be very small, or the shop's account may not take this currency. Please contact the shop. |
+| `payment_provider_error` (502) otherwise | We could not reach the payment service. You have not been charged. Please try again in a minute. |
+| `rate_limited` / `checkout_busy` (429) | Too many attempts. Wait a minute, then try again. / You already have unpaid orders open. Finish paying for one, or try again in about ten minutes. |
+| anything undocumented (502 `checkout_unavailable`) | We could not start the payment just now. You have not been charged. Please try again in a minute. |
+
+"Amount below the minimum" has no code of its own: Paystack's minimum differs by currency and is not published by the API, so a total Paystack refuses arrives as `payment_provider_error` with `reason: refused` and the sentence above names the likely causes.

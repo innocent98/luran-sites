@@ -17,6 +17,8 @@ const GENERIC = "We could not send that just now. What you typed is still here. 
 
 const control = (f: FieldSpec, id: string) => {
   const common = { id, name: f.name, "aria-describedby": `${id}-err` };
+  // The delivery address is a short multi-line field: at most 500 characters (the same limit as the checkout drawer's), offered by the browser's address autofill.
+  if (f.type === "textarea" && f.name === "address") return el("textarea", { ...common, rows: "3", maxlength: "500", autocomplete: "street-address" });
   if (f.type === "textarea") return el("textarea", { ...common, maxlength: "2000" });
   if (f.type === "select") return el("select", common, undefined, el("option", { value: "" }, "Select…"), ...(f.choices ?? []).map((c) => el("option", { value: c }, c)));
   const t = f.type === "phone" ? "tel" : f.type === "number" ? "number" : f.type;

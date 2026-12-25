@@ -322,7 +322,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           return error(res, 422, "invalid_json", "The request body is not valid JSON.");
         }
         const mode = payments.get(slug) ?? "ok";
-        if (mode === "not_configured") return error(res, 409, "payments_not_configured", "This shop is not set up to take payments yet.");
+        if (mode === "not_configured") return error(res, 409, "payments_not_configured", "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order.");
         if (mode === "test_mode") return error(res, 409, "payments_test_mode", "This shop is not taking real payments yet.");
         const now = Date.now();
         const hits = (payHits.get(`${slug}|${ip}`) ?? []).filter((t) => now - t < 60_000);

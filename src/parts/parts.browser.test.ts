@@ -146,6 +146,25 @@ test("form: renders its fields, posts the entry, shows success; the honeypot fie
   await page.close();
 });
 
+test("form: the delivery address is a short textarea and is sent as `address`", CHROME, async () => {
+  formReply = { status: 202, body: { message: "Thanks, got it." } };
+  seen.length = 0;
+  const { page, csp } = await open(`<luran-form name="order" fields="name,phone,address,message" submit="Order"></luran-form>`);
+  await page.waitForSelector("luran-form form");
+  const attrs = await page.locator("luran-form [name=address]").evaluate((n) => ({ tag: n.tagName, max: n.getAttribute("maxlength"), ac: n.getAttribute("autocomplete") }));
+  assert.deepEqual(attrs, { tag: "TEXTAREA", max: "500", ac: "street-address" });
+  assert.equal(await page.locator("luran-form label:has([name=address]) > span:first-child").textContent(), "Delivery address");
+  await page.fill("luran-form [name=name]", "Ada");
+  await page.fill("luran-form [name=phone]", "0801 234 5678");
+  await page.fill("luran-form [name=address]", "12 Example Street\nIkeja, Lagos");
+  await page.click("luran-form button");
+  await page.waitForFunction(() => document.querySelector("luran-form .lp-msg")?.textContent === "Thanks, got it.", undefined, { timeout: 8000 });
+  const sent = JSON.parse(seen.find((s) => s.method === "POST")!.body);
+  assert.deepEqual(sent.fields, { name: "Ada", phone: "0801 234 5678", address: "12 Example Street\nIkeja, Lagos" });
+  assert.deepEqual(csp, []);
+  await page.close();
+});
+
 test("form: a 422 puts the error on its field and nothing is lost", CHROME, async () => {
   formReply = { status: 422, body: { error: { code: "validation_failed", details: { fields: { email: "invalid_email" } } } } };
   const { page } = await open(`<luran-form name="enquiry" fields="name,email"></luran-form>`);

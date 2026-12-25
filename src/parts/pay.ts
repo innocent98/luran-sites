@@ -114,7 +114,7 @@ export const serverMessage = (body: unknown, fallback: string): string => {
   return typeof m === "string" && m.trim() ? clip(m, 200) : fallback;
 };
 
-export const CHECKOUT_FAILED = "We could not start the payment just now. Please try again in a minute.";
+export const CHECKOUT_FAILED = "We could not start the payment just now. You have not been charged. Please try again in a minute.";
 export const NETWORK_FAILED = "We could not reach the shop. Check your connection and try again. Your cart is still here.";
 
 // ---------------------------------------------------------------- the return page

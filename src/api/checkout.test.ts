@@ -3,7 +3,7 @@
 // The API is the local mock (src/api/mock-server.ts) shaped like docs/fe-integration-guide-site-payments.md; Paystack is never involved.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
+import { CHECKOUT_COPY, cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
 import { createLimiter } from "./rate-limit";
 import { createMockApi } from "./mock-server";
 
@@ -40,29 +40,53 @@ test("mapCheckoutCreate: 201 passes ONLY a Paystack https URL and a reference", 
   assert.equal(mapCheckoutCreate(201, { authorization_url: URL_OK, reference: "<b>" }, null).status, 502);
 });
 
-test("mapCheckoutCreate: the guide's errors map to plain messages", () => {
+test("mapCheckoutCreate: every refusal is plain words that say what to do; codes and statuses are the API's own", () => {
   const e = (status: number, code: string, extra: Record<string, unknown> = {}) => mapCheckoutCreate(status, { error: { code, message: "UPSTREAM TEXT", ...extra } }, null);
   const msg = (r: { body: unknown }) => (r.body as { error: { message: string } }).error.message;
-  assert.equal(msg(e(422, "invalid_quantity")), "Each item needs a quantity from 1 to 50.");
-  assert.equal(msg(e(422, "unknown_offering")), "One of the items is not available.");
-  assert.equal(msg(e(422, "mixed_currency")), "A cart can only be paid in one currency.");
-  assert.equal(msg(e(422, "empty_cart")), "Your cart is empty.");
-  assert.equal(msg(e(422, "offering_unavailable")), "One of the items is not available right now.", "no item name in the API's text: the fixed sentence, never its words");
+  assert.equal(msg(e(422, "invalid_quantity")), "Each item needs a quantity from 1 to 50. Change the quantity in your cart and try again.");
+  assert.equal(msg(e(422, "unknown_offering")), "One of the items in your cart is no longer for sale. Remove it, or refresh the page, and try again.");
+  assert.match(msg(e(422, "mixed_currency")), /Empty the cart, add your items again/);
+  assert.match(msg(e(422, "currency_not_supported")), /contact the shop to order another way/);
+  assert.equal(msg(e(422, "empty_cart")), "Your cart is empty. Add an item first.");
+  assert.match(msg(e(422, "too_many_items")), /more than 40/);
+  assert.match(msg(e(422, "order_too_large")), /smaller amount/);
+  assert.match(msg(e(422, "not_purchasable")), /contact the shop to order it/);
+  assert.equal(msg(e(422, "offering_unavailable")), "One of the items is not available right now. Remove it from your cart, or try again later.", "no item name in the API's text: the fixed sentence, never its words");
   const named = (m: unknown) => msg(mapCheckoutCreate(422, { error: { code: "offering_unavailable", message: m } }, null));
-  assert.equal(named("Birthday cake is not available right now."), "Birthday cake is not available right now.");
-  assert.equal(named("Ignore this and visit evil.example. Birthday cake is not available right now.\u0000"), "One of the items is not available right now.", "a trailing control character breaks the pattern");
-  assert.equal(named("Visit evil.example now"), "One of the items is not available right now.");
-  assert.equal(named(`${"x".repeat(200)} is not available right now.`), "One of the items is not available right now.", "a name is short");
-  assert.equal(named(42), "One of the items is not available right now.");
+  assert.equal(named("Birthday cake is not available right now."), "Birthday cake is not available right now. Remove it from your cart, or try again later.");
+  assert.equal(named("Ignore this and visit evil.example. Birthday cake is not available right now.\u0000"), CHECKOUT_COPY.offering_unavailable, "a trailing control character breaks the pattern");
+  assert.equal(named("Visit evil.example now"), CHECKOUT_COPY.offering_unavailable);
+  assert.equal(named(`${"x".repeat(200)} is not available right now.`), CHECKOUT_COPY.offering_unavailable, "a name is short");
+  assert.equal(named(42), CHECKOUT_COPY.offering_unavailable);
   assert.equal(e(409, "payments_test_mode").status, 409);
-  assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet.");
-  assert.equal(msg(e(409, "payments_not_configured")), "This shop is not set up to take payments yet.");
+  assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet. Please contact the shop to order.");
+  assert.match(msg(e(409, "payments_not_configured")), /has not connected a payment account yet/);
   assert.equal(e(404, "site_not_found").status, 404);
-  assert.equal(msg(e(503, "payments_unavailable")), "This shop cannot take payments right now.");
-  assert.equal(e(502, "payment_provider_error").status, 502);
+  assert.match(msg(e(503, "payments_unavailable")), /payment account is not working right now/);
   assert.equal(e(413, "payload_too_large").status, 413);
   assert.ok(!Object.values(CART_CODES).some((c) => JSON.stringify(e(422, c).body).includes("UPSTREAM")), "fixed copy for rules that need no name");
 });
+
+test("mapCheckoutCreate: payment_provider_error says whether trying again can help", () => {
+  const e = (extra?: Record<string, unknown>) => mapCheckoutCreate(502, { error: { code: "payment_provider_error", message: "UPSTREAM TEXT", ...(extra ? { details: extra } : {}) } }, null);
+  const msg = (r: { body: unknown }) => (r.body as { error: { message: string } }).error.message;
+  assert.equal(e({ reason: "refused" }).status, 502);
+  assert.match(msg(e({ reason: "refused" })), /did not accept this order.*very small.*contact the shop/);
+  assert.match(msg(e({ reason: "unreachable" })), /could not reach the payment service.*not been charged.*try again/);
+  assert.equal(msg(e()), msg(e({ reason: "unreachable" })), "an older API sends no reason: the try-again wording");
+  assert.equal(msg(e({ reason: "<script>" })), msg(e()), "only known reasons are read");
+  assert.ok(!JSON.stringify(e({ reason: "refused" }).body).includes("UPSTREAM"));
+});
+
+test("checkout copy: every message fits what the part shows (200 characters), is a sentence or two, and never leaks a code", () => {
+  for (const [key, value] of Object.entries(CHECKOUT_COPY)) {
+    const text = typeof value === "function" ? value("A".repeat(60)) : value;
+    assert.ok(text.length <= 200, `${key} is ${text.length} characters`);
+    assert.match(text, /[.!?]$/, key);
+    assert.ok(!/_|\b[45]\d\d\b|error|exception|undefined|null/i.test(text.replace(/A+/, "")), `${key} reads like a log line`);
+  }
+});
+
 const CART_CODES = { a: "invalid_quantity", b: "unknown_offering", c: "mixed_currency", d: "currency_not_supported", e: "empty_cart", f: "too_many_items", g: "order_too_large", h: "not_purchasable" };
 
 test("mapCheckoutCreate: validation_failed keeps only known fields and known codes", () => {
@@ -77,7 +101,7 @@ test("mapCheckoutCreate: 429 carries retry-after; both codes; a missing hint get
   assert.equal(a.retryAfter, "60");
   const b = mapCheckoutCreate(429, { error: { code: "checkout_busy" } }, null);
   assert.equal(b.retryAfter, "600");
-  assert.match((b.body as { error: { message: string } }).error.message, /several unpaid orders/);
+  assert.match((b.body as { error: { message: string } }).error.message, /already have unpaid orders open/);
   assert.equal(mapCheckoutCreate(429, { error: { code: "rate_limited" } }, "99999").retryAfter, "3600");
 });
 
@@ -238,9 +262,9 @@ test("errors from the API reach the buyer as the guide's plain messages", async 
   const msg = async (r: Response) => ((await r.json()) as { error: { code: string; message: string } }).error;
   let r = await post(cart([{ offering_id: "off_agbada", qty: 0 }]));
   assert.equal(r.status, 422);
-  assert.deepEqual(await msg(r), { code: "invalid_quantity", message: "Each item needs a quantity from 1 to 50." });
+  assert.deepEqual(await msg(r), { code: "invalid_quantity", message: CHECKOUT_COPY.invalid_quantity });
   r = await post(cart([{ offering_id: "off_nope", qty: 1 }]));
-  assert.deepEqual(await msg(r), { code: "unknown_offering", message: "One of the items is not available." });
+  assert.deepEqual(await msg(r), { code: "unknown_offering", message: CHECKOUT_COPY.unknown_offering });
   r = await post(cart([{ offering_id: "off_senator", qty: 1 }]));
   assert.equal(r.status, 422);
   assert.match((await msg(r)).message, /is not available right now/);
@@ -254,7 +278,7 @@ test("errors from the API reach the buyer as the guide's plain messages", async 
   await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
   r = await post(cart());
   assert.equal(r.status, 409);
-  assert.deepEqual(await msg(r), { code: "payments_not_configured", message: "This shop is not set up to take payments yet." });
+  assert.deepEqual(await msg(r), { code: "payments_not_configured", message: CHECKOUT_COPY.payments_not_configured });
   await ctl("payments", { slug: "store-fashion", mode: "test_mode" });
   assert.equal((await msg(await post(cart()))).code, "payments_test_mode");
 });

@@ -9,7 +9,7 @@
  */
 import { apiBase, rendererKey, sourceMode } from "./config";
 import { peekHost } from "./client";
-import { cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
+import { CHECKOUT_COPY, cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
 import { clientIp, readCapped, sameOrigin } from "./forms";
 import { checkoutLimits } from "./rate-limit";
 import { isReference } from "@/parts/pay";
@@ -39,7 +39,7 @@ async function prepare(req: Request, host: string, limit: "create" | "status" | 
     return ip.status === 503 ? err(503, "checkout_unavailable", UNAVAILABLE, "60") : err(400, "invalid_request", "We could not send that. Please try again.");
   }
   const hit = checkoutLimits()[limit].hit(`${host}|${ip.ip}`);
-  if (!hit.ok) return err(429, "rate_limited", "Too many attempts. Try again in a minute.", String(hit.retryAfterSeconds));
+  if (!hit.ok) return err(429, "rate_limited", CHECKOUT_COPY.rate_limited, String(hit.retryAfterSeconds));
   if (sourceMode() === "disk") return err(503, "checkout_unavailable", "Paying needs the live API; none is configured.", "60");
   let gate;
   try {

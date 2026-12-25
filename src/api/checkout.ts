@@ -19,7 +19,7 @@ const fail = (status: number, code: string, message: string, extra: Partial<Repl
   ...(extra.retryAfter ? { retryAfter: extra.retryAfter } : {}),
 });
 
-export const UNAVAILABLE = "We could not start the payment just now. Please try again in a minute.";
+export const UNAVAILABLE = "We could not start the payment just now. You have not been charged. Please try again in a minute.";
 
 // ---------------------------------------------------------------- the idempotency key
 /** The API's own alphabet and length for `Idempotency-Key`: 8 to 100 of `A-Za-z0-9-_.:`. Anything else is dropped (the order is then made without one). */
@@ -54,15 +54,44 @@ export function cleanCheckoutRequest(body: unknown): { items: { offering_id: str
 }
 
 // ---------------------------------------------------------------- what the API answers, as the browser may see it
-const CART_RULES: Record<string, string> = {
-  invalid_quantity: "Each item needs a quantity from 1 to 50.",
-  unknown_offering: "One of the items is not available.",
-  mixed_currency: "A cart can only be paid in one currency.",
-  currency_not_supported: "This shop cannot take payments in that currency online.",
-  empty_cart: "Your cart is empty.",
-  too_many_items: "Your cart has too many different items. Please remove some.",
+/**
+ * What the buyer reads for each refusal: what happened and what to do next, in plain words (no codes, no jargon, one or two sentences,
+ * under the 200 characters the checkout part shows). Codes and statuses are the API's contract and never change with the wording;
+ * docs/sop/site-builder-naming-checkout.md in the API repo lists every code against its message.
+ */
+export const CHECKOUT_COPY = {
+  invalid_quantity: "Each item needs a quantity from 1 to 50. Change the quantity in your cart and try again.",
+  unknown_offering: "One of the items in your cart is no longer for sale. Remove it, or refresh the page, and try again.",
+  offering_unavailable: "One of the items is not available right now. Remove it from your cart, or try again later.",
+  offering_unavailable_named: (name: string) => `${name} is not available right now. Remove it from your cart, or try again later.`,
+  mixed_currency: "The prices in your cart are not in the shop's currency, or are in two currencies. Empty the cart, add your items again and try once more.",
+  currency_not_supported: "This shop cannot take payments in its currency online yet. Please contact the shop to order another way.",
+  empty_cart: "Your cart is empty. Add an item first.",
+  too_many_items: "Your cart has more than 40 different items. Remove some, and order the rest separately.",
   order_too_large: "This order is too large to pay for online. Please order a smaller amount or contact the shop.",
-  not_purchasable: "One of the items cannot be paid for online. Please order another way.",
+  not_purchasable: "One of the items cannot be paid for online. Please contact the shop to order it.",
+  payments_test_mode: "This shop is not taking real payments yet. Please contact the shop to order.",
+  payments_not_configured: "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order.",
+  payments_unavailable: "This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order.",
+  payment_provider_refused: "The payment service did not accept this order. The total may be very small, or the shop's account may not take this currency. Please contact the shop.",
+  payment_provider_unreachable: "We could not reach the payment service. You have not been charged. Please try again in a minute.",
+  checkout_in_progress: "Your payment is still being set up. One moment.",
+  rate_limited: "Too many attempts. Wait a minute, then try again.",
+  checkout_busy: "You already have unpaid orders open. Finish paying for one, or try again in about ten minutes.",
+  payload_too_large: "That is too much to send at once. Remove some items and try again.",
+  shop_not_found: "This shop is not available.",
+  idempotency_key_reused: "Your cart changed. Please try paying again.",
+  invalid_idempotency_key: "We could not send that. Please try again.",
+} as const;
+const CART_RULES: Record<string, string> = {
+  invalid_quantity: CHECKOUT_COPY.invalid_quantity,
+  unknown_offering: CHECKOUT_COPY.unknown_offering,
+  mixed_currency: CHECKOUT_COPY.mixed_currency,
+  currency_not_supported: CHECKOUT_COPY.currency_not_supported,
+  empty_cart: CHECKOUT_COPY.empty_cart,
+  too_many_items: CHECKOUT_COPY.too_many_items,
+  order_too_large: CHECKOUT_COPY.order_too_large,
+  not_purchasable: CHECKOUT_COPY.not_purchasable,
 };
 const FIELDS = new Set(["name", "phone", "email", "address", "note"]);
 const FIELD_CODES = new Set(["required", "invalid", "too_long"]);
@@ -98,28 +127,32 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
     if (code === "offering_unavailable") {
       // The API names the item ("Birthday cake is not available right now."). Only that name is taken from it; the sentence is ours.
       const name = unavailableName(err.message);
-      return fail(422, "offering_unavailable", name ? `${name} is not available right now.` : "One of the items is not available right now.");
+      return fail(422, "offering_unavailable", name ? CHECKOUT_COPY.offering_unavailable_named(name) : CHECKOUT_COPY.offering_unavailable);
     }
     if (CART_RULES[code]) return fail(422, code, CART_RULES[code]);
     // The key belongs to the browser part, which starts a fresh one and sends the cart again (src/parts/checkout.ts).
-    if (code === "idempotency_key_reused") return fail(422, code, "Your cart changed. Please try paying again.");
-    if (code === "invalid_idempotency_key") return fail(422, code, "We could not send that. Please try again.");
+    if (code === "idempotency_key_reused") return fail(422, code, CHECKOUT_COPY.idempotency_key_reused);
+    if (code === "invalid_idempotency_key") return fail(422, code, CHECKOUT_COPY.invalid_idempotency_key);
   }
   if (status === 409 && code === "checkout_in_progress") {
     // The first request is still talking to Paystack: the part waits this long, then sends the same request once more.
     const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
-    return fail(409, "checkout_in_progress", "Your payment is still being set up. One moment.", { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
+    return fail(409, "checkout_in_progress", CHECKOUT_COPY.checkout_in_progress, { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
   }
-  if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", "This shop is not taking real payments yet.");
-  if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", "This shop is not set up to take payments yet.");
-  if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", "This shop is not available.");
+  if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", CHECKOUT_COPY.payments_test_mode);
+  if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", CHECKOUT_COPY.payments_not_configured);
+  if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", CHECKOUT_COPY.shop_not_found);
   if (status === 429 && (code === "rate_limited" || code === "checkout_busy")) {
     const secs = Math.max(1, Math.min(3600, Number(retryAfter) || Number(details.retryAfterSeconds) || (code === "checkout_busy" ? 600 : 60)));
-    return fail(429, code, code === "checkout_busy" ? "You have several unpaid orders open already. Finish one or try again later." : "Too many attempts. Try again in a minute.", { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
+    return fail(429, code, code === "checkout_busy" ? CHECKOUT_COPY.checkout_busy : CHECKOUT_COPY.rate_limited, { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
   }
-  if (status === 502 && code === "payment_provider_error") return fail(502, "payment_provider_error", "We could not start the payment. Please try again.");
-  if (status === 503 && code === "payments_unavailable") return fail(503, "payments_unavailable", "This shop cannot take payments right now.");
-  if (status === 413) return fail(413, "payload_too_large", "That is too much to send at once.");
+  if (status === 502 && code === "payment_provider_error") {
+    // `details.reason` says whether Paystack understood the order and said no (retrying cannot help) or could not be reached (retrying can).
+    // An older API sends no reason: that is the "try again" wording.
+    return fail(502, "payment_provider_error", details.reason === "refused" ? CHECKOUT_COPY.payment_provider_refused : CHECKOUT_COPY.payment_provider_unreachable);
+  }
+  if (status === 503 && code === "payments_unavailable") return fail(503, "payments_unavailable", CHECKOUT_COPY.payments_unavailable);
+  if (status === 413) return fail(413, "payload_too_large", CHECKOUT_COPY.payload_too_large);
   return fail(502, "checkout_unavailable", UNAVAILABLE);
 }
 

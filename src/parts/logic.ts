@@ -47,6 +47,8 @@ const KNOWN: Record<string, { type: FieldType; label: string }> = {
   date: { type: "date", label: "Date" },
   time: { type: "time", label: "Time" },
   number: { type: "number", label: "Number" },
+  // A delivery address for an order or enquiry form: free text over a few lines, optional like every field on the part.
+  address: { type: "textarea", label: "Delivery address" },
 };
 const MAX_FIELDS = 12;
 const MAX_CHOICES = 20;
