@@ -217,73 +217,20 @@ test("image slots: an images.unsplash.com photo is hotlinked, any other Unsplash
   assert.ok(!assembleDocument(b, "/", ctx)!.html.includes("onerror"));
 });
 
-const heroImg = (html: string) => /<img[^>]*data-slot="hero-image"[^>]*>(<span data-luran-credit[^>]*>.*?<\/span>)?/.exec(html)!;
-
-test("an Unsplash picture carries its own credit on the image; the page has no footer credit line", () => {
+test("no photo credit is shown to visitors, whatever the credits say: no footer line, no label, the pictures still show", () => {
   const b: Bundle = structuredClone(store);
   b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
-  const withCredit: AssembleCtx = { ...ctx, photoCredits: parsePhotoCredits([CREDIT]) };
-  const home = assembleDocument(b, "/", withCredit)!.html;
-  assert.ok(!home.includes("data-luran-photo-credits") && !home.includes("Photos:"), "the old footer line is gone");
-  const [img, label] = heroImg(home);
-  assert.ok(/style="anchor-name:--lp-[a-z0-9-]+-\d+"/.test(img), "the image names itself as the anchor");
-  assert.ok(label, "the label sits right after its image");
-  const anchor = /anchor-name:(--[a-z0-9-]+)/.exec(img)![1];
-  assert.ok(label.includes(`style="position-anchor:${anchor}"`), "and points at that image");
-  assert.ok(label.includes('Photo by <a href="https://unsplash.com/@ada?utm_source=luran&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Ada Lens</a> on <a href="https://unsplash.com/?utm_source=luran&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a>'));
-  // the stylesheet that shows it on hover and focus is in the head, once
-  assert.equal(home.split("data-luran-credit-css").length - 1, 1);
-  assert.ok(home.indexOf("data-luran-credit-css") < home.indexOf("</head>"));
-  // the page that does not show hero-image, a bundle without credits, and a slot that lost its picture have no label and no stylesheet
-  const hero = b.pages.find((p) => !p.sections.some((s) => s.html.includes('data-slot="hero-image"')))!;
-  assert.ok(!assembleDocument(b, hero.path, withCredit)!.html.includes("data-luran-credit"));
-  assert.ok(!assembleDocument(b, "/", ctx)!.html.includes("data-luran-credit"));
-  b.assets[0].source = { kind: "none" };
-  assert.ok(!assembleDocument(b, "/", withCredit)!.html.includes("data-luran-credit"));
-});
-
-test("no credit label for Pixabay, an owner upload or an AI picture; an old bundle with only site-level credits renders, with no footer line", () => {
-  const b: Bundle = structuredClone(store);
-  const pix = parsePhotoCredits([{ provider: "pixabay", photographer: "Pix Er", photographerUrl: "https://pixabay.com/users/Pix%20Er-99/", pageUrl: "https://pixabay.com/photos/desk-7/", slots: ["hero-image"] }]);
-  b.assets[0].source = { kind: "upload", ref: "https://res.cloudinary.com/demo/image/upload/v1/hero.jpg" };
-  for (const kind of ["upload", "generated"] as const) {
-    b.assets[0].source = { kind, ref: "https://res.cloudinary.com/demo/image/upload/v1/hero.jpg" };
-    // a stale Unsplash credit on a slot that now holds the owner's own or an AI picture shows nothing
-    assert.ok(!assembleDocument(b, "/", { ...ctx, photoCredits: parsePhotoCredits([CREDIT]) })!.html.includes("data-luran-credit"));
+  const pix = { provider: "pixabay", photographer: "Pix Er", photographerUrl: "https://pixabay.com/users/Pix%20Er-99/", pageUrl: "https://pixabay.com/photos/desk-7/", slots: ["hero-image"] };
+  for (const credits of [[CREDIT], [pix], [CREDIT, pix], undefined]) {
+    const withCredit: AssembleCtx = { ...ctx, photoCredits: credits ? parsePhotoCredits(credits) : undefined };
+    for (const page of b.pages) {
+      const html = assembleDocument(b, page.path, withCredit)!.html;
+      assert.ok(!/data-luran-photo-credits|data-luran-credit|Photos:|Photo by|Unsplash<|Pixabay<|utm_source/.test(html), `${page.path}: no credit of any kind`);
+    }
   }
-  b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
-  const html = assembleDocument(b, "/", { ...ctx, photoCredits: pix })!.html;
-  assert.ok(!html.includes("data-luran-credit") && !html.includes("data-luran-photo-credits") && !html.includes("Pixabay"));
-  assert.ok(html.includes(UNSPLASH_PHOTO.replace(/&/g, "&amp;")) || html.includes(UNSPLASH_PHOTO), "the picture itself still shows");
-});
-
-test("a picture used several times has a credit on each of its own images and nowhere else", () => {
-  const b: Bundle = structuredClone(store);
-  b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
-  const sections = [{ id: "dup-a", html: '<div><img data-slot="hero-image" class="x" style="object-fit:cover;"><img data-slot="hero-image"></div><p>text</p>' }];
-  b.pages[0].sections = sections;
   const html = assembleDocument(b, "/", { ...ctx, photoCredits: parsePhotoCredits([CREDIT]) })!.html;
-  assert.equal(html.split("<span data-luran-credit").length - 1, 2);
-  const names = [...html.matchAll(/anchor-name:(--lp-[a-z0-9-]+)/g)].map((m) => m[1]);
-  assert.equal(new Set(names).size, 2, "each image is its own anchor");
-  assert.ok(html.includes('style="object-fit:cover;anchor-name:'), "an existing inline style is kept");
-  assert.ok(/<\/div><p>text<\/p>/.test(html), "nothing else in the section moved");
-});
-
-test("an image inside a link, a button or a picture gets its label after the wrapper, never inside it", () => {
-  const b: Bundle = structuredClone(store);
-  b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
-  const html0 = (inner: string) => {
-    b.pages[0].sections = [{ id: "wrapped", html: inner }];
-    return assembleDocument(b, "/", { ...ctx, photoCredits: parsePhotoCredits([CREDIT]) })!.html;
-  };
-  for (const tag of ["a href=\"/x\"", "button type=\"button\"", "picture"]) {
-    const name = tag.split(" ")[0];
-    const html = html0(`<${tag}><img data-slot="hero-image"></${name}><p>after</p>`);
-    const section = /<section id="wrapped"[^>]*>([\s\S]*?)<\/section>/.exec(html)![1];
-    assert.ok(/<\/(a|button|picture)><span data-luran-credit/.test(section), `${name}: label follows the closing tag`);
-    assert.ok(section.indexOf("data-luran-credit") > section.indexOf(`</${name}>`), `${name}: nothing nested`);
-  }
+  assert.ok(html.includes(UNSPLASH_PHOTO.replace(/&/g, "&amp;")) || html.includes(UNSPLASH_PHOTO), "the picture itself still shows");
+  assert.equal(html, assembleDocument(b, "/", ctx)!.html, "a page with credits is byte for byte the page without them");
 });
 
 test("photo credits: only a known provider, a plain name and links on that provider's own site survive", () => {
@@ -304,10 +251,9 @@ test("photo credits: only a known provider, a plain name and links on that provi
   assert.deepEqual(parsePhotoCredits({}), []);
 });
 
-test("the credit label cannot inject markup", () => {
+test("a hostile credit never reaches the page", () => {
   const b: Bundle = structuredClone(store);
   b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
   const html = assembleDocument(b, "/", { ...ctx, photoCredits: parsePhotoCredits([{ ...CREDIT, photographer: '<img src=x onerror=alert(1)>' }]) })!.html;
-  assert.ok(!html.includes("<img src=x"));
-  assert.ok(html.includes("&lt;img src=x onerror=alert(1)&gt;"));
+  assert.ok(!html.includes("<img src=x") && !html.includes("onerror"));
 });
