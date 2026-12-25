@@ -27,6 +27,18 @@ test("a normal visit to an alias of a site with a primary host is redirected the
   assert.equal(r.headers.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'", "a redirect is never a document");
 });
 
+test("the redirect is cacheable for a minute only, so renaming an address back cannot loop in a visitor's browser", async () => {
+  const r = await call("/");
+  assert.equal(r.status, 308);
+  assert.equal(r.headers.get("cache-control"), "public, max-age=60");
+});
+
+test("a form post to the old address is redirected with 308, which keeps the method", async () => {
+  const r = await proxy(new NextRequest(`https://${host}/contact`, { method: "POST", headers: { host } }));
+  assert.equal(r.status, 308);
+  assert.equal(r.headers.get("location"), "https://www.moved-demo.example/contact");
+});
+
 test("a preview request is never redirected to the primary host", async () => {
   const cases: [string, Response][] = [
     ["preview=1", await call("/about?preview=1")],

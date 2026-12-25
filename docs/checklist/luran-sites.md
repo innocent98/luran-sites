@@ -150,3 +150,11 @@ SOP: `docs/sop/site-nav-part.md`. Branch `feature/site-nav-part`. Backend counte
 - [x] Motion QA (2026-12-24): `QA_MOTION_IGNORES_REDUCED` (warning) and `QA_MOTION_HIDES_CONTENT` (warning, error from three hidden blocks) read from the reduced-motion browser pass; seeded fixture, unit and browser tests, evidence
 - [ ] Re-vendor the corpus into the backend after merge
 - [ ] Live: both new QA codes against a model-built site on staging
+
+## Module: Old site addresses redirect (stream Q12 of the chat-first site builder)
+SOP: `docs/sop/site-address-redirect.md`. Branch `feature/site-address-redirect`. Backend counterpart: `feature/site-address-rename` (luranai-api).
+
+- [x] The `308` to the primary host carries `Cache-Control: public, max-age=60`, so renaming an address back cannot loop in a visitor's browser (2026-12-25)
+- [x] Tests: header, method kept (form post), preview stays in place
+- [x] Live (local): old address `308` to the new one with path and query, new `200`, released `404`, purge of `host:<old>`/`host:<new>` clears a cached `404`
+- [ ] Deploy the renderer image on staging after merge

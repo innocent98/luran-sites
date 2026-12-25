@@ -74,7 +74,7 @@ Field rules:
 | `state` | `"published"` \| `"unpublished"` (site exists, never published, or unpublished by the owner) \| `"suspended"` (takedown or billing) |
 | `spec` | the SiteSpec of the **published** version, `schema_version` as stored (the renderer runs `parseSiteSpec`, so older versions are fine). **`null` unless `state` is `published`.** A suspended site's spec is never sent |
 | `bound` | live tenant data, `null` unless published. See 1.1. Every key present |
-| `primaryHost` | the canonical host (a custom domain once verified, else the sites subdomain). If it differs from `host`, the renderer answers `308` to the same path on `primaryHost` |
+| `primaryHost` | the canonical host (a custom domain once verified, else the sites subdomain). If it differs from `host`, the renderer answers `308` to the same path (and query) on `primaryHost`, with `Cache-Control: public, max-age=60` (never a permanent redirect: an owner may rename an address back). A renamed site's OLD subdomain is the other case: the API still answers it with the site's own body, `host` = the old address, `primaryHost` = the current one, and for `state: "published"` the renderer redirects. After the old address expires the API answers `404 site_not_found` for it |
 | `suspension` | `null` unless suspended: `{ "reason": "abuse" \| "plan_lapsed" \| "owner_paused", "since": "<iso>" }`. Only these three reasons are ever sent |
 | `plan.poweredByRequired` | always `false`; kept for contract compatibility. The renderer draws no "Powered by Luran" mark for any site and ignores this flag and `spec.footer.showPoweredBy` |
 | `etag` | strong tag of `(versionId, bound data hash)`; changes when ANY of spec or bound changes |
@@ -151,7 +151,7 @@ Headers: `Authorization: Bearer <REVALIDATE_SECRET>` (constant-time compare), `C
 The renderer resolves `site:`/`bound:` tags to hosts with `GET /public/sites/{siteId}/hosts` (below), so the API never needs to list hosts in its purge call.
 Delivery: the API retries with backoff for 5 minutes on non-2xx and logs a failure metric; a missed purge self-heals within 60 s because of the TTL.
 
-`GET /public/sites/{siteId}/hosts` (auth `X-Renderer-Key`) returns `200 { "siteId": "...", "hosts": ["demo-shop.example-sites.com", "www.demo.ng"], "primaryHost": "www.demo.ng" }`, `404 site_not_found`.
+`GET /public/sites/{siteId}/hosts` (auth `X-Renderer-Key`) returns `200 { "siteId": "...", "hosts": ["demo-shop.example-sites.com", "www.demo.ng"], "primaryHost": "www.demo.ng" }`, `404 site_not_found`. `hosts` also lists, after the serving hosts, the site's redirecting old subdomains (so a purge of `site:<id>` reaches them).
 
 ## 4. Form submissions (collections)
 

@@ -240,6 +240,10 @@ async function route(req: NextRequest): Promise<Response> {
         // The primary host is a public name (no port); path and query are kept.
         const moved = NextResponse.redirect(`${req.nextUrl.protocol}//${gate.primaryHost}${pathname}${search}`, 308);
         moved.headers.set("content-security-policy", LOCKED_CSP);
+        // Browsers keep a bare 308 for good. An address can be renamed back (a renamed site's old address redirects to the new one, and
+        // the owner may take the old one again), and a visitor whose browser remembered "old -> new" would then loop. A minute keeps the
+        // redirect cheap for shared links without making a rename permanent in anyone's browser.
+        moved.headers.set("cache-control", "public, max-age=60");
         return moved;
       }
       // Strip the preview flag's effect: a non-preview request never sees the version header.
