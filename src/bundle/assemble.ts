@@ -24,7 +24,31 @@ export type AssembleCtx = {
   widget?: boolean;
   /** offering id -> https image URL, used by `source.kind = "offering"` slots. */
   offeringImages?: Record<string, string>;
+  /** Stock photos on the site and who took them (the by-host `photoCredits`). Printed as a credit line on the pages that show them. */
+  photoCredits?: PhotoCredit[];
 };
+
+/** One photographer credit, as the API sends it. Links are https on the provider's own site only (see `parsePhotoCredits`). */
+export type PhotoCredit = { provider: "unsplash" | "pixabay"; photographer: string; photographerUrl: string; pageUrl: string; slots: string[] };
+
+const PROVIDER_NAME = { unsplash: "Unsplash", pixabay: "Pixabay" } as const;
+const CREDIT_URL = { unsplash: /^https:\/\/unsplash\.com\/[A-Za-z0-9_\-./%~:@,+=?&]{0,300}$/, pixabay: /^https:\/\/pixabay\.com\/[A-Za-z0-9_\-./%~:@,+=?&]{0,300}$/ } as const;
+
+/** Keeps only well-formed credits: a known provider, a plain name, and links on that provider's own site. Anything else is dropped (a page never fails for a credit). */
+export function parsePhotoCredits(raw: unknown): PhotoCredit[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PhotoCredit[] = [];
+  for (const r of raw.slice(0, 50)) {
+    if (!r || typeof r !== "object") continue;
+    const c = r as Record<string, unknown>;
+    const provider = c.provider === "unsplash" || c.provider === "pixabay" ? c.provider : null;
+    if (!provider || typeof c.photographer !== "string" || !c.photographer.trim() || c.photographer.length > 120) continue;
+    const link = (v: unknown) => (typeof v === "string" && CREDIT_URL[provider].test(v) ? v : "");
+    const slots = Array.isArray(c.slots) ? c.slots.filter((x): x is string => typeof x === "string").slice(0, 100) : [];
+    out.push({ provider, photographer: c.photographer.trim(), photographerUrl: link(c.photographerUrl), pageUrl: link(c.pageUrl), slots });
+  }
+  return out;
+}
 
 export type AssembledDoc = { html: string; cssHash: string; jsHash: string };
 
@@ -101,13 +125,16 @@ export function fallbackArt(seed: string): string {
 }
 
 const CLOUDINARY = /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_\-./%~:@,+=]{1,400}$/;
+/** A hotlinked Unsplash photo (its API rules require hotlinking): `images.unsplash.com/<photo>?ixid=...&w=...`. Only that host, only plain query characters, and at most the 200 characters a slot ref holds. */
+const UNSPLASH = /^https:\/\/images\.unsplash\.com\/[A-Za-z0-9_\-.%~]{1,100}\?[A-Za-z0-9_\-.%~:@,+=&]{1,150}$/;
+const imageUrlOk = (url: string) => url.length <= 400 && (CLOUDINARY.test(url) || UNSPLASH.test(url));
 
 function slotSrc(slot: Slot | undefined, ctx: AssembleCtx, name: string): string {
   if (!slot) return fallbackArt(name);
   const s = slot.source;
   if (s.kind === "none") return fallbackArt(name);
   const url = s.kind === "offering" ? (ctx.offeringImages?.[s.ref] ?? "") : s.ref;
-  return CLOUDINARY.test(url) ? url : fallbackArt(name);
+  return imageUrlOk(url) ? url : fallbackArt(name);
 }
 
 const ATTR = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
@@ -175,9 +202,26 @@ function shell(b: Bundle, cssHash: string, jsHash: string, ctx: AssembleCtx, s: 
   return `<!doctype html>\n<html lang="${esc(b.meta.lang)}">\n<head>\n${head.join("\n")}\n</head>\n<body>\n${s.body}\n${scripts.join("\n")}\n</body>\n</html>\n`;
 }
 
+/**
+ * The credit line for the stock photos this page shows ("Photos: Ada on Unsplash"): Unsplash's guidelines require the photographer and
+ * Unsplash, each linked, wherever its photos are used. Only credits whose slots appear on this page (and still hold a picture, not the
+ * fallback art) are printed; the links carry the utm parameters the backend added. Inline styles only: the bundle's own CSS is not ours to extend.
+ */
+export function creditLine(b: Bundle, html: string, ctx: AssembleCtx): string {
+  if (!ctx.photoCredits?.length) return "";
+  const onPage = new Set([...html.matchAll(/\bdata-slot="([^"]*)"/g)].map((m) => m[1]));
+  const filled = new Set(b.assets.filter((a) => a.source.kind !== "none").map((a) => a.slot));
+  const shown = ctx.photoCredits.filter((c) => c.slots.some((s) => onPage.has(s) && filled.has(s)));
+  if (!shown.length) return "";
+  const link = (href: string, text: string) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text));
+  const parts = shown.map((c) => `${link(c.photographerUrl, c.photographer)} on ${link(c.provider === "unsplash" ? "https://unsplash.com/?utm_source=luran&utm_medium=referral" : "https://pixabay.com/", PROVIDER_NAME[c.provider])}`);
+  return `<p data-luran-photo-credits style="margin:0;padding:12px 16px;text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.7">Photos: ${parts.join(", ")}</p>`;
+}
+
 function bodyOf(b: Bundle, sections: string, ctx: AssembleCtx): string {
   const slots = new Map(b.assets.map((a) => [a.slot, a]));
-  return [b.layout.header ? wrap("header", b.layout.header, slots, ctx) : "", `<main>${sections}</main>`, b.layout.footer ? wrap("footer", b.layout.footer, slots, ctx) : ""].filter(Boolean).join("\n");
+  const credits = creditLine(b, sections, ctx);
+  return [b.layout.header ? wrap("header", b.layout.header, slots, ctx) : "", `<main>${sections}</main>`, b.layout.footer ? wrap("footer", b.layout.footer, slots, ctx) : "", credits].filter(Boolean).join("\n");
 }
 
 /** The page at `pagePath`, or null when the bundle has no such page (the caller answers 404, never the home page). */

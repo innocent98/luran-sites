@@ -108,6 +108,8 @@ export const ByHostResponse = z.object({
   parts_hash: PartsHash.nullable().optional(),
   /** Chat widget credentials for a bundle version (absent/null: no chat widget). Never the secret key. */
   widget: WidgetCreds.nullable().optional(),
+  /** Stock photos the page shows and their photographer credits (absent when it shows none). Each entry is checked on use (`parsePhotoCredits`), so a bad one never fails the page. */
+  photoCredits: z.array(z.unknown()).max(50).nullable().optional(),
   bound: Bound.nullable(),
 });
 export type ByHostResponse = z.infer<typeof ByHostResponse>;

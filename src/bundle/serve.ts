@@ -7,7 +7,7 @@
 import { bundleHeaders, bundlePreviewHeaders, checkoutReturnHeaders } from "@/api/security-headers";
 import type { Resolved } from "@/api/client";
 import { widgetEnabled } from "./widget";
-import { assembleCheckoutReturn, assembleDocument, assembleNotFound, normalizePagePath, hashText, type AssembleCtx } from "./assemble";
+import { assembleCheckoutReturn, assembleDocument, assembleNotFound, normalizePagePath, hashText, parsePhotoCredits, type AssembleCtx } from "./assemble";
 
 export type PublishedBundle = Extract<Resolved, { kind: "published_bundle" }>;
 
@@ -25,7 +25,7 @@ export type PartsPolicy = { current: string | null };
 function ctxFor(site: PublishedBundle, preview: boolean, parts: PartsPolicy): AssembleCtx {
   const offeringImages: Record<string, string> = {};
   for (const o of site.bound.offerings) if (o.imageUrl && CLOUDINARY.test(o.imageUrl)) offeringImages[o.id] = o.imageUrl;
-  return { origin: originOf(site), partsHash: site.partsHash ?? parts.current, preview, offeringImages, widget: !preview && widgetEnabled(site) };
+  return { origin: originOf(site), partsHash: site.partsHash ?? parts.current, preview, offeringImages, photoCredits: parsePhotoCredits(site.photoCredits), widget: !preview && widgetEnabled(site) };
 }
 
 // ---------------------------------------------------------------- remembered assets
