@@ -154,6 +154,18 @@
         }
       ]
     },
+    "photoCredits": {
+      "anyOf": [
+        {
+          "maxItems": 50,
+          "type": "array",
+          "items": {}
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "bound": {
       "anyOf": [
         {
