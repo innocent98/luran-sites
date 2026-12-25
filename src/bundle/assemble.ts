@@ -24,14 +24,13 @@ export type AssembleCtx = {
   widget?: boolean;
   /** offering id -> https image URL, used by `source.kind = "offering"` slots. */
   offeringImages?: Record<string, string>;
-  /** Stock photos on the site and who took them (the by-host `photoCredits`). Printed as a credit line on the pages that show them. */
+  /** Stock photos on the site and who took them (the by-host `photoCredits`). Each Unsplash photo carries its own small credit label (`creditLabel`); there is no page-wide credit line. */
   photoCredits?: PhotoCredit[];
 };
 
 /** One photographer credit, as the API sends it. Links are https on the provider's own site only (see `parsePhotoCredits`). */
 export type PhotoCredit = { provider: "unsplash" | "pixabay"; photographer: string; photographerUrl: string; pageUrl: string; slots: string[] };
 
-const PROVIDER_NAME = { unsplash: "Unsplash", pixabay: "Pixabay" } as const;
 const CREDIT_URL = { unsplash: /^https:\/\/unsplash\.com\/[A-Za-z0-9_\-./%~:@,+=?&]{0,300}$/, pixabay: /^https:\/\/pixabay\.com\/[A-Za-z0-9_\-./%~:@,+=?&]{0,300}$/ } as const;
 
 /** Keeps only well-formed credits: a known provider, a plain name, and links on that provider's own site. Anything else is dropped (a page never fails for a credit). */
@@ -140,9 +139,71 @@ function slotSrc(slot: Slot | undefined, ctx: AssembleCtx, name: string): string
 const ATTR = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 const quote = (v: string) => `"${v.replace(/"/g, "&quot;")}"`;
 
-/** Fills every `<img data-slot>`: src always comes from the bundle's slot, never from the markup. */
-function fillSlots(html: string, slots: Map<string, Slot>, ctx: AssembleCtx): string {
-  return html.replace(/<img\b([^>]*)>/gi, (whole, attrs: string) => {
+/** Unsplash credits by slot name. Only Unsplash asks for a visible credit (Pixabay needs none); a slot with no entry gets no label. Cached per credit list. */
+const CREDIT_MAPS = new WeakMap<PhotoCredit[], Map<string, PhotoCredit>>();
+function unsplashCredits(ctx: AssembleCtx): Map<string, PhotoCredit> {
+  const list = ctx.photoCredits;
+  if (!list?.length) return new Map();
+  let m = CREDIT_MAPS.get(list);
+  if (!m) {
+    m = new Map();
+    for (const c of list) if (c.provider === "unsplash") for (const slot of c.slots) if (!m.has(slot)) m.set(slot, c);
+    CREDIT_MAPS.set(list, m);
+  }
+  return m;
+}
+
+const UNSPLASH_HOME = "https://unsplash.com/?utm_source=luran&utm_medium=referral";
+/**
+ * The credit for one Unsplash picture, drawn ON the picture: "Photo by <photographer> on Unsplash", both linked (the photographer's profile and
+ * Unsplash, with the utm parameters the backend put on the profile link and the one above). It is an absolutely positioned sibling of the `<img>`,
+ * pinned to the image's bottom-right corner by CSS anchor positioning (`anchor` names the image), so it takes no room in any layout. `CREDIT_CSS`
+ * shows it on hover, keyboard focus or a tap. Inline styles only for what is per picture; the bundle's own CSS is not ours to extend.
+ */
+function creditLabel(c: PhotoCredit, anchor: string): string {
+  const link = (href: string, text: string) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text));
+  return `<span data-luran-credit style="position-anchor:${anchor}">Photo by ${link(c.photographerUrl, c.photographer)} on ${link(UNSPLASH_HOME, "Unsplash")}</span>`;
+}
+
+/**
+ * The stylesheet for the credit labels, put in the head only on a page that has one. The label is invisible (not display:none, so keyboards and
+ * screen readers still reach it) until the pointer is over its container, a link inside it has focus, or the picture was tapped (touch keeps `:hover`).
+ * A browser without CSS anchor positioning drops the `anchor()` declarations and the label stays where it falls in the flow, out of the layout, still hover-only.
+ */
+export const CREDIT_CSS =
+  "[data-luran-credit]{position:absolute;right:anchor(right);bottom:anchor(bottom);max-width:calc(anchor-size(width) - 12px);margin:0 6px 6px 0;z-index:10;box-sizing:border-box;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.62);color:#fff;font:11px/1.4 system-ui,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .15s}" +
+  "[data-luran-credit] a{color:inherit;text-decoration:underline}" +
+  "[data-luran-credit] a:focus-visible{outline:2px solid #fff;outline-offset:-2px}" +
+  ":hover>[data-luran-credit],[data-luran-credit]:hover,[data-luran-credit]:focus-within{opacity:1;pointer-events:auto}" +
+  "@media (prefers-reduced-motion:reduce){[data-luran-credit]{transition:none}}";
+
+/** Opening and closing tags a credit label must not sit inside (a link inside a link or a button is invalid HTML and the parser would tear it apart). */
+const IMG_OR_WRAPPER = /<img\b[^>]*>|<(\/?)(a|button|picture)(?=[\s>/])[^>]*>/gi;
+
+/**
+ * Fills every `<img data-slot>`: src always comes from the bundle's slot, never from the markup. A picture that is a hotlinked Unsplash photo with a
+ * known credit also gets its own credit label right after it (after the closing tag when the image is inside a link, button or picture).
+ * `scope` (the section id) makes the anchor names unique across the page.
+ */
+function fillSlots(html: string, slots: Map<string, Slot>, ctx: AssembleCtx, scope: string): string {
+  const credits = unsplashCredits(ctx);
+  let depth = 0; // open <a>/<button>/<picture> around the current position
+  let pending = ""; // labels waiting for the end of that wrapper
+  let n = 0;
+  const out = html.replace(IMG_OR_WRAPPER, (whole, closing?: string, wrapper?: string) => {
+    if (wrapper) {
+      if (closing) {
+        if (depth > 0 && --depth === 0 && pending) {
+          const labels = pending;
+          pending = "";
+          return whole + labels;
+        }
+        return whole;
+      }
+      if (!/\/\s*>$/.test(whole)) depth++;
+      return whole;
+    }
+    const attrs = whole.slice(4, -1);
     const kept: [string, string | null][] = [];
     let slotName: string | null = null;
     for (const m of attrs.replace(/\/\s*$/, "").matchAll(ATTR)) {
@@ -155,18 +216,35 @@ function fillSlots(html: string, slots: Map<string, Slot>, ctx: AssembleCtx): st
     if (slotName === null) return whole;
     const slot = slots.get(slotName);
     const has = (n: string) => kept.some(([k]) => k.toLowerCase() === n);
-    const out = kept.map(([k, v]) => (v === null ? k : `${k}=${quote(v)}`));
-    out.push(`src=${quote(slotSrc(slot, ctx, slotName))}`);
-    if (!has("alt")) out.push(`alt=${quote(esc(slot?.alt ?? ""))}`);
-    if (!has("loading")) out.push('loading="lazy"');
-    if (!has("decoding")) out.push('decoding="async"');
-    return `<img ${out.join(" ")}>`;
+    const src = slotSrc(slot, ctx, slotName);
+    const credit = credits.get(slotName);
+    const label = credit && /^https:\/\/images\.unsplash\.com\//.test(src) ? credit : null; // an upload, an AI picture or fallback art in that slot shows no credit
+    const anchor = `--lp-${scope}-${n++}`;
+    const parts = kept
+      .filter(([k]) => !(label && k.toLowerCase() === "style"))
+      .map(([k, v]) => (v === null ? k : `${k}=${quote(v)}`));
+    if (label) {
+      const own = kept.find(([k]) => k.toLowerCase() === "style")?.[1]?.replace(/[;\s]*$/, "");
+      parts.push(`style=${quote(`${own ? `${own};` : ""}anchor-name:${anchor}`)}`);
+    }
+    parts.push(`src=${quote(src)}`);
+    if (!has("alt")) parts.push(`alt=${quote(esc(slot?.alt ?? ""))}`);
+    if (!has("loading")) parts.push('loading="lazy"');
+    if (!has("decoding")) parts.push('decoding="async"');
+    const img = `<img ${parts.join(" ")}>`;
+    if (!label) return img;
+    if (depth > 0) {
+      pending += creditLabel(label, anchor);
+      return img;
+    }
+    return img + creditLabel(label, anchor);
   });
+  return out + pending;
 }
 
 // ---------------------------------------------------------------- document
 const wrap = (tag: "section" | "header" | "footer", s: Section, slots: Map<string, Slot>, ctx: AssembleCtx) =>
-  `<${tag} id="${s.id}" data-luran-section="${s.id}">${fillSlots(s.html, slots, ctx)}</${tag}>`;
+  `<${tag} id="${s.id}" data-luran-section="${s.id}">${fillSlots(s.html, slots, ctx, s.id)}</${tag}>`;
 
 type Shell = { title: string; description: string; path: string; noindex: boolean; body: string };
 
@@ -192,6 +270,7 @@ function shell(b: Bundle, cssHash: string, jsHash: string, ctx: AssembleCtx, s: 
     `<meta name="twitter:card" content="summary">`,
     ...(fonts ? [`<link rel="preconnect" href="https://fonts.googleapis.com">`, `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`, `<link rel="stylesheet" href="${esc(fonts)}">`] : []),
     `<link rel="stylesheet" href="/_luran/site.${cssHash}.css">`,
+    ...(s.body.includes("data-luran-credit") ? [`<style data-luran-credit-css>${CREDIT_CSS}</style>`] : []),
   ];
   const scripts = [
     ...(ctx.widget && !ctx.preview && placesChat(s.body) ? [`<script src="/_luran/widget.js" defer></script>`, `<script src="/_luran/widget-init.js" defer></script>`] : []),
@@ -202,26 +281,9 @@ function shell(b: Bundle, cssHash: string, jsHash: string, ctx: AssembleCtx, s: 
   return `<!doctype html>\n<html lang="${esc(b.meta.lang)}">\n<head>\n${head.join("\n")}\n</head>\n<body>\n${s.body}\n${scripts.join("\n")}\n</body>\n</html>\n`;
 }
 
-/**
- * The credit line for the stock photos this page shows ("Photos: Ada on Unsplash"): Unsplash's guidelines require the photographer and
- * Unsplash, each linked, wherever its photos are used. Only credits whose slots appear on this page (and still hold a picture, not the
- * fallback art) are printed; the links carry the utm parameters the backend added. Inline styles only: the bundle's own CSS is not ours to extend.
- */
-export function creditLine(b: Bundle, html: string, ctx: AssembleCtx): string {
-  if (!ctx.photoCredits?.length) return "";
-  const onPage = new Set([...html.matchAll(/\bdata-slot="([^"]*)"/g)].map((m) => m[1]));
-  const filled = new Set(b.assets.filter((a) => a.source.kind !== "none").map((a) => a.slot));
-  const shown = ctx.photoCredits.filter((c) => c.slots.some((s) => onPage.has(s) && filled.has(s)));
-  if (!shown.length) return "";
-  const link = (href: string, text: string) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text));
-  const parts = shown.map((c) => `${link(c.photographerUrl, c.photographer)} on ${link(c.provider === "unsplash" ? "https://unsplash.com/?utm_source=luran&utm_medium=referral" : "https://pixabay.com/", PROVIDER_NAME[c.provider])}`);
-  return `<p data-luran-photo-credits style="margin:0;padding:12px 16px;text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.7">Photos: ${parts.join(", ")}</p>`;
-}
-
 function bodyOf(b: Bundle, sections: string, ctx: AssembleCtx): string {
   const slots = new Map(b.assets.map((a) => [a.slot, a]));
-  const credits = creditLine(b, sections, ctx);
-  return [b.layout.header ? wrap("header", b.layout.header, slots, ctx) : "", `<main>${sections}</main>`, b.layout.footer ? wrap("footer", b.layout.footer, slots, ctx) : "", credits].filter(Boolean).join("\n");
+  return [b.layout.header ? wrap("header", b.layout.header, slots, ctx) : "", `<main>${sections}</main>`, b.layout.footer ? wrap("footer", b.layout.footer, slots, ctx) : ""].filter(Boolean).join("\n");
 }
 
 /** The page at `pagePath`, or null when the bundle has no such page (the caller answers 404, never the home page). */
