@@ -50,7 +50,7 @@ SOP: `docs/sop/renderer-staging-deploy.md`. Runbook: `docs/runbook/renderer-stag
 - [x] Renderer image PR #10 merged to `main`; image pushed to GHCR by CI
 - [x] Lead: env PR `luranai-api#290` merged to `develop` (`SITES_BASE_DOMAIN`, `SITE_RENDERER_KEYS`, `SITE_RENDERER_REVALIDATE_SECRET`, `SITE_RENDERER_REVALIDATE_URL`); the owner generates nothing
 - [ ] Owner: copy the three API-repo files CD did not copy (`docker-compose.renderer.yml`, `scripts/deploy_renderer_staging.sh`, `scripts/seed_staging_renderer_smoke.py`, `scripts/check_smoke_client_ip.py`) to `/opt/luran-staging` by `scp` (runbook Step 1): the API repo's CD change reaches `main` only when `develop` is promoted
-- [ ] Until that promotion: after every staging CD deploy run `bash scripts/deploy_renderer_staging.sh --attach-if-exists` in `/opt/luran-staging` (CD does not re-attach the API yet)
+- [x] No re-attach after a staging deploy: the link `luran_staging_renderer_link` is declared by compose on the API and `site_worker`; `--attach-if-exists` is a repair only (the old `luran_staging_renderer_net` is gone)
 - [ ] First run of `deploy/smoke-staging.sh` against the real staging API
 - [ ] Sync the API's vendored contract so the `form` section type is accepted
 - [x] Single `PREVIEW_PUBLIC_KEY` verifies tokens that carry a `kid` (the API always sends one); test added (`fix/preview-single-key-any-kid`, 2026-12-19)
