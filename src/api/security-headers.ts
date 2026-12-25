@@ -99,7 +99,7 @@ export function tenantCsp(frameAncestors = "'none'"): string {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
-    "img-src 'self' https://res.cloudinary.com data:",
+    "img-src 'self' https://res.cloudinary.com https://images.unsplash.com data:",
     "connect-src 'self'",
     "form-action 'self'",
     `frame-src https://www.youtube-nocookie.com https://www.google.com/maps/${chatOrigin ? ` ${chatOrigin}` : ""}`,

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { assembleDocument, assembleNotFound, fallbackArt, findPage, hashText, normalizePagePath, type AssembleCtx } from "./assemble";
+import { assembleDocument, assembleNotFound, fallbackArt, findPage, hashText, normalizePagePath, parsePhotoCredits, type AssembleCtx } from "./assemble";
 import { googleFontsHref } from "./fonts";
 import { validateBundle, type Bundle } from "./schema";
 
@@ -197,4 +197,65 @@ test("image slots: an empty slot shows its own fallback art, and a bound picture
   assert.ok(img.includes(`src="${fallbackArt("hero-image")}"`), "art is seeded by the slot name");
   b.assets[0].source = { kind: "upload", ref: "https://res.cloudinary.com/demo/image/upload/v1/hero.jpg" };
   assert.ok(!assembleDocument(b, "/", ctx)!.html.includes(fallbackArt("hero-image")));
+});
+
+// ---------------------------------------------------------------- hotlinked stock photos and their credit line
+const UNSPLASH_PHOTO = "https://images.unsplash.com/photo-1506905925346?ixid=M3w3OTA0NjF8MHwxfHNlYXJjaHwx&w=1600&q=80";
+const CREDIT = { provider: "unsplash", photographer: "Ada Lens", photographerUrl: "https://unsplash.com/@ada?utm_source=luran&utm_medium=referral", pageUrl: "https://unsplash.com/photos/u1?utm_source=luran&utm_medium=referral", slots: ["hero-image"] };
+
+test("image slots: an images.unsplash.com photo is hotlinked, any other Unsplash-looking address is refused", () => {
+  const b: Bundle = structuredClone(store);
+  b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
+  b.assets[1].source = { kind: "upload", ref: "https://images.unsplash.com.evil.test/photo-1?ixid=a" };
+  const a = assembleDocument(b, "/", ctx)!.html;
+  assert.ok(a.includes(`src="${UNSPLASH_PHOTO.replace(/&/g, "&amp;")}"`) || a.includes(`src="${UNSPLASH_PHOTO}"`));
+  const c = assembleDocument(b, "/about", ctx)!.html;
+  assert.ok(!c.includes("evil.test"));
+  b.assets[0].source = { kind: "upload", ref: "http://images.unsplash.com/photo-1?ixid=a" };
+  assert.ok(!assembleDocument(b, "/", ctx)!.html.includes("http://images.unsplash.com"));
+  b.assets[0].source = { kind: "upload", ref: "https://images.unsplash.com/photo-1?ixid=a\"onerror=alert(1)" };
+  assert.ok(!assembleDocument(b, "/", ctx)!.html.includes("onerror"));
+});
+
+test("a page that shows a stock photo prints the photographer and the provider as links; one that does not prints nothing", () => {
+  const b: Bundle = structuredClone(store);
+  b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
+  const withCredit: AssembleCtx = { ...ctx, photoCredits: parsePhotoCredits([CREDIT]) };
+  const home = assembleDocument(b, "/", withCredit)!.html;
+  assert.ok(home.includes("data-luran-photo-credits"));
+  assert.ok(home.includes('<a href="https://unsplash.com/@ada?utm_source=luran&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Ada Lens</a> on <a href="https://unsplash.com/?utm_source=luran&amp;utm_medium=referral"'));
+  assert.ok(home.indexOf("</main>") < home.indexOf("data-luran-photo-credits"));
+  // the other page does not show hero-image, and a bundle with no credits prints no line
+  const hero = b.pages.find((p) => !p.sections.some((s) => s.html.includes('data-slot="hero-image"')))!;
+  assert.ok(!assembleDocument(b, hero.path, withCredit)!.html.includes("data-luran-photo-credits"));
+  assert.ok(!assembleDocument(b, "/", ctx)!.html.includes("data-luran-photo-credits"));
+  // a credit whose slot lost its picture (back to fallback art) is not printed
+  b.assets[0].source = { kind: "none" };
+  assert.ok(!assembleDocument(b, "/", withCredit)!.html.includes("data-luran-photo-credits"));
+});
+
+test("photo credits: only a known provider, a plain name and links on that provider's own site survive", () => {
+  const ok = parsePhotoCredits([CREDIT, { provider: "pixabay", photographer: "Pix Er", photographerUrl: "https://pixabay.com/users/Pix%20Er-99/", pageUrl: "https://pixabay.com/photos/desk-7/", slots: ["a"] }]);
+  assert.equal(ok.length, 2);
+  const bad = parsePhotoCredits([
+    { ...CREDIT, provider: "shutterstock" },
+    { ...CREDIT, photographer: "" },
+    { ...CREDIT, photographer: "x".repeat(121) },
+    { ...CREDIT, photographerUrl: "javascript:alert(1)", pageUrl: "https://evil.test/p" },
+    "nope",
+    null,
+  ]);
+  assert.equal(bad.length, 1);
+  assert.equal(bad[0].photographerUrl, "");
+  assert.equal(bad[0].pageUrl, "");
+  assert.deepEqual(parsePhotoCredits(undefined), []);
+  assert.deepEqual(parsePhotoCredits({}), []);
+});
+
+test("the credit line cannot inject markup", () => {
+  const b: Bundle = structuredClone(store);
+  b.assets[0].source = { kind: "upload", ref: UNSPLASH_PHOTO };
+  const html = assembleDocument(b, "/", { ...ctx, photoCredits: parsePhotoCredits([{ ...CREDIT, photographer: '<img src=x onerror=alert(1)>' }]) })!.html;
+  assert.ok(!html.includes("<img src=x"));
+  assert.ok(html.includes("&lt;img src=x onerror=alert(1)&gt;"));
 });

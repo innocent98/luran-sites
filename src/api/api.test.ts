@@ -92,6 +92,14 @@ test("parts_hash (snake case) is accepted too, and absence means unpinned", () =
   assert.equal(b.kind === "published_bundle" && b.partsHash, null);
 });
 
+test("photoCredits pass through to the bundle result, absent means none, and an old API without the field still works", () => {
+  const credit = { provider: "unsplash", photographer: "Ada Lens", photographerUrl: "https://unsplash.com/@ada", pageUrl: "https://unsplash.com/photos/u1", slots: ["hero-image"] };
+  const a = interpretByHost(envelope({ bundle: corpus("law-firm"), photoCredits: [credit] }));
+  assert.deepEqual(a.kind === "published_bundle" && a.photoCredits, [credit]);
+  const b = interpretByHost(envelope({ bundle: corpus("law-firm") }));
+  assert.deepEqual(b.kind === "published_bundle" && b.photoCredits, []);
+});
+
 test("a malformed parts hash is refused, never passed into a URL", () => {
   for (const bad of ["../../etc/passwd", "ABCDEF012345", "short", "0123456789abc", "0123456789a/"]) {
     assert.throws(() => interpretByHost(envelope({ bundle: corpus("law-firm"), partsHash: bad })), UpstreamError, bad);
