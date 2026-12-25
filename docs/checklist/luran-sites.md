@@ -158,3 +158,12 @@ SOP: `docs/sop/site-address-redirect.md`. Branch `feature/site-address-redirect`
 - [x] Tests: header, method kept (form post), preview stays in place
 - [x] Live (local): old address `308` to the new one with path and query, new `200`, released `404`, purge of `host:<old>`/`host:<new>` clears a cached `404`
 - [ ] Deploy the renderer image on staging after merge
+
+## Module: No photo credit shown to visitors (stream Q13 of the chat-first site builder)
+SOP: `docs/sop/site-photo-credit-removed.md`. Branch `fix/photo-credit-on-image` (PR #36). Backend counterpart: luranai-api #338 (Pixabay first, Unsplash off by default).
+
+- [x] The page-wide "Photos: ... on Unsplash" footer line is gone and no credit UI replaces it (no label, no hover) (2026-12-25, owner decision)
+- [x] `photoCredits` still accepted and validated, ignored; old bundles render without the footer and without crashing; no schema, corpus or API change
+- [x] Tests: unit (`assemble.test.ts`: page with any credits is byte-identical to the page without), real Chromium under the pinned CSP (`no-photo-credit.test.ts`); evidence `docs/evidence/photo-credit/`
+- [ ] Deploy the renderer image on staging after merge
+- [ ] Backend: `PIXABAY_API_KEY` on the VPS `.env` (Adebayo) before new stock photos appear
