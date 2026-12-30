@@ -89,6 +89,8 @@ export function widgetChatOrigin(env: Record<string, string | undefined> = proce
  * 'self' means tenant code can only call this site's own /_luran/* endpoints. `style-src` keeps 'unsafe-inline' for
  * style="" attributes and Google Fonts; the stylesheet link itself is same-origin.
  *
+ * The only third-party frames are the two video players (YouTube's and Vimeo's) and Google Maps; the API's scan allows the same three.
+ *
  * The one addition to the pinned string is the Luran chat widget's own origin in frame-src, taken from
  * LURAN_WIDGET_CHAT_ORIGIN (one https origin, nothing else is accepted). Unset, the string is exactly the pinned one.
  */
@@ -102,7 +104,7 @@ export function tenantCsp(frameAncestors = "'none'"): string {
     "img-src 'self' https://res.cloudinary.com https://images.unsplash.com data:",
     "connect-src 'self'",
     "form-action 'self'",
-    `frame-src https://www.youtube-nocookie.com https://www.google.com/maps/${chatOrigin ? ` ${chatOrigin}` : ""}`,
+    `frame-src https://www.youtube-nocookie.com https://player.vimeo.com/video/ https://www.google.com/maps/${chatOrigin ? ` ${chatOrigin}` : ""}`,
     "base-uri 'none'",
     "object-src 'none'",
     `frame-ancestors ${frameAncestors}`,
