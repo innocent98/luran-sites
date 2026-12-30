@@ -106,7 +106,7 @@ Revert the PR. The previous runtime hash stays in the manifest, so published ver
 **What shipped (branch `feature/bundle-widget`):** a bundle page can run the Luran chat widget under the pinned CSP, which has no third-party script origin and `connect-src 'self'`.
 
 ### The deviation (document of record)
-The pinned CSP string has `frame-src https://www.youtube-nocookie.com https://www.google.com/maps/` and no place for the chat app, which is an iframe. The one addition, approved by the lead:
+The pinned CSP string has `frame-src https://www.youtube-nocookie.com https://player.vimeo.com/video/ https://www.google.com/maps/` (the Vimeo player added 2026-12-30, `site-video-embeds.md`) and no place for the chat app, which is an iframe. The one addition, approved by the lead:
 
 | | |
 |---|---|
@@ -114,7 +114,7 @@ The pinned CSP string has `frame-src https://www.youtube-nocookie.com https://ww
 | Where it comes from | that environment variable ONLY. Never tenant data, never a bundle, never a request |
 | Accepted shape | `https://host[:port]`: https, no path, no wildcard, no list, no other scheme. Anything else is ignored (the CSP is then exactly the pinned string and the site gets no widget) |
 | Everything else | unchanged: `script-src 'self'`, `connect-src 'self'` stay. The widget script and its config call are made same-origin (below) instead of widening those |
-| Tests | `src/api/security-headers.test.ts`: the pinned string without the variable and with it, and a parse of `frame-src` that must only ever contain youtube-nocookie, google maps and that one origin, against 12 hostile values; `src/bundle/csp.test.ts`: real Chromium runs the real widget with zero violations and still blocks a frame to any other origin |
+| Tests | `src/api/security-headers.test.ts`: the pinned string without the variable and with it, and a parse of `frame-src` that must only ever contain youtube-nocookie, the Vimeo player, google maps and that one origin, against 12 hostile values; `src/bundle/csp.test.ts`: real Chromium runs the real widget with zero violations and still blocks a frame to any other origin |
 | Spec sites | keep `specTenantCsp()` until stream S8 removes the old renderer |
 
 ### How

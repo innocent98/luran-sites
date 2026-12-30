@@ -167,3 +167,10 @@ SOP: `docs/sop/site-photo-credit-removed.md`. Branch `fix/photo-credit-on-image`
 - [x] Tests: unit (`assemble.test.ts`: page with any credits is byte-identical to the page without), real Chromium under the pinned CSP (`no-photo-credit.test.ts`); evidence `docs/evidence/photo-credit/`
 - [ ] Deploy the renderer image on staging after merge
 - [ ] Backend: `PIXABAY_API_KEY` on the VPS `.env` (Adebayo) before new stock photos appear
+
+## Module: Video embeds (chat-first site builder)
+SOP: `docs/sop/site-video-embeds.md`. Branch `feature/site-video`. Backend counterpart: luranai-api `feature/site-video`; dashboard `feature/site-video`.
+
+- [x] Published and preview pages allow the Vimeo player in `frame-src` (2026-12-30; header tests, real players in a local browser)
+- [ ] PR reviewed and merged
+- [ ] Deploy the renderer image on staging, then play a YouTube and a Vimeo video on a real site and in the dashboard preview
