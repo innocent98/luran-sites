@@ -100,12 +100,26 @@ test("every other path is a 404: no bundle, preview, form, widget or data, and n
   }
 });
 
-test("internal prefixes stay unreachable on a secure host", async () => {
-  for (const p of [`/lsb/secure-checkout/${SECURE}`, `/lsb/secure-css/${SECURE}/x.css`, "/t/x", "/p/x", "/f/x"]) {
-    const r = await call(p);
-    assert.equal(r.status, 404, p);
-    assert.ok(!rewrite(r));
-  }
+test("internal prefixes stay unreachable on a secure host, under the secure headers", async () => {
+  for (const host of [SECURE, "secure.moved-demo.example", "nobody--secure.sites.test"])
+    for (const p of [`/lsb/secure-checkout/${SECURE}`, `/lsb/secure-css/${SECURE}/x.css`, "/lsb", "/t/x", "/p/x", "/f/x"])
+      for (const method of ["GET", "POST"]) {
+        const r = await call(p, host, method);
+        assert.equal(r.status, 404, `${method} ${host}${p}`);
+        assert.ok(!rewrite(r));
+        assertSecure(r, `${method} ${host}${p}`);
+      }
+});
+
+test("internal prefixes stay unreachable on every other host too", async () => {
+  // A public site, a website whose own name starts with `secure`, an unknown `secure.` name and the renderer's own host.
+  for (const host of [PUBLIC, "secure.com.ng", "secure.nobody.example", "sites.test"])
+    for (const p of [`/lsb/doc/${PUBLIC}`, "/lsb", "/t/x", "/p/x", "/f/x"]) {
+      const r = await call(p, host);
+      assert.equal(r.status, 404, `${host}${p}`);
+      assert.ok(!rewrite(r), `${host}${p}`);
+      assert.equal(r.headers.get("x-middleware-next"), null, `${host}${p}`);
+    }
 });
 
 test("a custom-domain secure host works, and `/` goes to the site's own public name", async () => {

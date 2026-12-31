@@ -211,16 +211,17 @@ async function route(req: NextRequest): Promise<Response> {
   if (!host) return new Response("Bad request", { status: 400 });
 
   // Internal route prefixes are never addressable from outside.
-  if (/^\/([tpf]|lsb)(\/|$)/.test(pathname)) {
-    return new Response("Not found", { status: 404 });
-  }
-  if (isRendererHost(host)) return NextResponse.next();
+  const internal = /^\/([tpf]|lsb)(\/|$)/.test(pathname);
+  const noSuchPage = () => new Response("Not found", { status: 404 });
+  if (isRendererHost(host)) return internal ? noSuchPage() : NextResponse.next();
   // Before the public gate: a secure address never reaches anything below.
   if (isSecureHost(host)) {
     const secure = await secureRoute(req, host);
     if (secure) return secure;
     if (STATIC.test(pathname)) return NextResponse.next(); // a website after all: its static files, as on any public host
   }
+  // After the secure address has had its say (its own 404 carries its headers); before anything public.
+  if (internal) return noSuchPage();
 
   let gate;
   try {
