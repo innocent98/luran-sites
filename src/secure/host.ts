@@ -15,3 +15,9 @@ export function isSecureHost(host: string): boolean {
   // lets a customer connect). Neither is ever a secure address: those are `secure.` IN FRONT of a customer's domain.
   return labels[0] === "secure" && labels.length >= 3 && host !== `secure.${sitesDomain()}`;
 }
+
+/**
+ * Whether a host may also be an ordinary website, so that "no secure address here" means "look for the public site". A `secure.`
+ * name may be a customer's own domain (`secure.com.ng` is an apex); a `--secure` label cannot, as no slug holds `--`.
+ */
+export const mayBeWebsite = (host: string): boolean => !host.split(".")[0].endsWith("--secure");

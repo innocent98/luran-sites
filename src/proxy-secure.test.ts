@@ -123,15 +123,61 @@ test("a site with a primary host is never 308'd on its secure address", async ()
   assert.equal((await call("/", host)).status, 303);
 });
 
-test("an unknown secure host is 404 on every path", async () => {
-  for (const host of ["nobody--secure.sites.test", "secure.nobody.example"])
-    for (const p of ["/", "/_luran/checkout", "/_luran/checkout/return", CSS]) {
+test("an unknown `--secure` host is 404 on every path, and is never looked up as a website", async () => {
+  const before = api.stats.byHost;
+  for (const host of ["nobody--secure.sites.test", "nobody--secure.shop.example"])
+    for (const p of ["/", "/about", "/_luran/checkout", "/_luran/checkout/return", CSS, "/favicon.ico"]) {
       const r = await call(p, host);
       assert.equal(r.status, 404, `${host} ${p}`);
       assert.ok(!rewrite(r));
       assert.equal(r.headers.get("location"), null);
       assertSecure(r, p);
     }
+  assert.equal(api.stats.byHost, before);
+});
+
+test("a `secure.` name the API does not know as a secure address is handled like any other public host", async () => {
+  for (const [p, method] of [["/", "GET"], ["/about", "GET"], ["/_luran/checkout", "GET"], ["/_luran/checkout/return", "GET"], [CSS, "GET"], ["/_luran/data/products", "GET"]] as const) {
+    const r = await call(p, "secure.nobody.example", method);
+    const other = await call(p, "nobody.example", method);
+    assert.equal(r.status, other.status, p);
+    assert.ok(!rewrite(r), p);
+    assert.equal(await r.text(), await other.text(), p);
+  }
+  assert.match(await (await call("/", "secure.nobody.example")).text(), /There is no site at this address/);
+});
+
+test("a customer's own domain that starts with `secure` is still a website", async () => {
+  const host = "secure.com.ng";
+  assert.ok(rewrite(await call("/", host)).endsWith(`/lsb/doc/${host}`));
+  assert.ok(rewrite(await call("/about?x=1", host)).endsWith(`/lsb/doc/${host}/about?x=1`));
+  assert.ok(rewrite(await call("/_luran/data/products", host)).endsWith(`/lsb/data/${host}/products`));
+  assert.ok(rewrite(await call("/_luran/checkout/return", host)).endsWith(`/lsb/checkout-return/${host}`), "the public return page, not the secure one");
+  assert.match((await call("/", host)).headers.get("content-security-policy")!, /script-src 'self'/, "the bundle headers, not the secure ones");
+  for (const p of ["/favicon.ico", "/assets/glow-salon/hero.svg", "/_next/static/x.js"]) assert.equal((await call(p, host)).headers.get("x-middleware-next"), "1", p);
+});
+
+test("that website has its own secure address, which leads back to it", async () => {
+  const host = "secure.secure.com.ng";
+  assert.ok(rewrite(await call("/_luran/checkout", host)).endsWith(`/lsb/secure-checkout/${host}`));
+  const home = await call("/", host);
+  assert.equal(home.status, 303);
+  assert.equal(home.headers.get("location"), "https://secure.com.ng/");
+});
+
+test("when the API cannot say whether a `secure.` name is a website, it answers 503", async () => {
+  const set = (state: string) => fetch(`${process.env.LURAN_API_BASE!.replace("/api/v1", "")}/__mock/state`, { method: "POST", body: JSON.stringify({ slug: "moved-demo", state }) });
+  await set("down");
+  try {
+    for (const p of ["/", "/about"]) {
+      const r = await call(p, "secure.moved-demo.example");
+      assert.equal(r.status, 503, p);
+      assert.ok(!rewrite(r));
+      assertSecure(r, p);
+    }
+  } finally {
+    await set("published");
+  }
 });
 
 test("an offline site sells nothing: checkout answers 503 in plain words, the return page and `/` still work", async () => {

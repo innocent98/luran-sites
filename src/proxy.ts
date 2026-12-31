@@ -24,6 +24,8 @@
  *
  * The SECURE address of a site (`<slug>--secure.<sites domain>`, `secure.<customer domain>`) is a different world, decided before
  * anything above and never touching it: no bundle, preview, form, widget, data or 308. Every answer carries secureHeaders().
+ * One exception: a `secure.` name the API does not know as a secure address may be a customer's own domain (`secure.com.ng`), so
+ * it is then handled as any public host. A `--secure` label never is.
  *       /                                          303 to the public site
  *       GET|POST /_luran/checkout                  -> /lsb/secure-checkout/<host>
  *       GET      /_luran/checkout/return           -> /lsb/secure-return/<host>
@@ -44,7 +46,7 @@ import { bundleHeaders, bundlePreviewHeaders, checkoutReturnHeaders, previewHead
 import { statusResponse } from "@/api/status-html";
 import { originOf } from "@/bundle/serve";
 import { secureHeaders } from "@/secure/headers";
-import { isSecureHost } from "@/secure/host";
+import { isSecureHost, mayBeWebsite } from "@/secure/host";
 import { securePage } from "@/secure/page";
 import { defaultTheme } from "@/secure/theme";
 
@@ -163,14 +165,17 @@ function secureMessage(status: number, message: string, publicOrigin: string | n
 /**
  * The secure address. Nothing here reads a preview token or cookie, asks what the public site looks like, or follows a primary
  * host: the path is one of a fixed few or it is a 404, and the site is whatever the API says THIS host belongs to.
+ * null: the API knows no secure address here and the name may be a website of its own, so the public rules decide.
  */
-async function secureRoute(req: NextRequest, host: string): Promise<Response> {
+async function secureRoute(req: NextRequest, host: string): Promise<Response | null> {
   const { pathname } = req.nextUrl;
   const plain = (status: number, body: string, extra: Record<string, string> = {}) =>
     new Response(body, { status, headers: { ...secureHeaders(), "content-type": "text/plain; charset=utf-8", ...extra } });
   const page = Object.hasOwn(SECURE_PAGES, pathname) ? SECURE_PAGES[pathname] : null;
   const css = SECURE_CSS.exec(pathname);
-  if (pathname !== "/" && !page && !css) return plain(404, "Not found.");
+  const known = pathname === "/" || page !== null || css !== null;
+  const website = mayBeWebsite(host);
+  if (!known && !website) return plain(404, "Not found.");
 
   let site;
   try {
@@ -178,7 +183,8 @@ async function secureRoute(req: NextRequest, host: string): Promise<Response> {
   } catch {
     return secureMessage(503, "We could not load this shop", null);
   }
-  if (site.kind === "not_found") return plain(404, "Not found.");
+  if (site.kind === "not_found") return website ? null : plain(404, "Not found.");
+  if (!known) return plain(404, "Not found.");
 
   const methods = page?.methods ?? ["GET", "HEAD"];
   if (!methods.includes(req.method)) return plain(405, "Method not allowed.", { allow: methods.join(", ") });
@@ -209,8 +215,12 @@ async function route(req: NextRequest): Promise<Response> {
     return new Response("Not found", { status: 404 });
   }
   if (isRendererHost(host)) return NextResponse.next();
-  // Before the public gate: a secure host never reaches anything below.
-  if (isSecureHost(host)) return secureRoute(req, host);
+  // Before the public gate: a secure address never reaches anything below.
+  if (isSecureHost(host)) {
+    const secure = await secureRoute(req, host);
+    if (secure) return secure;
+    if (STATIC.test(pathname)) return NextResponse.next(); // a website after all: its static files, as on any public host
+  }
 
   let gate;
   try {

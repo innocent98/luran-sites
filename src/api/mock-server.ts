@@ -4,6 +4,7 @@
  * configuration. Not part of the production bundle (scripts/mock-api.ts and tests import it).
  *
  * Secure (checkout) hosts: GET /api/v1/public/sites/secure-host?host= knows `<slug>--secure.localhost` and `secure.moved-demo.example`.
+ * `secure.com.ng` is a customer's own PUBLIC domain (of store-fashion), and `secure.secure.com.ng` its secure address.
  *
  * Hosts: `<slug>.localhost` serves sites/<slug>.json, or (chat-first builder) the bundle fixtures/bundles/valid/<slug>.json
  * as `bundle` with `spec: null` and the `partsHash` option as its pinned runtime. Scenario slugs override the state:
@@ -67,9 +68,13 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const payHits = new Map<string, number[]>();
   const entries: { slug: string; key: string; fields: Record<string, unknown>; ip: string; host: string; page: string; at: string }[] = [];
 
-  const slugOf = (host: string) => (host.endsWith(`.${domain}`) && !host.slice(0, -domain.length - 1).includes(".") ? host.slice(0, -domain.length - 1) : null);
-  // The two secure shapes: `<slug>--secure.<domain>`, and the one custom domain the mock knows (`moved-demo`).
-  const secureSlugOf = (host: string) => (host === "secure.moved-demo.example" ? "moved-demo" : (slugOf(host)?.match(/^(.+)--secure$/)?.[1] ?? null));
+  const slugOf = (host: string) => (host === "secure.com.ng" ? "store-fashion" : host.endsWith(`.${domain}`) && !host.slice(0, -domain.length - 1).includes(".") ? host.slice(0, -domain.length - 1) : null);
+  // The two secure shapes: `<slug>--secure.<domain>`, and `secure.` in front of the custom domains the mock knows.
+  const CUSTOM_SECURE: Record<string, { slug: string; publicHost: string }> = {
+    "secure.moved-demo.example": { slug: "moved-demo", publicHost: "www.moved-demo.example" },
+    "secure.secure.com.ng": { slug: "store-fashion", publicHost: "secure.com.ng" },
+  };
+  const secureSlugOf = (host: string) => CUSTOM_SECURE[host]?.slug ?? slugOf(host)?.match(/^(.+)--secure$/)?.[1] ?? null;
   const readSite = (slug: string) => {
     if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
     for (const dir of [sitesDir, path.join(path.dirname(boundDir), "mock-sites")]) {
@@ -198,7 +203,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (slug && (states.get(slug) ?? SCENARIOS[slug]) === "down") return error(res, 500, "internal_error", "Something went wrong.");
         const body = slug ? envelope(slug, host) : null;
         if (!slug || !body) return error(res, 404, "site_not_found", "No site is mapped to this host.");
-        const publicHost = slug === "moved-demo" ? "www.moved-demo.example" : `${slug}.${domain}`;
+        const publicHost = CUSTOM_SECURE[host]?.publicHost ?? (slug === "moved-demo" ? "www.moved-demo.example" : `${slug}.${domain}`);
         return send(res, 200, { siteId: body.siteId, publicHost, state: body.state === "published" ? "published" : "offline" }, { "cache-control": "no-store" });
       }
 

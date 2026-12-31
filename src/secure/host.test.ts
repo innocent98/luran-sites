@@ -2,7 +2,7 @@
 // Which host names are a site's secure address: `<slug>--secure.<sites domain>` and `secure.<customer domain>`.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { isSecureHost } from "./host";
+import { isSecureHost, mayBeWebsite } from "./host";
 
 before(() => {
   process.env.SITES_DOMAIN = "sites.test";
@@ -20,4 +20,9 @@ test("everything else is a public host", () => {
 test("two public names that start with `secure` stay public: a platform slug and an apex domain", () => {
   assert.equal(isSecureHost("secure.sites.test"), false, "the slug `secure` under the sites domain is an ordinary site");
   assert.equal(isSecureHost("secure.com"), false, "the API lets a customer connect the apex secure.com as their public domain");
+});
+
+test("only a `--secure` name can never be a website: a `secure.` name may be a customer's own domain", () => {
+  for (const h of ["secure.com.ng", "secure.shop.example", "shop.example"]) assert.equal(mayBeWebsite(h), true, h);
+  for (const h of ["shop--secure.sites.test", "shop--secure.shop.example"]) assert.equal(mayBeWebsite(h), false, h);
 });

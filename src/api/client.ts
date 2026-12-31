@@ -9,7 +9,7 @@ import { apiBase, BY_HOST_TTL_S, rendererKey, sourceMode } from "./config";
 import { Bound, ByHostResponse, ErrorEnvelope, HostsResponse, SecureHostResponse } from "./schema";
 import { EMPTY_BOUND } from "@/blocks/lib/bound";
 import { normalizeHost } from "./host";
-import { isSecureHost } from "@/secure/host";
+import { mayBeWebsite } from "@/secure/host";
 import { loadSite } from "@/app/site-store";
 import { slugFromHost } from "@/app/site-store";
 
@@ -191,8 +191,8 @@ async function callSecureHost(host: string): Promise<SecureGate> {
   }
   if (!res.ok) throw new UpstreamError(`secure-host ${res.status}`, res.status);
   const body = SecureHostResponse.safeParse(await res.json().catch(() => null));
-  // `publicHost` becomes a Location header and the links of the page: a plain host name, and never a secure one (a loop).
-  if (!body.success || normalizeHost(body.data.publicHost) !== body.data.publicHost || isSecureHost(body.data.publicHost)) throw new UpstreamError("secure-host response failed validation");
+  // `publicHost` becomes a Location header and the links of the page: a plain host name, never a `--secure` one or this one (a loop).
+  if (!body.success || normalizeHost(body.data.publicHost) !== body.data.publicHost || !mayBeWebsite(body.data.publicHost) || body.data.publicHost === host) throw new UpstreamError("secure-host response failed validation");
   return { kind: "secure", siteId: body.data.siteId, publicHost: body.data.publicHost, state: body.data.state };
 }
 
