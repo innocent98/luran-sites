@@ -65,6 +65,8 @@ jobs:
         run: npm run check:parts
       - name: Python regex parity for URL rules
         run: python3 scripts/py-url-parity.py
+      - name: Certificate sync script (deploy/cert-sync.sh, stubbed curl and certbot)
+        run: bash deploy/cert-sync.test.sh
 
   build:
     needs: changes

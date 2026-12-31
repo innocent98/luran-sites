@@ -1,0 +1,18 @@
+# Certificates for customer domains (deploy/cert-sync.sh, installed as /usr/local/sbin/luran-cert-sync). Runs as root: certbot and
+# the private keys need it. Started by luran-cert-sync.timer; install both in /etc/systemd/system/.
+# Settings: /etc/luran-cert-sync.env (root:root 600), which the SCRIPT reads. Do not add it here as EnvironmentFile=: that would
+# hand the edge key to every child process.
+[Unit]
+Description=Luran: certificates for customer domains
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/luran-cert-sync
+# /snap/bin: certbot may be the snap.
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+UMask=0077
+Nice=10
+# Well above the script's own worst case (about 4 minutes: it cuts each certbot call off and starts none late in a run).
+TimeoutStartSec=15min

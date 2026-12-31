@@ -8,14 +8,17 @@
 #   - the client IP the API saw for every stored form entry is ONE real address, never one of the forged ones;
 #   - CONTROL EXPERIMENT: with an edge that trusts the inbound X-Real-IP, the same smoke FAILS the forged-IP check, so a pass above
 #     is not vacuous;
-#   - inbound X-Luran-* / X-Renderer-Key never reach the renderer (a tiny echo upstream behind the same proxy include records them).
+#   - inbound X-Luran-* / X-Renderer-Key never reach the renderer (a tiny echo upstream behind the same proxy include records them);
+#   - customer domains (luran-sites-custom.conf, the catch-all): a name with a certificate in customer-certs/ is served over TLS and
+#     reaches the renderer with that Host, plain http goes to https, the ACME challenge is answered, any other name gets nothing;
+#   - the older catch-all (luran-sites-default.conf, for a host without customer domains) still refuses every unknown name.
 #
 #   deploy/edge-rehearsal.sh luran-sites:local        (needs docker, node + npm ci, openssl, curl; one image, one nginx, a mock)
 # Used by CI (.github/workflows/docker.yml, job "edge"). Port use: 127.0.0.1 8443, 8080 and the mock on 4010 (override with REH_*).
 set -euo pipefail
 
 IMAGE="${1:?usage: edge-rehearsal.sh <renderer image>}"
-NGINX_IMAGE="${NGINX_IMAGE:-nginx:1.27-alpine}"
+NGINX_IMAGE="${NGINX_IMAGE:-nginx:1.24-alpine}"   # the version on the VPS (Ubuntu nginx 1.24.0)
 DOMAIN="staging-sites.luranai.com"
 TLS_PORT="${REH_TLS_PORT:-8443}"; HTTP_PORT="${REH_HTTP_PORT:-8080}"; MOCK_PORT="${REH_MOCK_PORT:-4010}"
 ID="$$"; NET="luran-reh-$ID"; WORK="$(mktemp -d)"
@@ -40,6 +43,18 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$DOMAIN" \
 # nginx runs as an unprivileged worker but reads the key as root at start; the files only need to be readable inside the container.
 chmod 644 "$WORK/le/privkey.pem"
 
+# Customer domains, laid out as deploy/cert-sync.sh leaves them. nginx picks these by SNI and its WORKER reads them at each handshake
+# (user `nginx` in this image, www-data on the VPS), so they must be world readable here; on the VPS they are 640 root:www-data.
+# under_score.test has files but is not a plain hostname: the map in luran-sites-custom.conf must never turn it into a path.
+for n in www.shop.test under_score.test; do
+  mkdir -p "$WORK/customer-certs/$n"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$n" -addext "subjectAltName=DNS:$n" \
+    -keyout "$WORK/customer-certs/$n/privkey.pem" -out "$WORK/customer-certs/$n/fullchain.pem" 2>/dev/null
+done
+mkdir -p "$WORK/acme/.well-known/acme-challenge"
+echo "rehearsal-challenge-answer" > "$WORK/acme/.well-known/acme-challenge/rehearsal-token"
+chmod -R u=rwX,go=rX "$WORK/customer-certs" "$WORK/acme"
+
 # The renderer container reaches the mock on the host; nginx reaches the renderer by name on a private network, like compose does.
 docker network create "$NET" >/dev/null
 (cd "$ROOT" && MOCK_RENDERER_KEY="$RKEY" SITES_DOMAIN="$DOMAIN" MOCK_API_PORT="$MOCK_PORT" REHEARSAL_DIR="$WORK/mock" npx tsx deploy/edge-rehearsal-mock.ts > "$WORK/mock.log" 2>&1) &
@@ -62,22 +77,60 @@ done
 mkdir -p "$WORK/nginx"
 sed 's#server 127.0.0.1:3100;#server renderer:3000;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
 cp "$ROOT/deploy/edge/luran-sites-staging.conf" "$WORK/nginx/10-staging.conf"
-cp "$ROOT/deploy/edge/luran-sites-default.conf" "$WORK/nginx/05-default-server.conf"
+# The catch-all is one of two files (never both). It must be read after 00-http.conf, whose log format the custom one uses.
+cp "$ROOT/deploy/edge/luran-sites-custom.conf" "$WORK/nginx/catch-all.conf"
 : > "$WORK/nginx/default.conf"
+MOUNTS=(
+  -v "$WORK/nginx/00-http.conf:/etc/nginx/conf.d/00-http.conf:ro"
+  -v "$WORK/nginx/10-staging.conf:/etc/nginx/conf.d/10-staging.conf:ro"
+  -v "$WORK/nginx/catch-all.conf:/etc/nginx/conf.d/20-catch-all.conf:ro"
+  -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"
+  -v "$ROOT/deploy/edge/luran-sites-locations.conf:/etc/nginx/luran-sites-locations.conf:ro"
+  -v "$WORK/le:/etc/letsencrypt/live/$DOMAIN:ro"
+  -v "$WORK/customer-certs:/etc/nginx/customer-certs:ro"
+  -v "$WORK/acme:/var/www/luran-acme:ro"
+)
 start_nginx() { # start_nginx <name> <proxy include file>
   docker rm -f "$1" >/dev/null 2>&1 || true
   docker run -d --name "$1" --network "$NET" -p "127.0.0.1:$TLS_PORT:443" -p "127.0.0.1:$HTTP_PORT:80" \
-    -v "$WORK/nginx/00-http.conf:/etc/nginx/conf.d/00-http.conf:ro" -v "$WORK/nginx/10-staging.conf:/etc/nginx/conf.d/10-staging.conf:ro" \
-    -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" -v "$WORK/nginx/05-default-server.conf:/etc/nginx/conf.d/05-default-server.conf:ro" -v "$2:/etc/nginx/luran-sites-proxy.conf:ro" \
-    -v "$WORK/le:/etc/letsencrypt/live/$DOMAIN:ro" "$NGINX_IMAGE" >/dev/null
+    "${MOUNTS[@]}" -v "$2:/etc/nginx/luran-sites-proxy.conf:ro" "$NGINX_IMAGE" >/dev/null
   for _ in $(seq 1 20); do curl -sk -o /dev/null --connect-to "$DOMAIN:443:127.0.0.1:$TLS_PORT" "https://$DOMAIN/" 2>/dev/null && return 0; sleep 0.5; done
   docker logs "$1" 2>&1 | tail -20 >&2; fail "nginx did not come up"
 }
-if ! docker run --rm -v "$WORK/nginx/00-http.conf:/etc/nginx/conf.d/00-http.conf:ro" -v "$WORK/nginx/10-staging.conf:/etc/nginx/conf.d/10-staging.conf:ro" \
-  -v "$WORK/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro" -v "$WORK/nginx/05-default-server.conf:/etc/nginx/conf.d/05-default-server.conf:ro" -v "$ROOT/deploy/edge/luran-sites-proxy.conf:/etc/nginx/luran-sites-proxy.conf:ro" \
-  -v "$WORK/le:/etc/letsencrypt/live/$DOMAIN:ro" --network "$NET" --add-host renderer:127.0.0.1 "$NGINX_IMAGE" nginx -t > "$WORK/nginx-t.out" 2>&1; then
-  cat "$WORK/nginx-t.out"; fail "nginx -t rejected the edge files"
-fi
+check_config() { # nginx -t of the files as they are mounted now
+  docker run --rm "${MOUNTS[@]}" -v "$ROOT/deploy/edge/luran-sites-proxy.conf:/etc/nginx/luran-sites-proxy.conf:ro" \
+    --network "$NET" --add-host renderer:127.0.0.1 --add-host echo:127.0.0.1 "$NGINX_IMAGE" nginx -t > "$WORK/nginx-t.out" 2>&1 \
+    || { cat "$WORK/nginx-t.out"; fail "nginx -t rejected the edge files"; }
+}
+# https for this name must fail at the TLS handshake (curl 35), not merely fail.
+refused_at_handshake() {
+  local rc=0
+  curl -sk -o /dev/null --max-time 5 --connect-to "$1:443:127.0.0.1:$TLS_PORT" "https://$1/" 2>/dev/null || rc=$?
+  [ "$rc" = "35" ] || fail "https for $1: expected the handshake to be refused (curl 35), got curl exit $rc"
+}
+# plain http with no reply at all (nginx 444): curl 52.
+empty_reply_http() { # empty_reply_http <Host header>
+  local rc=0
+  curl -s -o /dev/null --max-time 5 -H "Host: $1" "http://127.0.0.1:$HTTP_PORT/" 2>/dev/null || rc=$?
+  [ "$rc" = "52" ] || fail "plain http for Host $1: expected an empty reply (curl 52), got curl exit $rc"
+}
+# The status nginx answers for an SNI name with another Host header (HTTP/1.1, so the Host header is what nginx reads).
+status_for() { # status_for <SNI name> <Host header>
+  curl -sk --http1.1 -o /dev/null -w '%{http_code}' --max-time 5 --connect-to "$1:443:127.0.0.1:$TLS_PORT" -H "Host: $2" "https://$1/" 2>/dev/null || true
+}
+# 444 over TLS: no status at all. curl says 52, or 56 where the connection closes without a TLS goodbye.
+no_reply_for() { # no_reply_for <SNI name> <Host header>
+  local rc=0 code
+  code="$(curl -sk --http1.1 -o /dev/null -w '%{http_code}' --max-time 5 --connect-to "$1:443:127.0.0.1:$TLS_PORT" -H "Host: $2" "https://$1/" 2>/dev/null)" || rc=$?
+  case "$code $rc" in
+    "000 52"|"000 56") ;;
+    *) fail "SNI $1 with Host $2: expected no reply, got status $code, curl exit $rc" ;;
+  esac
+}
+served_cn() { # the subject of the certificate served for an SNI name
+  echo | openssl s_client -connect "127.0.0.1:$TLS_PORT" -servername "$1" 2>/dev/null | openssl x509 -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject= *//' || true
+}
+check_config
 tail -2 "$WORK/nginx-t.out"
 
 # The address nginx sees as its TCP peer when this script curls the published port is the gateway of the rehearsal network: that is
@@ -94,10 +147,23 @@ reset_mock() { curl -s -X POST "http://127.0.0.1:$MOCK_PORT/__mock/reset-limits"
 echo; echo "== 1. the real edge files: the full staging smoke must pass"
 start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
 smoke || fail "the staging smoke failed against the real edge files"
-echo "-- a name nobody configured gets nothing (catch-all default_server)"
-if curl -sk -o /dev/null --max-time 5 --connect-to "stranger.invalid:443:127.0.0.1:$TLS_PORT" "https://stranger.invalid/" 2>/dev/null; then fail "https for an unknown host name was answered (expected the handshake to be refused)"; fi
-if curl -s -o /dev/null --max-time 5 -H 'Host: stranger.invalid' "http://127.0.0.1:$HTTP_PORT/" 2>/dev/null; then fail "plain http for an unknown host name was answered (expected an empty reply, 444)"; fi
-echo "ok: unknown https host refused at the handshake, unknown http host dropped"
+echo; echo "== 1b. customer domains: the catch-all serves the names it holds a certificate for, and no other"
+refused_at_handshake nobody.test
+refused_at_handshake under_score.test   # files exist, but the name is not a plain hostname
+rc=0; curl -sk -o /dev/null --max-time 5 "https://127.0.0.1:$TLS_PORT/" 2>/dev/null || rc=$?
+[ "$rc" = "35" ] || fail "https without SNI: expected the handshake to be refused (curl 35), got curl exit $rc"
+echo "ok: no certificate, no handshake (unknown name, odd name, no SNI)"
+[ "$(served_cn www.shop.test)" = "CN=www.shop.test" ] || fail "SNI www.shop.test was served '$(served_cn www.shop.test)'"
+[ "$(served_cn "$DOMAIN")" = "CN=$DOMAIN" ] || fail "the sites vhost no longer serves its own certificate: '$(served_cn "$DOMAIN")'"
+[ "$(served_cn "shop.$DOMAIN")" = "CN=$DOMAIN" ] || fail "a tenant of the sites domain did not get the wildcard: '$(served_cn "shop.$DOMAIN")'"
+echo "ok: each name gets its own certificate"
+redirect="$(curl -s -o /dev/null --max-time 5 -w '%{http_code} %{redirect_url}' -H 'Host: www.shop.test' "http://127.0.0.1:$HTTP_PORT/a/b?c=1" || true)"
+[ "$redirect" = "301 https://www.shop.test/a/b?c=1" ] || fail "plain http for a customer domain answered '$redirect'"
+answer="$(curl -s --max-time 5 -H 'Host: www.shop.test' "http://127.0.0.1:$HTTP_PORT/.well-known/acme-challenge/rehearsal-token" || true)"
+[ "$answer" = "rehearsal-challenge-answer" ] || fail "the ACME challenge was not served: '$answer'"
+empty_reply_http localhost
+empty_reply_http under_score.test
+echo "ok: http goes to https, the challenge is served, an unusable name gets no reply"
 
 echo; echo "== 2. what the API stored: exactly ONE address, and it is the real peer (not forged, not nginx's, not the renderer's)"
 entries="$(curl -s "http://127.0.0.1:$MOCK_PORT/__mock/entries")"
@@ -144,6 +210,12 @@ seen="$(curl -sk --connect-to ":443:127.0.0.1:$TLS_PORT" "https://shop.$DOMAIN/h
   -H 'X-Luran-Client-Ip: 6.6.6.6' -H 'X-Luran-Host: evil.example' -H 'X-Luran-Preview-Ver: forged' -H 'X-Renderer-Key: forged' -H 'X-Editor-Token: forged' \
   -H 'Authorization: Bearer forged' -H 'X-Middleware-Subrequest: middleware' -H 'X-Real-IP: 6.6.6.6' -H 'X-Forwarded-For: 6.6.6.6, 7.7.7.7' -H 'Forwarded: for=6.6.6.6' \
   -H 'CF-Connecting-IP: 6.6.6.6' -H 'True-Client-IP: 6.6.6.6')"
+check_customer() { echo "$1" | node -e '
+const h = JSON.parse(require("fs").readFileSync(0, "utf8")); const bad = [];
+for (const k of ["x-luran-client-ip","x-luran-host","x-renderer-key","authorization","forwarded"]) if (k in h) bad.push(k+" reached the renderer");
+if (h.host !== "www.shop.test") bad.push("host not passed through: "+h.host);
+if (!h["x-real-ip"] || /6\.6\.6\.6/.test(h["x-real-ip"])) bad.push("x-real-ip is not the real peer: "+h["x-real-ip"]);
+if (bad.length) { console.error(bad.join("\n")); process.exit(1); }'; }
 echo "$seen" | node -e '
 const h = JSON.parse(require("fs").readFileSync(0, "utf8")); const bad = [];
 for (const k of ["x-luran-client-ip","x-luran-host","x-luran-preview-ver","x-renderer-key","x-editor-token","authorization","x-middleware-subrequest","forwarded","cf-connecting-ip","true-client-ip"]) if (k in h) bad.push(k+" reached the renderer");
@@ -155,6 +227,52 @@ console.log("ok: real peer "+ip+" in x-real-ip and x-forwarded-for; every forged
 # the access log must not contain the preview token (the log format uses $uri, not $request_uri)
 docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.access.log | grep -q SECRETTOKEN && fail "the preview token reached the access log"
 echo "ok: the preview token (pt=) is not in the access log"
+
+echo; echo "== 4b. a customer domain reaches the renderer with its own Host, through the same locations"
+customer="$(curl -sk --connect-to ":443:127.0.0.1:$TLS_PORT" "https://www.shop.test/hello?pt=SECRETTOKEN" \
+  -H 'X-Luran-Client-Ip: 6.6.6.6' -H 'X-Luran-Host: evil.example' -H 'X-Renderer-Key: forged' -H 'Authorization: Bearer forged' -H 'X-Real-IP: 6.6.6.6' -H 'Forwarded: for=6.6.6.6' || true)"
+check_customer "$customer" || fail "a request for a customer domain did not reach the renderer as it should"
+for private in /api/health /api/revalidate /__editor; do
+  code="$(curl -sk -o /dev/null -w '%{http_code}' --connect-to ":443:127.0.0.1:$TLS_PORT" "https://www.shop.test$private" || true)"
+  [ "$code" = "404" ] || fail "https://www.shop.test$private answered $code, expected 404"
+done
+code="$(head -c 20000 /dev/zero | curl -sk -o /dev/null -w '%{http_code}' --connect-to ":443:127.0.0.1:$TLS_PORT" --data-binary @- "https://www.shop.test/_luran/forms/enquiry" || true)"
+[ "$code" = "413" ] || fail "a 20 kB form post to a customer domain answered $code, expected 413"
+customer_log="$(docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-custom.access.log)"
+echo "$customer_log" | grep -qF '"www.shop.test"' || fail "the request is not in the customer domains' access log"
+if echo "$customer_log" | grep -q SECRETTOKEN; then fail "the preview token reached the customer domains' access log"; fi
+echo "ok: Host www.shop.test, forged headers dropped, private paths 404, 16 KiB cap, token not logged"
+curl -skI --connect-to ":443:127.0.0.1:$TLS_PORT" "https://www.shop.test/" | grep -qi '^strict-transport-security: max-age=86400' || fail "customer domains must send HSTS for one day"
+
+echo "-- the Host must be the name the certificate was chosen for (the echo upstream answers 200 to whatever reaches it)"
+[ "$(status_for www.shop.test www.shop.test)" = "200" ] || fail "the matching Host was refused"
+[ "$(status_for www.shop.test WWW.SHOP.TEST:443)" = "200" ] || fail "the same name in capitals with a port was refused"
+for other in other.shop.test 127.0.0.1; do
+  got="$(status_for www.shop.test "$other")"; [ "$got" = "421" ] || fail "SNI www.shop.test with Host $other answered $got, expected 421"
+done
+got="$(status_for "$DOMAIN" www.shop.test)"; [ "$got" = "421" ] || fail "SNI $DOMAIN with a customer's Host answered $got, expected 421"
+for odd in renderer localhost under_score.test; do
+  no_reply_for www.shop.test "$odd"
+  no_reply_for "$DOMAIN" "$odd"
+done
+echo "ok: a mismatched Host gets 421, one that is not a hostname gets nothing"
+
+echo "-- no reload is needed: take the files of a name away, then put them back"
+mv "$WORK/customer-certs/www.shop.test" "$WORK/parked-certificate"
+refused_at_handshake www.shop.test
+mv "$WORK/parked-certificate" "$WORK/customer-certs/www.shop.test"
+[ "$(status_for www.shop.test www.shop.test)" = "200" ] || fail "the certificate was put back but the name is not served (without a reload)"
+echo "ok: nginx picks the files up at the next handshake"
+
+echo; echo "== 4c. the other catch-all (luran-sites-default.conf, no customer domains): unknown names still get nothing"
+docker rm -f "luran-reh-nginx-$ID" >/dev/null
+cp "$ROOT/deploy/edge/luran-sites-default.conf" "$WORK/nginx/catch-all.conf"
+check_config
+start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
+refused_at_handshake stranger.invalid
+empty_reply_http stranger.invalid
+[ "$(served_cn "shop.$DOMAIN")" = "CN=$DOMAIN" ] || fail "the sites vhost stopped answering with the default catch-all"
+echo "ok: unknown https host refused at the handshake, unknown http host dropped"
 
 echo; echo "== 5. the read-only renderer logged no errors while it served all of that (ISR cache writes included)"
 docker logs "luran-reh-renderer-$ID" > "$WORK/renderer.log" 2>&1

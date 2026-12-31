@@ -118,18 +118,19 @@ sudo ls /etc/letsencrypt/live/staging-sites.luranai.com/      # fullchain.pem an
 ### Step 5: nginx (**OWNER**, files from the luran-sites repo on your Mac)
 ```bash
 cd <your clone>/luran-sites/deploy/edge
-scp luran-sites-http.conf luran-sites-staging.conf luran-sites-proxy.conf luran-sites-default.conf <user>@<vps>:/tmp/
+scp luran-sites-http.conf luran-sites-staging.conf luran-sites-proxy.conf luran-sites-locations.conf luran-sites-default.conf <user>@<vps>:/tmp/
 ssh <user>@<vps>
 sudo nginx -v                                                     # any 1.18 or newer works
 sudo ss -ltnp | grep -E ':3100\b' || echo "port 3100 is free"
 sudo install -m 644 /tmp/luran-sites-http.conf    /etc/nginx/conf.d/luran-sites-http.conf
 sudo install -m 644 /tmp/luran-sites-proxy.conf   /etc/nginx/luran-sites-proxy.conf
+sudo install -m 644 /tmp/luran-sites-locations.conf /etc/nginx/luran-sites-locations.conf   # before the vhost: it includes this
 sudo install -m 644 /tmp/luran-sites-staging.conf /etc/nginx/sites-available/luran-sites-staging
 sudo ln -s /etc/nginx/sites-available/luran-sites-staging /etc/nginx/sites-enabled/luran-sites-staging
 sudo nginx -t                                                     # MUST say "test is successful" before the next line
 sudo systemctl reload nginx
 ```
-**Catch-all (recommended).** A request whose Host matches no `server_name` goes to the first server block on that port, which on this shared VPS is whichever vhost nginx read first. `luran-sites-default.conf` makes it explicit: unknown https names are refused at the handshake, unknown http names get no reply. Check first, because a second `default_server` makes nginx refuse to start:
+**Catch-all (recommended).** **Skip this block if the custom-domains step (Step 10) is already done:** its file replaces this default catch-all, and installing this one again would make nginx refuse to start. A request whose Host matches no `server_name` goes to the first server block on that port, which on this shared VPS is whichever vhost nginx read first. `luran-sites-default.conf` makes it explicit: unknown https names are refused at the handshake, unknown http names get no reply. Check first, because a second `default_server` makes nginx refuse to start:
 ```bash
 sudo nginx -T 2>/dev/null | grep -n default_server      # nothing printed -> safe to install; a line printed -> an existing catch-all, skip this file
 sudo nginx -v                                           # needs 1.19.4 or newer for ssl_reject_handshake
@@ -199,6 +200,9 @@ The dashboard's editor shows a draft in an iframe of `https://<slug>.staging-sit
    The script refuses to start the renderer if only one of the two renderer values is set, if the "public" key is actually a private key, if an origin is not a plain https origin, or if the public key is not the pair of the private key the running API holds (it compares them inside the API container and prints no key). It says `editor preview ON` when it wrote them. With neither set it behaves as before and says `editor preview off`.
 5. Check: open the editor in the dashboard; the iframe shows the draft. From a shell, `curl -sI 'https://<slug>.staging-sites.luranai.com/?preview=1&pt=bad'` must not show the draft, and a normal visit to the site must be unchanged. Rotate by generating a new pair and repeating 3 and 4 (tokens live 15 minutes).
 
+### Step 10: customer domains and their certificates (**OWNER**; after Step 6)
+Its own runbook: `docs/runbook/custom-domains-edge.md` (API settings, DNS, server checks, install, failures, roll back).
+
 ## 3. Roll back (any step, independently)
 
 | Undo | Command |
@@ -207,6 +211,7 @@ The dashboard's editor shows a draft in an iframe of `https://<slug>.staging-sit
 | switch the renderer off | `bash scripts/deploy_renderer_staging.sh --stop` (visitors get 502; the API is unaffected; `docker start luran_staging_renderer` brings it back). The private network `luran_staging_renderer_link` belongs to compose and is removed with the stack (`docker compose down`), not by hand |
 | the nginx vhost | `sudo rm /etc/nginx/sites-enabled/luran-sites-staging && sudo nginx -t && sudo systemctl reload nginx` |
 | the certificate | `sudo certbot delete --cert-name staging-sites.luranai.com` (after the vhost is removed) |
+| customer domains (Step 10) | `docs/runbook/custom-domains-edge.md`, section 6 |
 | DNS | delete the two A records in Cloudflare |
 | the env values | revert the env PR (the renderer then refuses to start, and the API's purge URL is empty, so purges are skipped) |
 | editor preview | remove the two renderer names from the staging env (`SITE_PREVIEW_PUBLIC_KEY`, `SITE_PREVIEW_FRAME_ANCESTORS`) and redeploy the renderer: previews answer "not authorised", published sites unaffected |

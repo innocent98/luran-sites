@@ -56,6 +56,9 @@ SOP: `docs/sop/renderer-staging-deploy.md`. Runbook: `docs/runbook/renderer-stag
 - [x] Single `PREVIEW_PUBLIC_KEY` verifies tokens that carry a `kid` (the API always sends one); test added (`fix/preview-single-key-any-kid`, 2026-12-19)
 - [ ] Editor preview on staging: merge the fix, deploy the image, generate the key pair, lead adds the four env names, redeploy the renderer (runbook Step 9)
 - [ ] Custom-domain TLS; production sites domain
+  - [x] Edge files and `deploy/cert-sync.sh` written; script tests pass locally (2026-12-31, `docs/sop/site-custom-domain-certificates.md`)
+  - [ ] Edge rehearsal (nginx 1.24) passes in CI
+  - [ ] Owner: install on the VPS (runbook Step 10) and issue the first customer certificate
 
 ## Module: Edit loop (stream C): spike DONE, productisation open
 Report: `docs/spike/c-report.md`. SOP: `docs/sop/edit-loop.md`. FE guide: `docs/fe-integration-guide-edit-api.md`.
