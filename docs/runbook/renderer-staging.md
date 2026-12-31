@@ -118,12 +118,13 @@ sudo ls /etc/letsencrypt/live/staging-sites.luranai.com/      # fullchain.pem an
 ### Step 5: nginx (**OWNER**, files from the luran-sites repo on your Mac)
 ```bash
 cd <your clone>/luran-sites/deploy/edge
-scp luran-sites-http.conf luran-sites-staging.conf luran-sites-proxy.conf luran-sites-default.conf <user>@<vps>:/tmp/
+scp luran-sites-http.conf luran-sites-staging.conf luran-sites-proxy.conf luran-sites-locations.conf luran-sites-default.conf <user>@<vps>:/tmp/
 ssh <user>@<vps>
 sudo nginx -v                                                     # any 1.18 or newer works
 sudo ss -ltnp | grep -E ':3100\b' || echo "port 3100 is free"
 sudo install -m 644 /tmp/luran-sites-http.conf    /etc/nginx/conf.d/luran-sites-http.conf
 sudo install -m 644 /tmp/luran-sites-proxy.conf   /etc/nginx/luran-sites-proxy.conf
+sudo install -m 644 /tmp/luran-sites-locations.conf /etc/nginx/luran-sites-locations.conf   # before the vhost: it includes this
 sudo install -m 644 /tmp/luran-sites-staging.conf /etc/nginx/sites-available/luran-sites-staging
 sudo ln -s /etc/nginx/sites-available/luran-sites-staging /etc/nginx/sites-enabled/luran-sites-staging
 sudo nginx -t                                                     # MUST say "test is successful" before the next line
@@ -199,6 +200,46 @@ The dashboard's editor shows a draft in an iframe of `https://<slug>.staging-sit
    The script refuses to start the renderer if only one of the two renderer values is set, if the "public" key is actually a private key, if an origin is not a plain https origin, or if the public key is not the pair of the private key the running API holds (it compares them inside the API container and prints no key). It says `editor preview ON` when it wrote them. With neither set it behaves as before and says `editor preview off`.
 5. Check: open the editor in the dashboard; the iframe shows the draft. From a shell, `curl -sI 'https://<slug>.staging-sites.luranai.com/?preview=1&pt=bad'` must not show the draft, and a normal visit to the site must be unchanged. Rotate by generating a new pair and repeating 3 and 4 (tokens live 15 minutes).
 
+### Step 10: customer domains and their certificates (**OWNER**, on the VPS; after Step 6)
+Needs the API with `GET /api/v1/internal/site-domains/certificates` deployed and `SITE_DOMAIN_ASK_KEYS` set in its env. Background: `docs/sop/site-custom-domain-certificates.md`.
+
+**Check first. Stop and ask if any answer differs.**
+```bash
+sudo nginx -T 2>/dev/null | grep -n default_server     # only the two lines of 05-luran-sites-default.conf, or nothing
+sudo nginx -T 2>/dev/null | grep -n ssl_protocols      # TLSv1.2 / TLSv1.3 only; no vhost that is TLSv1.3-only (the catch-all's line applies to every vhost on 443)
+grep -E '^user' /etc/nginx/nginx.conf                  # user www-data;  (otherwise set LURAN_CERT_GROUP in the service)
+sudo certbot show_account                              # an account exists (it does if Step 4 was run on this machine)
+command -v jq flock openssl curl || sudo apt install -y jq util-linux openssl curl
+curl -s -o /dev/null -w '%{http_code}\n' https://<api host>/api/v1/internal/site-domains/certificates   # MUST be 404: the public API vhost does not serve /api/v1/internal/ (401 means it does)
+docker port <api container>                            # the loopback address for LURAN_CERT_API, e.g. 127.0.0.1:8000
+```
+If the public API answers anything but 404 there, add `location ^~ /api/v1/internal/ { return 404; }` to its vhost first.
+
+**nginx.** From your Mac: `scp deploy/edge/luran-sites-{locations,staging,custom}.conf deploy/cert-sync.sh deploy/systemd/luran-cert-sync.{service,timer} <user>@<vps>:/tmp/`. Then:
+```bash
+sudo cp /etc/nginx/sites-available/luran-sites-staging /root/luran-sites-staging.before-custom-domains
+sudo cp /etc/nginx/conf.d/05-luran-sites-default.conf /root/05-luran-sites-default.conf.before-custom-domains   # skip if it was never installed
+sudo install -m 644 /tmp/luran-sites-locations.conf /etc/nginx/luran-sites-locations.conf
+sudo install -m 644 /tmp/luran-sites-staging.conf   /etc/nginx/sites-available/luran-sites-staging
+sudo install -m 644 /tmp/luran-sites-custom.conf    /etc/nginx/sites-available/luran-sites-custom
+sudo ln -s /etc/nginx/sites-available/luran-sites-custom /etc/nginx/sites-enabled/luran-sites-custom
+sudo rm -f /etc/nginx/conf.d/05-luran-sites-default.conf        # replaced by the file above; both together refuse to start
+sudo nginx -t && sudo systemctl reload nginx                    # nginx -t MUST pass; if not, undo (roll back below) before anything else
+```
+**The sync.**
+```bash
+sudo install -m 755 /tmp/cert-sync.sh /usr/local/sbin/luran-cert-sync
+sudo install -m 644 /tmp/luran-cert-sync.service /tmp/luran-cert-sync.timer /etc/systemd/system/
+sudo install -m 600 /dev/null /etc/luran-cert-sync.env
+sudo nano /etc/luran-cert-sync.env       # LURAN_CERT_API=http://127.0.0.1:<port>   and   LURAN_EDGE_KEY=<one of SITE_DOMAIN_ASK_KEYS>
+sudo systemctl daemon-reload
+sudo systemctl start luran-cert-sync.service && sudo journalctl -u luran-cert-sync -n 30 --no-pager   # one run, read it
+sudo systemctl enable --now luran-cert-sync.timer
+```
+Then run Step 8 again (the sites vhost must be unchanged), and `curl -sI https://<api host>/health` (the API's vhost still answers with its own certificate).
+
+**Know.** A name that leaves the list stops being served within 2 minutes; its certificate is deleted 7 days later. A failed name is retried hourly. At most 10 certificate requests per run. No nginx reload is needed for a new or renewed certificate (nginx reads it at each handshake).
+
 ## 3. Roll back (any step, independently)
 
 | Undo | Command |
@@ -207,6 +248,7 @@ The dashboard's editor shows a draft in an iframe of `https://<slug>.staging-sit
 | switch the renderer off | `bash scripts/deploy_renderer_staging.sh --stop` (visitors get 502; the API is unaffected; `docker start luran_staging_renderer` brings it back). The private network `luran_staging_renderer_link` belongs to compose and is removed with the stack (`docker compose down`), not by hand |
 | the nginx vhost | `sudo rm /etc/nginx/sites-enabled/luran-sites-staging && sudo nginx -t && sudo systemctl reload nginx` |
 | the certificate | `sudo certbot delete --cert-name staging-sites.luranai.com` (after the vhost is removed) |
+| customer domains (Step 10) | `sudo systemctl disable --now luran-cert-sync.timer`; `sudo rm /etc/nginx/sites-enabled/luran-sites-custom`; `sudo install -m 644 /root/05-luran-sites-default.conf.before-custom-domains /etc/nginx/conf.d/05-luran-sites-default.conf`; if the sites vhost misbehaves, also copy `/root/luran-sites-staging.before-custom-domains` back over `sites-available/luran-sites-staging`; `sudo nginx -t && sudo systemctl reload nginx`. Customer domains then fail at the handshake; our sites domain and the API are unaffected. The certificates stay; to remove one: `sudo certbot delete --cert-name luran-custom-<hostname>` (never any other name) |
 | DNS | delete the two A records in Cloudflare |
 | the env values | revert the env PR (the renderer then refuses to start, and the API's purge URL is empty, so purges are skipped) |
 | editor preview | remove the two renderer names from the staging env (`SITE_PREVIEW_PUBLIC_KEY`, `SITE_PREVIEW_FRAME_ANCESTORS`) and redeploy the renderer: previews answer "not authorised", published sites unaffected |
