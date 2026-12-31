@@ -172,6 +172,7 @@ test("a good form is a 303 to Paystack, priced by the server, with the visitor's
   assert.match(call.headers["idempotency-key"], /^[A-Za-z0-9\-_.:]{8,100}$/);
   assert.deepEqual(JSON.parse(call.body).items, [{ offering_id: "off_agbada", qty: 1 }, { offering_id: UUID_ITEM, qty: 2 }]);
   assert.equal(JSON.parse(call.body).expected_total_minor, 19_000_000, "the server's own sum, which the API checks");
+  assert.equal(JSON.parse(call.body).expected_currency, "NGN", "and in the money the buyer was shown");
   noSecretsOutside(location, call.headers["idempotency-key"]);
 });
 

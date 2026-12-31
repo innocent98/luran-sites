@@ -15,7 +15,7 @@
  * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder).
  * A secure host names the same shop, and like the API the mock takes a NEW checkout only there.
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
- *        (optional `expected_total_minor`: a new order that would cost anything else is 409 price_changed)
+ *        (optional `expected_total_minor`, `expected_currency`: a new order that would differ is 409 price_changed)
  *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok, checkout_url} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
@@ -336,7 +336,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         }
         if (req.method !== "POST") return error(res, 405, "method_not_allowed", "Use POST.");
         if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return error(res, 415, "unsupported_media_type", "Send application/json.");
-        let body: { items?: { offering_id?: unknown; qty?: unknown; currency?: unknown }[]; buyer?: Record<string, unknown>; expected_total_minor?: unknown };
+        let body: { items?: { offering_id?: unknown; qty?: unknown; currency?: unknown }[]; buyer?: Record<string, unknown>; expected_total_minor?: unknown; expected_currency?: unknown };
         try {
           body = JSON.parse(await readBody(req));
         } catch {
@@ -398,6 +398,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const total = items.reduce((n, i) => n + i.line_amount_minor, 0);
         // Only a NEW order is checked: a replay (above) answers with the order already made.
         if (body.expected_total_minor !== undefined && body.expected_total_minor !== total) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
+        if (typeof body.expected_currency === "string" && body.expected_currency.toUpperCase() !== [...lines.values()][0].currency) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
         const reference = `lo-${randomBytes(16).toString("hex")}`;
         orders.set(reference, { reference, host, slug, status: "pending", currency: [...lines.values()][0].currency, amount_minor: total, items, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
         if (idemKey) idem.set(`${slug}|${ip}|${idemKey}`, { sig, reference });

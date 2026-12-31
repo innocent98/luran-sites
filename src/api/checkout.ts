@@ -139,7 +139,7 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
     const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
     return fail(409, "checkout_in_progress", CHECKOUT_COPY.checkout_in_progress, { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
   }
-  // The total the checkout page showed (`expected_total_minor`) is not what the API would charge: nothing was started.
+  // The total or currency the checkout page showed (`expected_total_minor`, `expected_currency`) is not what the API would charge: nothing was started.
   if (status === 409 && code === "price_changed") return fail(409, "price_changed", CHECKOUT_COPY.price_changed);
   if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", CHECKOUT_COPY.payments_test_mode);
   if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", CHECKOUT_COPY.payments_not_configured);

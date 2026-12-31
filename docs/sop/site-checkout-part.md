@@ -126,13 +126,13 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 ## Security review fixes (2026-12-31)
 | Finding | What changed |
 |---|---|
-| I2: the buyer could pay a total they were not shown | The form carries the shown `total` (minor units) and `currency`, hidden. At Pay they are only COMPARED with the catalogue's sum: any difference renders the form again (409) with the new total and calls nothing. Otherwise the API gets `expected_total_minor` (the renderer's own sum), which is also in the order key, so a new price is a new order |
+| I2: the buyer could pay a total they were not shown | The form carries the shown `total` (minor units) and `currency`, hidden. At Pay they are only COMPARED with the catalogue's sum: any difference renders the form again (409) with the new total and calls nothing. Otherwise the API gets `expected_total_minor` and `expected_currency` (the renderer's own sum and money), both also in the order key, so a new price is a new order |
 | I2, the cache window | The API's `409 price_changed` drops the site's cached catalogue (`revalidateTag("host:<public host>")`), reads it fresh and shows the new total. If no newer total can be had, the buyer is told to wait a minute and press Pay now again |
 | M5: busy retries used up the 6 a minute | Two waits of 3 s and 7 s (or the API's `Retry-After` when longer) instead of three of 2 s: a double click costs 4 tries at most |
 | M6: internal paths' 404 on a secure host had no secure headers | `src/proxy.ts` refuses `/t`, `/p`, `/f`, `/lsb` after the secure branch; public and renderer hosts answer as before |
 | The 410 told a pinned page only to refresh | It now also says to contact the shop (under the 200 characters the part shows) |
 
-**Verified**: `secure/*.test.ts`, `api/checkout.test.ts`, `proxy*.test.ts` against the mock API, and one run through `next dev` + the mock: a cached old price, `price_changed`, the new total, the cache dropped, then paid. **Not verified** against the real API. **Deploy** with the API that accepts `expected_total_minor`.
+**Verified**: `secure/*.test.ts`, `api/checkout.test.ts`, `proxy*.test.ts` against the mock API, and one run through `next dev` + the mock: a cached old price, `price_changed`, the new total, the cache dropped, then paid. **Not verified** against the real API. **Deploy** with the API that accepts `expected_total_minor` and `expected_currency`.
 
 ## The QA worker and the config call (found on CI, 2026-12-23)
 The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its page now asks `/_luran/checkout/config` on load. Two things followed:

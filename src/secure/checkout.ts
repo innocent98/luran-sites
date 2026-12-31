@@ -154,8 +154,8 @@ const errorOf = (reply: Reply) => (reply.body as { error?: { code?: string; mess
  * so the API answers with the same payment; a changed address after "back", or a changed price, is a new order (the API compares
  * only the items).
  */
-const orderKey = (formKey: string, order: CheckoutOrder, currency: string) =>
-  createHash("sha256").update(`${formKey}\n${requestSignature(order)}\n${currency} ${order.expected_total_minor}`).digest("base64url");
+const orderKey = (formKey: string, order: CheckoutOrder) =>
+  createHash("sha256").update(`${formKey}\n${requestSignature(order)}\n${order.expected_currency} ${order.expected_total_minor}`).digest("base64url");
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -193,8 +193,8 @@ export async function submitCheckout(req: Request, rawHost: string, { sleep = wa
   const who = visitor(req, host, "create");
   if ("stop" in who) return again(who.stop.status, { notice: errorOf(who.stop).message, retryAfter: who.stop.retryAfter });
 
-  const order: CheckoutOrder = { ...cleanCheckoutRequest({ items: cart.items, buyer: checked.buyer })!, expected_total_minor: cart.totalMinor };
-  const send = () => sendCheckout(host, who.ip, order, orderKey(key, order, cart.currency));
+  const order: CheckoutOrder = { ...cleanCheckoutRequest({ items: cart.items, buyer: checked.buyer })!, expected_total_minor: cart.totalMinor, expected_currency: cart.currency };
+  const send = () => sendCheckout(host, who.ip, order, orderKey(key, order));
   let reply = await send();
   // A double click: the browser shows the answer to the second request, while the first is still with Paystack. Wait for it.
   for (const ms of BUSY_WAITS_MS) {
