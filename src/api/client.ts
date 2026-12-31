@@ -6,8 +6,10 @@
 import { parseSiteSpec, type SiteSpec } from "@/spec";
 import { validateBundle, type Bundle } from "@/bundle/schema";
 import { apiBase, BY_HOST_TTL_S, rendererKey, sourceMode } from "./config";
-import { Bound, ByHostResponse, ErrorEnvelope, HostsResponse } from "./schema";
+import { Bound, ByHostResponse, ErrorEnvelope, HostsResponse, SecureHostResponse } from "./schema";
 import { EMPTY_BOUND } from "@/blocks/lib/bound";
+import { normalizeHost } from "./host";
+import { isSecureHost } from "@/secure/host";
 import { loadSite } from "@/app/site-store";
 import { slugFromHost } from "@/app/site-store";
 
@@ -127,8 +129,13 @@ const g = globalThis as unknown as { __lsGate?: Map<string, GateEntry> };
 const gates = () => (g.__lsGate ??= new Map());
 
 export function clearGate(host?: string) {
-  if (host) gates().delete(host);
-  else gates().clear();
+  if (host) {
+    gates().delete(host);
+    secureGates().delete(host);
+  } else {
+    gates().clear();
+    secureGates().clear();
+  }
 }
 
 function toGate(r: Resolved): Gate {
@@ -152,6 +159,52 @@ export async function peekHost(host: string): Promise<Gate> {
   if (hit && now - hit.at < GATE_TTL_MS) return hit.gate;
   try {
     const gate = toGate(sourceMode() === "disk" ? await fromDisk(host) : await callByHost(host, { cache: "no-store" }));
+    m.set(host, { at: now, gate });
+    if (m.size > 5000) m.delete(m.keys().next().value!);
+    return gate;
+  } catch (e) {
+    if (hit && now - hit.at < STALE_MS) return hit.gate; // stale beats down
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- the secure address
+
+/** Which site a secure host belongs to. `offline`: there is a site, but it sells nothing now. */
+export type SecureGate = { kind: "secure"; siteId: string; publicHost: string; state: "published" | "offline" } | { kind: "not_found" };
+
+type SecureEntry = { at: number; gate: SecureGate };
+const gs = globalThis as unknown as { __lsSecureGate?: Map<string, SecureEntry> };
+const secureGates = () => (gs.__lsSecureGate ??= new Map());
+
+async function callSecureHost(host: string): Promise<SecureGate> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}/public/sites/secure-host?host=${encodeURIComponent(host)}`, { cache: "no-store", headers: headers(), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (e) {
+    throw new UpstreamError(`secure-host unreachable: ${(e as Error).message}`);
+  }
+  if (res.status === 404) {
+    // Only the API's own 404: a wrong base URL or an older API must not read as "no such shop".
+    if (ErrorEnvelope.safeParse(await res.json().catch(() => null)).success) return { kind: "not_found" };
+    throw new UpstreamError("404 without an error body", 404);
+  }
+  if (!res.ok) throw new UpstreamError(`secure-host ${res.status}`, res.status);
+  const body = SecureHostResponse.safeParse(await res.json().catch(() => null));
+  // `publicHost` becomes a Location header and the links of the page: a plain host name, and never a secure one (a loop).
+  if (!body.success || normalizeHost(body.data.publicHost) !== body.data.publicHost || isSecureHost(body.data.publicHost)) throw new UpstreamError("secure-host response failed validation");
+  return { kind: "secure", siteId: body.data.siteId, publicHost: body.data.publicHost, state: body.data.state };
+}
+
+/** Like peekHost, for a secure host. Throws UpstreamError only when there is no copy to fall back on. */
+export async function peekSecureHost(host: string): Promise<SecureGate> {
+  if (sourceMode() === "disk") return { kind: "not_found" }; // the local file harness has no checkout
+  const m = secureGates();
+  const hit = m.get(host);
+  const now = Date.now();
+  if (hit && now - hit.at < GATE_TTL_MS) return hit.gate;
+  try {
+    const gate = await callSecureHost(host);
     m.set(host, { at: now, gate });
     if (m.size > 5000) m.delete(m.keys().next().value!);
     return gate;
