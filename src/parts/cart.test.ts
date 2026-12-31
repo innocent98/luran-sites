@@ -2,7 +2,7 @@
 // The cart rules in Node: quantities 1..50, 40 lines, one currency, and a stored value the shopper may have edited.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLine, chatOrderPrompt, clampQty, cartCount, estimate, MAX_LINES, parseCart, removeLine, serializeCart, setLineQty, emptyCart, type Cart } from "./cart";
+import { addLine, chatOrderPrompt, checkoutHref, clampQty, cartCount, estimate, MAX_LINES, parseCart, removeLine, serializeCart, setLineQty, emptyCart, type Cart } from "./cart";
 import { cartSummary } from "./logic";
 
 const NGN = { amount: 1500, currency: "NGN" };
@@ -105,4 +105,12 @@ test("the chat prompt never passes 300 characters", () => {
   let c: Cart = emptyCart();
   for (let i = 1; i <= 30; i++) c = addLine(c, { id: `o${i}`, name: "A very long product name that goes on", price: NGN }).cart;
   assert.ok(Array.from(chatOrderPrompt(c)).length <= 300);
+});
+
+test("checkoutHref: ids and quantities only, in the form the secure checkout reads", () => {
+  let c = addLine(emptyCart(), line(1), 2).cart;
+  c = addLine(c, { id: "3f2504e0-4f89-41d3-9a0c-0305e82c3301", name: "Secret name", price: NGN }).cart;
+  const href = checkoutHref("https://shop--secure.sites.test/_luran/checkout", c);
+  assert.equal(href, "https://shop--secure.sites.test/_luran/checkout?items=off-1:2,3f2504e0-4f89-41d3-9a0c-0305e82c3301:1");
+  assert.ok(!/Secret|1500|NGN/.test(href));
 });

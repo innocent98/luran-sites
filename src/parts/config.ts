@@ -1,28 +1,47 @@
 /**
- * Whether this shop can take payments, from ONE place: `GET /_luran/checkout/config`, which the renderer answers from the API's
- * `GET /public/sites/{host}/checkout/config` (cached a minute per host). `{ enabled: false }` covers no keys saved, Paystack TEST keys on a
- * published site, and a currency that cannot be charged online. Only an explicit `false` hides the cart button, the drawer and the
- * "Add to cart" buttons; a failed or odd answer is "unknown" and the cart stays (the checkout's own errors still apply when it is used).
+ * Whether this shop can take payments, and where its checkout is, from ONE place: `GET /_luran/checkout/config`, which the renderer
+ * answers from the API's `GET /public/sites/{host}/checkout/config` (cached a minute per host). `{ enabled: false }` covers no keys
+ * saved, Paystack TEST keys on a published site, a currency that cannot be charged online and no secure address to send the buyer to.
+ * Only an explicit `false` (or `true` with no address we may follow) hides the cart button, the drawer and the "Add to cart" buttons;
+ * a failed or odd answer is "unknown" and the cart stays, asking again when "Checkout" is pressed.
  */
-export type CheckoutConfig = { enabled: boolean };
-export const CONFIG_URL = "/_luran/checkout/config";
+import { safeCheckoutUrl } from "./pay";
 
-/** `{ enabled: boolean }` from the body; anything else is "unknown". */
+export type CheckoutConfig = { enabled: boolean; checkoutUrl: string | null };
+export const CONFIG_URL = "/_luran/checkout/config";
+const UNKNOWN: CheckoutConfig = { enabled: true, checkoutUrl: null };
+const OFF: CheckoutConfig = { enabled: false, checkoutUrl: null };
+
+/** `{ enabled, checkout_url }` from the body; a body that says neither yes nor no is "unknown". */
 export function readConfig(body: unknown): CheckoutConfig {
-  const enabled = body && typeof body === "object" ? (body as Record<string, unknown>).enabled : undefined;
-  return { enabled: enabled !== false };
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  if (b.enabled === false) return OFF;
+  if (b.enabled !== true) return UNKNOWN;
+  const checkoutUrl = safeCheckoutUrl(b.checkout_url);
+  return checkoutUrl ? { enabled: true, checkoutUrl } : OFF;
 }
 
-/** Asks the renderer once. A failure of any kind (404, 5xx, offline, odd body) is "unknown", so `enabled: true`. */
+/** Asks the renderer once. A failure of any kind (404, 5xx, offline, odd body) is "unknown". */
 export async function fetchCheckoutConfig(doFetch: typeof fetch = fetch): Promise<CheckoutConfig> {
   try {
     const r = await doFetch(CONFIG_URL, { credentials: "same-origin" });
-    return r.ok ? readConfig(await r.json()) : { enabled: true };
+    return r.ok ? readConfig(await r.json()) : UNKNOWN;
   } catch {
-    return { enabled: true };
+    return UNKNOWN;
   }
 }
 
-let memo: Promise<boolean> | null = null;
+let memo: Promise<CheckoutConfig> | null = null;
+const config = () => (memo ??= fetchCheckoutConfig());
 /** One request per page, shared by `<luran-checkout>` and `<luran-products>`. */
-export const checkoutEnabled = (): Promise<boolean> => (memo ??= fetchCheckoutConfig().then((c) => c.enabled));
+export const checkoutEnabled = (): Promise<boolean> => config().then((c) => c.enabled);
+
+/** Where "Checkout" goes, or null. An answer that never came is asked for again, so one network blip does not strand the cart. */
+export async function checkoutAddress(): Promise<string | null> {
+  let c = await config();
+  if (c.enabled && !c.checkoutUrl) {
+    memo = null;
+    c = await config();
+  }
+  return c.checkoutUrl;
+}

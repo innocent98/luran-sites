@@ -1,4 +1,4 @@
-/** GET /_luran/checkout/config: may this shop show a cart? `{ enabled }`. Reached only through the proxy. */
+/** GET /_luran/checkout/config: may this shop show a cart? `{ enabled, checkout_url? }`. Reached only through the proxy. */
 import { checkoutConfig } from "@/api/checkout-handlers";
 import { hostParam } from "@/bundle/load";
 

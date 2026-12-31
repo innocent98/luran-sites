@@ -1,20 +1,20 @@
 /**
- * The two server calls behind paying, as plain `Request -> Response` functions (the route handlers in src/app/lsb/checkout* are thin).
- * They are the trust boundary between a visitor and the API's checkout:
+ * The server calls behind paying: the two the secure pages make (src/secure), and the public status and config routes as plain
+ * `Request -> Response` functions (the route handlers in src/app/lsb/checkout* are thin). They are the trust boundary between a visitor
+ * and the API's checkout:
  *   - the tenant is the HOST the request came in on (the proxy passes it); nothing in the body or the query names one
- *   - same-origin only, JSON only, at most 16 KiB; the visitor's IP comes only from the operator's trusted header (src/api/forms.ts)
+ *   - the visitor's IP comes only from the operator's trusted header (src/api/forms.ts)
  *   - the renderer key goes server to server and is never sent to, or logged for, the browser
  *   - only the documented fields are forwarded, and only documented answers come back (src/api/checkout.ts)
  *   - never cached, never logged with visitor data: no body, no buyer field, no reference is ever written to a log
  */
 import { apiBase, rendererKey, sourceMode } from "./config";
 import { peekHost } from "./client";
-import { CHECKOUT_COPY, cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
-import { clientIp, readCapped, sameOrigin } from "./forms";
+import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
+import { clientIp } from "./forms";
 import { checkoutLimits } from "./rate-limit";
 import { isReference } from "@/parts/pay";
 
-const MAX_BYTES = 16 * 1024;
 const CREATE_TIMEOUT_MS = 20_000; // the API calls Paystack inside this request
 const STATUS_TIMEOUT_MS = 12_000; // and verifies with Paystack inside this one
 const CONFIG_TIMEOUT_MS = 6_000;
@@ -25,7 +25,7 @@ const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex", "refer
 
 const reply = (r: Reply, cacheControl?: string) => Response.json(r.body, { status: r.status, headers: { ...HEADERS, ...(cacheControl ? { "cache-control": cacheControl } : {}), ...(r.retryAfter ? { "retry-after": r.retryAfter } : {}) } });
 
-/** The one answer that may be kept: `{ enabled }` is the same for every visitor of a host, and the API itself says `max-age=60`. */
+/** The one answer that may be kept: the config is the same for every visitor of a host, and the API itself says `max-age=60`. */
 const CONFIG_CACHE = "public, max-age=60";
 const err = (status: number, code: string, message: string, retryAfter?: string) => reply({ status, body: { error: { code, message } }, retryAfter });
 
@@ -96,27 +96,6 @@ export async function askReturn(host: string, ip: string, reference: string): Pr
   return mapped;
 }
 
-/** POST /_luran/checkout */
-export async function createCheckout(req: Request, host: string): Promise<Response> {
-  if (!sameOrigin(req.headers, host)) return err(403, "forbidden", "This request is not allowed.");
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return err(415, "unsupported_media_type", "Send application/json.");
-  const text = await readCapped(req, MAX_BYTES);
-  if (text === null) return err(413, "payload_too_large", "That is too much to send at once.");
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    body = null;
-  }
-  const clean = cleanCheckoutRequest(body);
-  if (!clean) return err(422, "invalid_cart", "We could not read your cart. Please reload the page and try again.");
-
-  const ready = await prepare(req, host, "create");
-  if (ready instanceof Response) return ready;
-  const key = idempotencyHeader(req.headers.get("idempotency-key")); // the part's own per-cart key; a malformed one is dropped, never forwarded
-  return reply(await sendCheckout(ready.siteHost, ready.ip, clean, key));
-}
-
 /** GET /_luran/checkout/status?reference= */
 export async function checkoutStatus(req: Request, host: string): Promise<Response> {
   const reference = new URL(req.url).searchParams.get("reference");
@@ -127,16 +106,17 @@ export async function checkoutStatus(req: Request, host: string): Promise<Respon
 }
 
 // One answer per host per minute, shared through globalThis like the limiters (separate route bundles, one Node process). Only a clean 200 is kept.
-const cg = globalThis as unknown as { __lsCheckoutConfig?: Map<string, { at: number; enabled: boolean }> };
+type ConfigBody = { enabled: boolean; checkout_url?: string };
+const cg = globalThis as unknown as { __lsCheckoutConfig?: Map<string, { at: number; body: ConfigBody }> };
 const configCache = () => (cg.__lsCheckoutConfig ??= new Map());
 
-/** GET /_luran/checkout/config: may this shop's page show a cart? `{ enabled }` only; the part hides itself on an explicit `false`. */
+/** GET /_luran/checkout/config: may this shop's page show a cart, and where does "Checkout" go? The part hides itself on an explicit `false`. */
 export async function checkoutConfig(req: Request, host: string, now = Date.now()): Promise<Response> {
   const ready = await prepare(req, host, "config");
   if (ready instanceof Response) return ready;
   const cache = configCache();
   const hit = cache.get(host);
-  if (hit && now - hit.at < CONFIG_TTL_MS) return reply({ status: 200, body: { enabled: hit.enabled } }, CONFIG_CACHE);
+  if (hit && now - hit.at < CONFIG_TTL_MS) return reply({ status: 200, body: hit.body }, CONFIG_CACHE);
   const u = upstream(ready.siteHost, "checkout/config", ready.ip);
   let res: Response;
   try {
@@ -144,11 +124,14 @@ export async function checkoutConfig(req: Request, host: string, now = Date.now(
   } catch {
     return err(503, "config_unavailable", "We could not check this shop just now.", "30");
   }
-  const mapped = mapCheckoutConfig(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  const answer: unknown = await res.json().catch(() => null);
+  const mapped = mapCheckoutConfig(res.status, answer, res.headers.get("retry-after"));
   if (mapped.status === 200) {
+    // Keys are saved but there is no address we may send a buyer to: every cart of this shop disappears, so say why.
+    if ((answer as { enabled?: unknown }).enabled === true && !(mapped.body as ConfigBody).enabled) console.error("checkout: config has no usable checkout_url");
     if (cache.size >= 1000) cache.delete(cache.keys().next().value!); // bounded: the oldest host goes first
     cache.delete(host);
-    cache.set(host, { at: now, enabled: (mapped.body as { enabled: boolean }).enabled });
+    cache.set(host, { at: now, body: mapped.body as ConfigBody });
   } else if (mapped.status >= 500) console.error(`checkout: config answered ${res.status}`);
   return reply(mapped, mapped.status === 200 ? CONFIG_CACHE : undefined);
 }

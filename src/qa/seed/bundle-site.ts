@@ -106,7 +106,7 @@ export async function serveBundleSite(opts: ServeOptions): Promise<ServedSite> {
     if (file === "checkout/config" && active) {
       // the renderer answers this for a live bundle site (src/api/checkout-handlers.ts): `<luran-checkout>` and the cart buttons ask it first
       res.writeHead(200, { "content-type": "application/json", "cache-control": "public, max-age=60" });
-      res.end(JSON.stringify({ enabled: true }));
+      res.end(JSON.stringify({ enabled: true, checkout_url: `https://${name}--secure.localhost/_luran/checkout` }));
       return log(200);
     }
     if (file !== null) {

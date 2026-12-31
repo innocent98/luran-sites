@@ -4,6 +4,8 @@
 
 > **NOT VERIFIED LIVE: the Paystack round trip.** The backend payments PR (luranai-api #309) is not merged and no Paystack TEST keys exist yet. Everything here was proven against a **mock of the API** shaped like the backend's `docs/fe-integration-guide-site-payments.md`, with Paystack's own host intercepted by the browser. Nobody has yet paid through a real `checkout.paystack.com` page and come back to the return page. The owner supplies TEST keys later; the steps are under "Operate". No real key is anywhere in this repo.
 
+> **UPDATE 2026-12-31: the checkout moved to the secure address** (branch `feature/site-secure-checkout`; section "The cart hands over" below). The drawer no longer asks for buyer details or posts anything. Where an older row below describes the buyer form, the browser's `Idempotency-Key` or `POST /_luran/checkout` on a public host, the new section wins.
+
 ## Why
 Tenants take real payments with their OWN Paystack keys (design 5.6): Luran prices the cart from the catalogue, starts the payment, confirms it with Paystack, and never holds funds. The renderer is the only thing a buyer's browser talks to. It must (a) keep a cart, (b) never let the browser decide a price, a tenant or a destination, (c) send the buyer to Paystack and nowhere else, (d) show the truth about the order when they come back, (e) do all of it under the pinned CSP (`connect-src 'self'`, `form-action 'self'`, `script-src 'self'`) without loosening it.
 
@@ -99,6 +101,27 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | `GET checkout/config`, `Idempotency-Key`, replay, `409 checkout_in_progress`, `422 idempotency_key_reused`: handler tests against the mock (shaped like guide 4a, captures `60` to `67`) and browser tests (one key per request, the wait and single resend, the new key). **No live capture through `next dev` was re-taken for these, and none against the real backend** | pass (mock) / **NOT VERIFIED LIVE** |
 | Safari/Firefox (`<dialog>`, constructed stylesheets), real phones | Chromium only | not verified |
 | Custom domains | host handling is generic, never exercised with one | not verified |
+
+## The cart hands over (2026-12-31, shop slice A, tasks A2 to A4)
+**Why.** A published page carries AI-written code, so it must never see a buyer's details. Buyers now type them on the site's secure address (`src/secure/`), which has no script.
+
+| Piece | What it does |
+|---|---|
+| Drawer (`src/parts/checkout.ts`) | the cart and a **Checkout** button. No form, no request to this site. The button navigates to `checkout_url?items=<id>:<qty>,...` (`checkoutHref`, `src/parts/cart.ts`) |
+| `checkout_url` | from the API's `checkout/config`. Followed only if it is exactly `https://<host whose first label is secure or ends --secure>/_luran/checkout` (`safeCheckoutUrl`, `src/parts/pay.ts`), checked in the config route and again in the browser |
+| `GET /_luran/checkout/config` | `{"enabled":true,"checkout_url":"..."}` or `{"enabled":false}`. Enabled with no usable address is `false` (logged, without values) |
+| No answer about the address | the cart stays; Checkout asks again and, without an address, says so and goes nowhere |
+| `?ordered=1` | the parts runtime empties the cart before any part draws, then removes the mark from the address |
+| `POST /_luran/checkout` on a public host | `410 {"error":{"code":"checkout_moved","message":"This shop's checkout has moved. Refresh the page and try again."}}`; the body is not read |
+| "from" prices and `on_request` availability | the public data carries only `price` (null when "on request") and `available`, so a "from" item still shows "Add to cart"; the API refuses it at Pay with `not_purchasable`. Unchanged contract |
+
+**A domain that starts with `secure`.** `secure.com.ng` is an ordinary website. When the secure-host lookup answers the API's 404 for a `secure.` name, the proxy handles it as any public host. A `--secure` label never does. If the lookup cannot answer and nothing is cached, a `secure.` name gets a 503.
+
+**Verified** against the mock API only: `checkout.browser.test.ts` (Chromium, exact bundle CSP, every outside host stopped), `cart`/`config`/`pay`/`checkout` unit tests, `secure/*.test.ts`, `proxy*.test.ts`. **Not verified** against the real API on a secure host (task A5).
+
+**Operate / roll back.** Runtime `parts.71cf05df10ef.js`. A published version keeps the runtime it was published with, so it still shows the old form and gets the 410: republish staging sites after deploying. Deploy with the API that returns `checkout_url`, or carts on newly published versions disappear.
+
+**Follow-ups.** `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts` and `docs/evidence/site-checkout-part/` still show the old drawer and the old POST; redo them with A5's live proof.
 
 ## The QA worker and the config call (found on CI, 2026-12-23)
 The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its page now asks `/_luran/checkout/config` on load. Two things followed:

@@ -39,7 +39,7 @@ export async function renderProducts(host: HTMLElement) {
       const b = el("button", { type: "button", class: "lp-cta" }, "Ask about this");
       b.addEventListener("click", () => openChat(`Tell me about ${clip(o.name, 100)}`));
       kids.push(b);
-    } else if (checkout && o.price) {
+    } else if (checkout && o.price && o.price.amount > 0) {
       // No firm price, no cart: an offering priced "on request" cannot be paid for online.
       const b = el("button", { type: "button", class: "lp-cta", "data-id": o.id }, "Add to cart");
       const note = el("p", { class: "lp-note", role: "status", "aria-live": "polite" });

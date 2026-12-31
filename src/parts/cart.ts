@@ -88,6 +88,9 @@ export const cartCurrency = (c: Cart): string | null => c.items[0]?.price.curren
 /** The browser's own estimate (display only). The order total is the server's. */
 export const estimate = (c: Cart): Money | null => (c.items.length ? { amount: c.items.reduce((n, x) => n + x.qty * x.price.amount, 0), currency: c.items[0].price.currency } : null);
 
+/** The secure checkout's address for this cart: `?items=<id>:<qty>,...`. Ids and quantities only; that page reads names and prices itself. */
+export const checkoutHref = (url: string, c: Cart): string => `${url}?items=${c.items.map((x) => `${x.id}:${x.qty}`).join(",")}`;
+
 /** The first message for "order on chat": what the shopper wants, in words. At most 300 characters (the widget's limit). */
 export function chatOrderPrompt(c: Cart): string {
   const lines = c.items.slice(0, 20).map((x) => `${x.qty} x ${clip(x.name, 40)}`);
@@ -128,6 +131,18 @@ export function saveCart(c: Cart): void {
 }
 
 export const clearCart = () => saveCart(emptyCart());
+
+/**
+ * The secure return page sends a buyer whose order is paid back with `?ordered=1`: empty the cart, then take the mark off the address,
+ * so a reload or a kept link does not empty the next one.
+ */
+export function clearOrderedCart(): void {
+  const url = new URL(location.href);
+  if (url.searchParams.get("ordered") !== "1") return;
+  clearCart();
+  url.searchParams.delete("ordered");
+  history.replaceState(history.state, "", url);
+}
 
 /** Run `fn` whenever the cart changes on this page or in another tab. The caller says when it is gone (`alive`), so no listener outlives its element. */
 export function onCartChange(alive: () => boolean, fn: () => void): void {

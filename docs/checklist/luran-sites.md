@@ -177,3 +177,12 @@ SOP: `docs/sop/site-video-embeds.md`. Branch `feature/site-video`. Backend count
 - [x] Published and preview pages allow the Vimeo player in `frame-src` (2026-12-30; header tests, real players in a local browser)
 - [ ] PR reviewed and merged
 - [ ] Deploy the renderer image on staging, then play a YouTube and a Vimeo video on a real site and in the dashboard preview
+
+## Module: Secure checkout address (shop, slice A)
+SOP: `docs/sop/site-checkout-part.md` ("The cart hands over"). Branch `feature/site-secure-checkout`, not pushed.
+
+- [x] The secure host serves only Luran's checkout, return page and stylesheet (2026-12-31, mock API)
+- [x] Checkout and return pages as plain HTML forms, no script (2026-12-31, mock API)
+- [x] The cart drawer asks for nothing and hands over to `checkout_url`; `?ordered=1` empties the cart; the public POST answers 410; a domain starting with `secure` stays a website (2026-12-31, mock API)
+- [ ] Proof against the real API on a secure host, evidence redone, Opus security review (A5)
+- [ ] Deploy with the API, then republish staging sites (older published versions keep the old drawer)

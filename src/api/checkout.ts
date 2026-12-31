@@ -1,8 +1,8 @@
 /**
- * Server side of paying (docs/sop/site-checkout-part.md). Pure helpers used by the `/_luran/checkout` route handlers.
+ * Server side of paying (docs/sop/site-checkout-part.md). Pure helpers used by the secure pages and the `/_luran/checkout/*` handlers.
  *
- *   POST /_luran/checkout          browser -> renderer -> API `POST /public/sites/{host}/checkout`   -> { authorization_url, reference }
- *   GET  /_luran/checkout/config   browser -> renderer -> API `GET  /public/sites/{host}/checkout/config`   -> { enabled }
+ *   POST /_luran/checkout (secure host)   src/secure/checkout.ts -> API `POST /public/sites/{host}/checkout`   -> { authorization_url, reference }
+ *   GET  /_luran/checkout/config   browser -> renderer -> API `GET  /public/sites/{host}/checkout/config`   -> { enabled, checkout_url? }
  *   GET  /_luran/checkout/status   browser -> renderer -> API `GET  /public/sites/{host}/checkout/return?reference=`   -> { order }
  *
  * The contract is docs/fe-integration-guide-site-payments.md of the API repo (branch feature/site-payments-backend). Nothing the API
@@ -10,7 +10,7 @@
  * No buyer data is ever logged here.
  */
 import { clip } from "@/parts/logic";
-import { isReference, ORDER_STATUSES, safePaystackUrl } from "@/parts/pay";
+import { isReference, ORDER_STATUSES, safeCheckoutUrl, safePaystackUrl } from "@/parts/pay";
 
 export type Reply = { status: number; body: unknown; retryAfter?: string };
 const fail = (status: number, code: string, message: string, extra: Partial<Reply> & { details?: unknown } = {}): Reply => ({
@@ -22,17 +22,16 @@ const fail = (status: number, code: string, message: string, extra: Partial<Repl
 export const UNAVAILABLE = "We could not start the payment just now. You have not been charged. Please try again in a minute.";
 
 // ---------------------------------------------------------------- the idempotency key
-/** The API's own alphabet and length for `Idempotency-Key`: 8 to 100 of `A-Za-z0-9-_.:`. Anything else is dropped (the order is then made without one). */
+/** The API's own alphabet and length for `Idempotency-Key`: 8 to 100 of `A-Za-z0-9-_.:`. */
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9\-_.:]{8,100}$/;
-export const idempotencyHeader = (raw: string | null): string | null => (raw && IDEMPOTENCY_KEY.test(raw) ? raw : null);
 
-// ---------------------------------------------------------------- what the browser sends
+// ---------------------------------------------------------------- what an order is made of
 const OFFERING_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const str = (v: unknown, max: number) => (typeof v === "string" ? Array.from(v.trim()).slice(0, max).join("") : "");
 
 /**
- * The browser's body, cut down to the documented fields. Prices, totals, a tenant id or any other key are dropped, never forwarded. null when it
- * is not a cart at all (the route then answers 422); quantities and lengths are NOT repaired here beyond the type: the API owns those rules.
+ * A cart and its buyer, cut down to the documented fields. Prices, totals, a tenant id or any other key are dropped, never forwarded. null when it
+ * is not a cart at all; quantities and lengths are NOT repaired here beyond the type: the API owns those rules.
  */
 export function cleanCheckoutRequest(body: unknown): { items: { offering_id: string; qty: number }[]; buyer: Record<string, string> } | null {
   const b = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
@@ -130,12 +129,12 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
       return fail(422, "offering_unavailable", name ? CHECKOUT_COPY.offering_unavailable_named(name) : CHECKOUT_COPY.offering_unavailable);
     }
     if (CART_RULES[code]) return fail(422, code, CART_RULES[code]);
-    // The key belongs to the browser part, which starts a fresh one and sends the cart again (src/parts/checkout.ts).
+    // The key belongs to the checkout page, which renders its form again with a fresh one (src/secure/checkout.ts).
     if (code === "idempotency_key_reused") return fail(422, code, CHECKOUT_COPY.idempotency_key_reused);
     if (code === "invalid_idempotency_key") return fail(422, code, CHECKOUT_COPY.invalid_idempotency_key);
   }
   if (status === 409 && code === "checkout_in_progress") {
-    // The first request is still talking to Paystack: the part waits this long, then sends the same request once more.
+    // The first request is still talking to Paystack: the checkout page waits this long, then sends the same request again.
     const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
     return fail(409, "checkout_in_progress", CHECKOUT_COPY.checkout_in_progress, { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
   }
@@ -189,11 +188,18 @@ export function mapCheckoutReturn(status: number, body: unknown, retryAfter: str
   return fail(502, "status_unavailable", "We could not check your order just now.");
 }
 
-/** `GET checkout/config` answer -> reply: only `{ enabled }`. The API's `currency` and `mode_ok` are not needed by any part and are not passed on. */
+/**
+ * `GET checkout/config` answer -> reply: `{ enabled }` and, for a shop that can sell, `checkout_url`, passed on only when it is a secure
+ * address (`safeCheckoutUrl`); without one the cart has nowhere to go, so checkout is off. The API's `currency` and `mode_ok` are not
+ * needed by any part and are not passed on.
+ */
 export function mapCheckoutConfig(status: number, body: unknown, retryAfter: string | null): Reply {
   const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const code = ((o.error && typeof o.error === "object" ? (o.error as Record<string, unknown>).code : "") ?? "") as unknown;
-  if (status === 200 && typeof o.enabled === "boolean") return { status: 200, body: { enabled: o.enabled } };
+  if (status === 200 && typeof o.enabled === "boolean") {
+    const url = o.enabled ? safeCheckoutUrl(o.checkout_url) : null;
+    return { status: 200, body: url ? { enabled: true, checkout_url: url } : { enabled: false } };
+  }
   if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", "This shop is not available.");
   if (status === 429) {
     const secs = Math.max(1, Math.min(3600, Number(retryAfter) || 60));

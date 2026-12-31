@@ -4,6 +4,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { CHECKOUT_COPY } from "@/api/checkout";
+import { addLine, checkoutHref, emptyCart } from "@/parts/cart";
 import { secureHeaders } from "./headers";
 import { PUBLIC, SECURE, UUID_ITEM, startShop } from "./test-shop";
 
@@ -81,6 +82,15 @@ test("the page shows the catalogue's names and prices, the form, and ties the fo
   const again = await open();
   assert.notEqual(again.csrf, field(html, "csrf"), "a token per rendered form");
   assert.notEqual(again.key, field(html, "key"));
+});
+
+test("the address the public page's drawer builds is one this page reads: ids and quantities as they were", async () => {
+  const price = { amount: 1, currency: "NGN" };
+  let cart = addLine(emptyCart(), { id: "off_agbada", name: "a", price }).cart;
+  cart = addLine(cart, { id: UUID_ITEM, name: "b", price }, 2).cart;
+  const res = await GET(new Request(checkoutHref(`https://${SECURE}/_luran/checkout`, cart)), ctx());
+  assert.equal(res.status, 200);
+  assert.equal(field(await res.text(), "items"), ITEMS);
 });
 
 test("a hostile item name is text, and a price in the address changes nothing", async () => {

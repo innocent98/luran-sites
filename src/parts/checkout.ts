@@ -1,19 +1,19 @@
-import { cartCount, chatOrderPrompt, estimate, loadCart, MAX_QTY, MIN_QTY, onCartChange, removeLine, saveCart, setLineQty, type Cart, type Money } from "./cart";
-import { checkoutEnabled } from "./config";
+import { cartCount, chatOrderPrompt, checkoutHref, estimate, loadCart, MAX_QTY, MIN_QTY, onCartChange, removeLine, saveCart, setLineQty, type Cart, type Money } from "./cart";
+import { checkoutAddress, checkoutEnabled } from "./config";
 import { openChat, whatsappNumber } from "./contact";
 import { el, fill, inPreview } from "./dom";
 import { clip, formatPrice, waLink } from "./logic";
-import { BUYER_FIELDS, CHECKOUT_FAILED, NETWORK_FAILED, checkoutBody, newIdempotencyKey, requestSignature, retryDelaySeconds, safePaystackUrl, serverFieldError, serverMessage, validateBuyer, type BuyerField } from "./pay";
+import { safeCheckoutUrl } from "./pay";
 
-const FIELD_LABEL: Record<BuyerField, string> = { name: "Your name", phone: "Phone number", email: "Email address", address: "Delivery address (optional)", note: "Note for the shop (optional)" };
-const AUTOCOMPLETE: Record<BuyerField, string> = { name: "name", phone: "tel", email: "email", address: "street-address", note: "off" };
+const NO_CHECKOUT = "We could not open the checkout just now. Your cart is still here. Please try again in a minute.";
 
 /**
- * `<luran-checkout label>`: a cart button (with the item count) that opens a drawer with the cart, the buyer's details and "Pay now".
+ * `<luran-checkout label>`: a cart button (with the item count) that opens a drawer with the cart and "Checkout".
  *
- * The cart is `localStorage["luran-cart"]` (src/parts/cart.ts). Paying posts the item ids and quantities and the buyer to this site's own
- * `/_luran/checkout`; the API prices the order from the catalogue and the browser is sent to Paystack ONLY if the answer is an https
- * `checkout.paystack.com` URL. Every string from the shopper, the catalogue or the server goes in with textContent.
+ * The cart is `localStorage["luran-cart"]` (src/parts/cart.ts). The drawer asks the buyer for NOTHING, because this page carries code
+ * that AI wrote: "Checkout" only navigates to the shop's secure address (`checkout_url` of the config, checked again here) with the
+ * item ids and quantities, and the buyer's details are typed there. Every string from the shopper or the catalogue goes in with
+ * textContent.
  */
 export async function renderCheckout(host: HTMLElement, uid: string) {
   // A shop that cannot take payments shows no cart at all (see config.ts: only an explicit "no" hides it).
@@ -23,9 +23,6 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
   const lang = document.documentElement.lang || "en";
   const money = (m: Money | null) => (m ? formatPrice(m, lang) : null) ?? "";
   let cart: Cart = loadCart();
-  let busy = false;
-  let idem: { sig: string; key: string | null } | null = null;
-  let closedForGood = false; // the shop cannot take payments (409): say so, stop offering to pay
 
   // ---- the button on the page
   const count = el("span", { class: "lp-cart-count" });
@@ -42,39 +39,10 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
   const clearBtn = el("button", { type: "button", class: "lp-link" }, "Empty the cart");
   const status = el("p", { class: "lp-msg", role: "status", "aria-live": "polite", "aria-atomic": "true" });
 
-  const errs = new Map<BuyerField, HTMLElement>();
-  const rows = BUYER_FIELDS.map((f) => {
-    const id = `${uid}-b-${f}`;
-    const err = el("span", { class: "lp-err", id: `${id}-err` });
-    errs.set(f, err);
-    const common = { id, name: f, "aria-describedby": `${id}-err`, autocomplete: AUTOCOMPLETE[f] };
-    const control =
-      f === "address" || f === "note"
-        ? el("textarea", { ...common, rows: "2", maxlength: "500" })
-        : el("input", { ...common, type: f === "email" ? "email" : f === "phone" ? "tel" : "text", maxlength: f === "name" ? "120" : "200", ...(f === "phone" ? { inputmode: "tel" } : {}) });
-    return el("label", { for: id }, undefined, el("span", {}, FIELD_LABEL[f]), control, err);
-  });
-  const pay = el("button", { type: "submit", class: "lp-pay" }, "Pay now");
-  const fine = el("p", { class: "lp-small" }, "You pay the shop directly, on Paystack's secure page. We never see your card details.");
+  const go = el("button", { type: "button", class: "lp-pay" }, "Checkout");
+  const buy = el("div", { class: "lp-buy" }, undefined, el("p", { class: "lp-small" }, "You enter your details and pay on the shop's secure checkout page."), go);
   const alt = el("div", { class: "lp-alt" });
-  const form = el("form", { novalidate: true, class: "lp-buyer" }, undefined, ...rows, fine, pay);
-  dialog.append(el("div", { class: "lp-drawer-head" }, undefined, heading, closeBtn), empty, lines, total, clearBtn, form, alt, status);
-
-  const fieldInput = (f: BuyerField) => form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${f}"]`);
-  const clearErrors = () => {
-    for (const e of errs.values()) e.textContent = "";
-    status.textContent = "";
-  };
-  const showErrors = (errors: Partial<Record<BuyerField, string>>) => {
-    let first = true;
-    for (const f of BUYER_FIELDS) {
-      const msg = errors[f];
-      if (!msg) continue;
-      errs.get(f)!.textContent = msg;
-      if (first) fieldInput(f)?.focus();
-      first = false;
-    }
-  };
+  dialog.append(el("div", { class: "lp-drawer-head" }, undefined, heading, closeBtn), empty, lines, total, clearBtn, buy, alt, status);
 
   // ---- drawing the cart
   const draw = () => {
@@ -86,8 +54,7 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
     lines.hidden = !has;
     total.hidden = !has;
     clearBtn.hidden = !has;
-    form.hidden = !has;
-    pay.disabled = busy || closedForGood || !has;
+    buy.hidden = !has;
     fill(
       lines,
       ...cart.items.map((it) => {
@@ -136,7 +103,7 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
 
   // ---- opening and closing
   const open = () => {
-    clearErrors();
+    status.textContent = "";
     cart = loadCart();
     draw();
     if (!dialog.open) dialog.showModal();
@@ -159,89 +126,23 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
     cart = loadCart();
     draw();
   });
-  // Coming back from Paystack with the back button restores this page as it was, with "Paying..." stuck on: undo that.
+  // Coming back from the secure page with the back button restores this page as it was: show the cart as it is now.
   window.addEventListener("pageshow", (e) => {
     if (!(e as PageTransitionEvent).persisted) return;
-    busy = false;
     status.textContent = "";
+    cart = loadCart();
     draw();
   });
 
-  // ---- paying
-  const fail = (msg: string) => {
-    busy = false;
-    status.textContent = msg;
-    draw();
-  };
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (busy || closedForGood) return;
-    clearErrors();
+  // ---- handing over
+  go.addEventListener("click", async () => {
+    status.textContent = "";
     if (preview) return void (status.textContent = "Paying is switched off while you preview the site.");
+    const url = safeCheckoutUrl(await checkoutAddress());
     cart = loadCart();
     if (!cart.items.length) return draw();
-    const typed: Partial<Record<BuyerField, string>> = {};
-    for (const f of BUYER_FIELDS) typed[f] = fieldInput(f)?.value ?? "";
-    const v = validateBuyer(typed);
-    if (!v.ok) {
-      showErrors(v.errors);
-      return void (status.textContent = "Please check the highlighted fields.");
-    }
-    busy = true; // one click, one order: the button stays off until the answer, and for good once we leave for Paystack
-    draw();
-    status.textContent = "Starting your payment…";
-    try {
-      const payload = checkoutBody(cart, v.buyer);
-      // The same cart and details keep the same key for as long as this page lives, so a double click, a retry or a back-button return
-      // gets the SAME order from the API instead of a second one; any change starts a new key.
-      const sig = requestSignature(payload);
-      if (!idem || idem.sig !== sig) idem = { sig, key: newIdempotencyKey() };
-      let waited = false;
-      let rekeyed = false;
-      let res: Response;
-      let body: { authorization_url?: unknown; error?: { code?: unknown; details?: { fields?: Record<string, unknown> } } } | null;
-      for (;;) {
-        res = await fetch("/_luran/checkout", { method: "POST", headers: { "content-type": "application/json", ...(idem.key ? { "idempotency-key": idem.key } : {}) }, body: JSON.stringify(payload), credentials: "same-origin", cache: "no-store" });
-        body = (await res.json().catch(() => null)) as typeof body;
-        const c = typeof body?.error?.code === "string" ? body.error.code : "";
-        if (res.status === 409 && c === "checkout_in_progress" && !waited) {
-          // The first request is still talking to Paystack: wait as told and send the same request once more, with the same key.
-          waited = true;
-          await new Promise((r) => window.setTimeout(r, retryDelaySeconds(body) * 1000));
-          continue;
-        }
-        if (res.status === 422 && (c === "idempotency_key_reused" || c === "invalid_idempotency_key") && !rekeyed) {
-          rekeyed = true;
-          idem = { sig, key: newIdempotencyKey() }; // a different cart under that key, or a key the API refused: start a new one
-          continue;
-        }
-        break;
-      }
-      if (res.status === 201) {
-        const url = safePaystackUrl(body?.authorization_url);
-        if (!url) return fail(CHECKOUT_FAILED); // never navigate anywhere else
-        status.textContent = "Taking you to Paystack to pay…";
-        window.location.assign(url);
-        return;
-      }
-      const code = typeof body?.error?.code === "string" ? body.error.code : "";
-      if (res.status === 422 && code === "validation_failed" && body?.error?.details?.fields) {
-        const errors: Partial<Record<BuyerField, string>> = {};
-        for (const f of BUYER_FIELDS) {
-          const c = body.error.details.fields[f];
-          if (typeof c === "string") errors[f] = serverFieldError(f, c);
-        }
-        showErrors(errors);
-        return fail("Please check the highlighted fields.");
-      }
-      if (res.status === 409 && (code === "payments_test_mode" || code === "payments_not_configured")) {
-        closedForGood = true;
-        return fail(serverMessage(body, "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order."));
-      }
-      fail(serverMessage(body, CHECKOUT_FAILED));
-    } catch {
-      fail(NETWORK_FAILED);
-    }
+    if (!url) return void (status.textContent = NO_CHECKOUT);
+    window.location.assign(checkoutHref(url, cart));
   });
 
   fill(host, opener, dialog);

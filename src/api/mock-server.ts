@@ -13,9 +13,9 @@
  * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits, POST /__mock/reset-entries
  *
  * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder).
- * A secure host names the same shop. (The API takes a NEW checkout only there; the mock also takes the public host until the cart moves.)
+ * A secure host names the same shop, and like the API the mock takes a NEW checkout only there.
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
- *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok} (enabled only when payments mode is "ok")
+ *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok, checkout_url} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
  * POST /__mock/idempotency {inProgressOnce:true} (the next keyed checkout answers 409 checkout_in_progress once; Idempotency-Key as in the guide),
@@ -316,7 +316,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config)?$/);
       if (m) {
         const host = decodeURIComponent(m[1]).toLowerCase();
-        const slug = secureSlugOf(host) ?? slugOf(host); // the API takes a checkout on a secure host
+        const slug = secureSlugOf(host) ?? (m[2] ? slugOf(host) : null); // a new checkout: secure hosts only
         const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
         if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
         const st = slug ? (states.get(slug) ?? SCENARIOS[slug] ?? "published") : null;
@@ -324,12 +324,12 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (m[2] === "/config") {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const on = (payments.get(slug) ?? "ok") === "ok";
-          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on }, { "cache-control": "public, max-age=60" });
+          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on, checkout_url: on ? `https://${slug}--secure.${domain}/_luran/checkout` : null }, { "cache-control": "public, max-age=60" });
         }
         if (m[2]) {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const o = orders.get(url.searchParams.get("reference") ?? "");
-          if (!o || o.host !== host) return error(res, 404, "order_not_found", "No order with that reference.");
+          if (!o || o.slug !== slug) return error(res, 404, "order_not_found", "No order with that reference."); // either host of the site
           // The guide's body, buyer_name and all (the renderer must drop it).
           return send(res, 200, { order: { reference: o.reference, status: o.status, currency: o.currency, amount_minor: o.amount_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })), buyer_name: o.buyer.name, created_at: o.created_at, paid_at: o.paid_at } }, { "cache-control": "no-store" });
         }

@@ -17,8 +17,8 @@
  *       /_luran/widget-api/widget/public/config/<tenant>        -> /lsb/wapi/<host>/<tenant>  (live bundle sites only; GET)
  *       the same two, for a signed preview of a draft             -> /lsb/passet and /lsb/pdata (cookie-gated, never publicly cached)
  *
- *       POST /_luran/checkout                                   -> /lsb/checkout/<host>          cart + buyer in, Paystack URL out (published bundle sites only)
- *       GET  /_luran/checkout/config                            -> /lsb/checkout-config/<host>   may this shop show a cart ({ enabled })
+ *       POST /_luran/checkout                                   -> /lsb/checkout/<host>          410 checkout_moved (it is on the secure address now)
+ *       GET  /_luran/checkout/config                            -> /lsb/checkout-config/<host>   may this shop show a cart, and where Checkout goes
  *       GET  /_luran/checkout/status?reference=                 -> /lsb/checkout-status/<host>   one order's state, for the return page
  *       GET  /_luran/checkout/return?reference=                 -> /lsb/checkout-return/<host>   the page Paystack sends the buyer back to (no Referer, never cached)
  *

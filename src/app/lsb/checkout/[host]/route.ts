@@ -1,11 +1,12 @@
-/** POST /_luran/checkout: the cart and the buyer in, a Paystack URL out. Reached only through the proxy, which derives the host. */
-import { createCheckout } from "@/api/checkout-handlers";
-import { hostParam } from "@/bundle/load";
-
+/**
+ * POST /_luran/checkout on a public host: the checkout moved to the site's secure address (src/secure/checkout.ts), so a page with an
+ * older runtime is told so. Nothing of the request is read. Reached only through the proxy, for a live bundle site.
+ */
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request, ctx: { params: Promise<{ host: string }> }) {
-  const host = hostParam((await ctx.params).host);
-  if (!host) return Response.json({ error: { code: "shop_not_found", message: "This shop is not available." } }, { status: 404, headers: { "cache-control": "no-store" } });
-  return createCheckout(req, host);
+const MOVED = { error: { code: "checkout_moved", message: "This shop's checkout has moved. Refresh the page and try again." } };
+const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff" };
+
+export async function POST() {
+  return Response.json(MOVED, { status: 410, headers: HEADERS });
 }

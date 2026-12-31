@@ -1,3 +1,4 @@
+import { clearOrderedCart } from "./cart";
 import { renderCheckout } from "./checkout";
 import { renderCheckoutReturn } from "./checkout-return";
 import { injectStyles } from "./style";
@@ -40,5 +41,6 @@ function makePart(render: Render) {
 export function defineParts() {
   injectStyles();
   markSamples();
+  clearOrderedCart(); // before any part draws the cart
   for (const [tag, render] of Object.entries(PARTS)) if (!customElements.get(tag)) customElements.define(tag, makePart(render));
 }
