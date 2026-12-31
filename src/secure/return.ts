@@ -16,12 +16,18 @@ const PATH = "/_luran/checkout/return";
 
 const UNKNOWN_TITLE = "We could not check your order just now";
 
-type Order = { reference: string; status: OrderStatus; currency: string; amount_minor: number; items: { name: string; qty: number; line_amount_minor: number }[] };
+type Order = { reference: string; status: OrderStatus; currency: string; amount_minor: number; items: { name: string; qty: number; line_amount_minor: number }[]; discount_minor?: number; delivery_name?: string; delivery_fee_minor?: number };
 
 function summary(order: Order): string {
   if (!order.items.length) return "";
   const money = (minor: number) => esc(formatPrice({ amount: minor / 100, currency: order.currency }, "en"));
-  const rows = order.items.map((i) => `<tr><td>${i.qty} x ${esc(i.name)}</td><td>${money(i.line_amount_minor)}</td></tr>`).join("");
+  const row = (label: string, value: string) => `<tr><td>${label}</td><td>${value}</td></tr>`;
+  const rows = [
+    ...order.items.map((i) => row(`${i.qty} x ${esc(i.name)}`, money(i.line_amount_minor))),
+    ...(order.discount_minor ? [row("Discount", `-${money(order.discount_minor)}`)] : []),
+    // The order keeps the name of what was chosen: a zone, or pickup.
+    ...(order.delivery_name ? [row(order.delivery_name.toLowerCase() === "pickup" ? "Pickup" : `Delivery: ${esc(order.delivery_name)}`, money(order.delivery_fee_minor ?? 0))] : []),
+  ].join("");
   return `<div class="card"><table class="lines"><tbody>${rows}<tr class="total"><td>Order total</td><td>${money(order.amount_minor)}</td></tr></tbody></table></div>`;
 }
 

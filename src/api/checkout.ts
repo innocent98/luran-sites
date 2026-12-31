@@ -2,6 +2,7 @@
  * Server side of paying (docs/sop/site-checkout-part.md). Pure helpers used by the secure pages and the `/_luran/checkout/*` handlers.
  *
  *   POST /_luran/checkout (secure host)   src/secure/checkout.ts -> API `POST /public/sites/{host}/checkout`   -> { authorization_url, reference }
+ *   GET and POST /_luran/checkout (secure host)   the page's figures: API `POST /public/sites/{host}/checkout/quote` (stores nothing)
  *   GET  /_luran/checkout/config   browser -> renderer -> API `GET  /public/sites/{host}/checkout/config`   -> { enabled, checkout_url? }
  *   GET  /_luran/checkout/status   browser -> renderer -> API `GET  /public/sites/{host}/checkout/return?reference=`   -> { order }
  *
@@ -74,7 +75,14 @@ export const CHECKOUT_COPY = {
   payments_unavailable: "This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order.",
   payment_provider_refused: "The payment service did not accept this order. The total may be very small, or the shop's account may not take this currency. Please contact the shop.",
   payment_provider_unreachable: "We could not reach the payment service. You have not been charged. Please try again in a minute.",
-  price_changed: "The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again.",
+  price_changed: "Your total changed. Check the new total, then pay. If you have already paid, do not pay again.",
+  delivery_required: "Choose delivery or pickup, check the total, then pay.",
+  unknown_delivery: "That delivery choice is no longer offered. Choose another, check the total, then pay.",
+  /** What the code field says when the quote left the code out. */
+  discount_error: "That code is not valid or has ended.",
+  invalid_discount_code: "That code is not valid or has ended. Remove it or try another, then pay.",
+  order_too_small: "This order is too small to pay for online. Add an item, or contact the shop.",
+  quote_unavailable: "We could not work out your total just now. Please try again in a minute.",
   checkout_in_progress: "Your payment is still being set up. One moment.",
   rate_limited: "Too many attempts. Wait a minute, then try again.",
   checkout_busy: "You already have unpaid orders open. Finish paying for one, or try again in about ten minutes.",
@@ -92,7 +100,13 @@ const CART_RULES: Record<string, string> = {
   too_many_items: CHECKOUT_COPY.too_many_items,
   order_too_large: CHECKOUT_COPY.order_too_large,
   not_purchasable: CHECKOUT_COPY.not_purchasable,
+  delivery_required: CHECKOUT_COPY.delivery_required,
+  unknown_delivery: CHECKOUT_COPY.unknown_delivery,
+  invalid_discount_code: CHECKOUT_COPY.invalid_discount_code,
+  order_too_small: CHECKOUT_COPY.order_too_small,
 };
+/** Refusals about the cart itself: no form can put them right. */
+export const CART_PROBLEMS: ReadonlySet<string> = new Set(["invalid_quantity", "unknown_offering", "offering_unavailable", "mixed_currency", "currency_not_supported", "empty_cart", "too_many_items", "order_too_large", "not_purchasable"]);
 const FIELDS = new Set(["name", "phone", "email", "address", "note"]);
 const FIELD_CODES = new Set(["required", "invalid", "too_long"]);
 
@@ -158,6 +172,77 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
   return fail(502, "checkout_unavailable", UNAVAILABLE);
 }
 
+// ---------------------------------------------------------------- the quote
+/** A zone's id as the API makes it, and what a code can be (stored upper-case). Nothing of another shape is sent. */
+export const DELIVERY_CHOICE = /^[A-Za-z0-9_-]{1,64}$/;
+export const DISCOUNT_CODE = /^[A-Z0-9-]{3,24}$/;
+
+export type Quote = {
+  currency: string;
+  items_minor: number;
+  discount_minor: number;
+  delivery_minor: number;
+  total_minor: number;
+  lines: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number }[];
+  delivery_options: { id: string; name: string; fee_minor: number }[];
+  pickup_enabled: boolean;
+  delivery: string | null;
+  discount: string | null;
+  /** The API left the code out; the words shown are ours. */
+  discount_error: boolean;
+};
+
+const amount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const record = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+
+/** A quote that is whole, or null: a page never shows half the figures of an order. */
+function readQuote(body: unknown): Quote | null {
+  const o = record(body);
+  const { currency, items_minor, discount_minor, delivery_minor, total_minor, delivery, discount, discount_error } = o;
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return null;
+  if (!amount(items_minor) || !amount(discount_minor) || !amount(delivery_minor) || !amount(total_minor)) return null;
+  if (!Array.isArray(o.lines) || !o.lines.length || o.lines.length > 40) return null;
+  if (!Array.isArray(o.delivery_options) || o.delivery_options.length > 20 || typeof o.pickup_enabled !== "boolean") return null;
+  const lines: Quote["lines"] = [];
+  for (const raw of o.lines) {
+    const i = record(raw);
+    if (typeof i.name !== "string" || !amount(i.qty) || !amount(i.unit_amount_minor) || !amount(i.line_amount_minor)) return null;
+    lines.push({ name: clip(i.name, 120), qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor });
+  }
+  const delivery_options: Quote["delivery_options"] = [];
+  for (const raw of o.delivery_options) {
+    const z = record(raw);
+    if (typeof z.id !== "string" || !DELIVERY_CHOICE.test(z.id) || z.id === "pickup" || typeof z.name !== "string" || !amount(z.fee_minor)) return null;
+    delivery_options.push({ id: z.id, name: clip(z.name, 60), fee_minor: z.fee_minor });
+  }
+  return {
+    currency,
+    items_minor,
+    discount_minor,
+    delivery_minor,
+    total_minor,
+    lines,
+    delivery_options,
+    pickup_enabled: o.pickup_enabled,
+    delivery: typeof delivery === "string" && DELIVERY_CHOICE.test(delivery) ? delivery : null,
+    discount: typeof discount === "string" && DISCOUNT_CODE.test(discount) ? discount : null,
+    discount_error: typeof discount_error === "string" && discount_error !== "",
+  };
+}
+
+/** `POST checkout/quote` answer -> reply: `{ quote }`, or the refusal in the same words as `POST checkout`. */
+export function mapCheckoutQuote(status: number, body: unknown, retryAfter: string | null): Reply {
+  if (status === 200) {
+    const quote = readQuote(body);
+    if (quote) return { status: 200, body: { quote } };
+  }
+  const refused = mapCheckoutCreate(status === 200 || status === 201 ? 502 : status, body, retryAfter);
+  const code = (refused.body as { error: { code: string } }).error.code;
+  // What is not a documented refusal is said in the quote's words: no payment was being started.
+  if (code === "checkout_unavailable" || code === "validation_failed") return fail(502, "quote_unavailable", CHECKOUT_COPY.quote_unavailable);
+  return refused;
+}
+
 /** `GET checkout/return` answer -> reply. Only the fields the return page shows; the buyer's name, and anything else, is dropped here. */
 export function mapCheckoutReturn(status: number, body: unknown, retryAfter: string | null): Reply {
   const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
@@ -181,9 +266,14 @@ export function mapCheckoutReturn(status: number, body: unknown, retryAfter: str
       if (typeof i.name === "string" && Number.isSafeInteger(i.qty) && Number.isSafeInteger(i.unit_amount_minor) && Number.isSafeInteger(i.line_amount_minor))
         lines.push({ name: clip(i.name, 120), qty: i.qty as number, unit_amount_minor: i.unit_amount_minor as number, line_amount_minor: i.line_amount_minor as number });
     }
+    // What was taken off and added, when there was anything: the page shows them beside the total and computes nothing from them.
+    const extras = {
+      ...(amount(order.discount_minor) && order.discount_minor > 0 ? { discount_minor: order.discount_minor } : {}),
+      ...(typeof order.delivery_name === "string" && order.delivery_name && amount(order.delivery_fee_minor) ? { delivery_name: clip(order.delivery_name, 60), delivery_fee_minor: order.delivery_fee_minor } : {}),
+    };
     return {
       status: 200,
-      body: { order: { reference: order.reference, status: order.status, currency: order.currency, amount_minor: order.amount_minor, items: lines, paid_at: typeof order.paid_at === "string" ? clip(order.paid_at, 40) : null } },
+      body: { order: { reference: order.reference, status: order.status, currency: order.currency, amount_minor: order.amount_minor, items: lines, ...extras, paid_at: typeof order.paid_at === "string" ? clip(order.paid_at, 40) : null } },
     };
   }
   if (status === 404) return fail(404, "order_not_found", "No order with that reference.");

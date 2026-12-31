@@ -3,12 +3,10 @@
  * few links back. Everything is checked against a narrow pattern and returned as plain data; `securePage` escapes it. No tenant
  * HTML or CSS ever reaches a secure page.
  */
-import { revalidateTag } from "next/cache";
-import type { BoundOffering } from "@/api/schema";
 import type { Bundle } from "@/bundle/schema";
 import { fontFamiliesIn, googleFontsHref } from "@/bundle/fonts";
 import { originOf, type PublishedBundle } from "@/bundle/serve";
-import { fetchByHost, fetchByHostFresh, peekSecureHost } from "@/api/client";
+import { fetchByHost, peekSecureHost } from "@/api/client";
 import { contrastRatio, parseColor } from "@/qa/color";
 
 export type ShopTheme = {
@@ -139,26 +137,6 @@ export type SecureShop = {
   /** The published bundle of the public host (catalogue data in `bundle.bound`); null when offline or not a bundle site. */
   bundle: PublishedBundle | null;
 };
-
-/**
- * The catalogue as the API has it now, for when it says a price this renderer showed is no longer current: the site's cached
- * copy is dropped first, so the next request reads it again too. null when there is no newer copy to be had.
- */
-export async function freshOfferings(site: Pick<SecureShop, "siteId" | "publicHost">, drop: (publicHost: string) => void = dropCachedSite): Promise<BoundOffering[] | null> {
-  try {
-    drop(site.publicHost);
-  } catch {
-    console.error("checkout: could not drop the cached catalogue"); // the 60 s safety TTL still ends it
-  }
-  try {
-    const found = await fetchByHostFresh(site.publicHost);
-    return found.kind === "published_bundle" && found.siteId === site.siteId ? found.bound.offerings : null;
-  } catch {
-    return null;
-  }
-}
-
-const dropCachedSite = (publicHost: string) => revalidateTag(`host:${publicHost}`, { expire: 0 });
 
 /** The shop a secure host belongs to, or null when the host is no site's secure address. Throws UpstreamError when the API cannot say. */
 export async function loadSecureShop(secureHost: string): Promise<SecureShop | null> {

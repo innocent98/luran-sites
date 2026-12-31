@@ -126,13 +126,51 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 ## Security review fixes (2026-12-31)
 | Finding | What changed |
 |---|---|
-| I2: the buyer could pay a total they were not shown | The form carries the shown `total` (minor units) and `currency`, hidden. At Pay they are only COMPARED with the catalogue's sum: any difference renders the form again (409) with the new total and calls nothing. Otherwise the API gets `expected_total_minor` and `expected_currency` (the renderer's own sum and money), both also in the order key, so a new price is a new order |
-| I2, the cache window | The API's `409 price_changed` drops the site's cached catalogue (`revalidateTag("host:<public host>")`), reads it fresh and shows the new total. If no newer total can be had, the buyer is told to wait a minute and press Pay now again |
+| I2: the buyer could pay a total they were not shown (**how it is checked changed**, see "Delivery, pickup and discount codes") | The form carries the shown `total` (minor units) and `currency`, hidden. At Pay they are only COMPARED with the catalogue's sum: any difference renders the form again (409) with the new total and calls nothing. Otherwise the API gets `expected_total_minor` and `expected_currency` (the renderer's own sum and money), both also in the order key, so a new price is a new order |
+| I2, the cache window (**superseded**: totals now come from the quote, and the cache drop is gone) | The API's `409 price_changed` drops the site's cached catalogue (`revalidateTag("host:<public host>")`), reads it fresh and shows the new total. If no newer total can be had, the buyer is told to wait a minute and press Pay now again |
 | M5: busy retries used up the 6 a minute | Two waits of 3 s and 7 s (or the API's `Retry-After` when longer) instead of three of 2 s: a double click costs 4 tries at most |
 | M6: internal paths' 404 on a secure host had no secure headers | `src/proxy.ts` refuses `/t`, `/p`, `/f`, `/lsb` after the secure branch; public and renderer hosts answer as before |
 | The 410 told a pinned page only to refresh | It now also says to contact the shop (under the 200 characters the part shows) |
 
 **Verified**: `secure/*.test.ts`, `api/checkout.test.ts`, `proxy*.test.ts` against the mock API, and one run through `next dev` + the mock: a cached old price, `price_changed`, the new total, the cache dropped, then paid. **Not verified** against the real API. **Deploy** with the API that accepts `expected_total_minor` and `expected_currency`.
+
+## Delivery, pickup and discount codes (2026-12-31, shop slice B, renderer)
+**What shipped** (branch `feature/site-shop-delivery`, stacked on `feature/site-secure-checkout`): the secure checkout page offers the shop's delivery zones and pickup, takes a discount code, and shows the API's figures. The return page shows the discount and delivery of an order. Still no script on the secure address.
+
+**Why.** Shops charge for delivery and run codes. A total that depends on choices cannot be worked out from the catalogue, so the renderer no longer works out any total at all.
+
+| Decision | Why |
+|---|---|
+| Every figure (unit, line, items, discount, delivery, total) is `POST {API}/public/sites/{host}/checkout/quote`'s. The catalogue is read only to refuse a cart that cannot be sold | one source of truth for money |
+| At most **one quote per page drawn**; a payment that goes through (303) asks none | the API allows 15 a minute per visitor. The renderer's own first gate is 20 (`rate-limit.ts`) |
+| Pay does **not** quote first. It sends the posted total and currency as `expected_total_minor` / `expected_currency`; the API refuses a different one (`price_changed`), and the page is drawn again from a new quote (409). A missing or misshapen posted total is never sent | the comparison is made where the order is made. A quote before Pay would, after a double click, report a single-use code as used (by the buyer's own waiting order) and lose the replay |
+| "Update total" is `name=action value=update formnovalidate`, the **first** submit button of the form | Enter in any field updates and never pays |
+| Update total passes the same origin and token checks as Pay, keeps what was typed and the order key | |
+| The order key covers items, buyer, delivery, code, currency and total | two choices of the same price are two orders |
+| `409 checkout_in_progress` after the two waits draws **no quote**: a page with the same order in hidden fields and a Pay button | same key, so the API answers with the same payment |
+| No quote (429, 5xx, unreachable, odd shape): the form keeps what was typed, shows only "Update total", **no Pay button** | nobody pays a total that is not on the page |
+| What cannot be a code (`^[A-Z0-9-]{3,24}$` after trim and upper-case) is never sent; the field says it is not valid | |
+| A shop with no zones and no pickup shows no delivery section; the code field and "Update total" are always there | |
+| Nothing is pre-selected; until a choice is made the last row reads "Total before delivery". The radios are `required` | |
+
+| New refusal | The buyer reads |
+|---|---|
+| `delivery_required` | Choose delivery or pickup, check the total, then pay. |
+| `unknown_delivery` | That delivery choice is no longer offered. Choose another, check the total, then pay. |
+| `invalid_discount_code` | That code is not valid or has ended. Remove it or try another, then pay. |
+| `order_too_small` | This order is too small to pay for online. Add an item, or contact the shop. |
+| quote failed | We could not work out your total just now. Please try again in a minute. |
+
+**What's involved.** `src/secure/checkout.ts` (the page), `src/api/checkout.ts` (`mapCheckoutQuote`, new codes and return fields), `src/api/checkout-handlers.ts` (`sendQuote`), `src/api/rate-limit.ts`, `src/secure/{page,return}.ts`, `src/secure/theme.ts` (the cache drop, `freshOfferings`, removed), `src/api/mock-server.ts` (the quote, `POST /__mock/shop`). No runtime (`src/parts`) change, so no new parts hash.
+
+**Verified** against the mock API only: `src/secure/checkout-delivery.test.ts` (new), `secure/*.test.ts`, `api/checkout.test.ts`, `proxy*.test.ts`; typecheck and eslint; one hand-run in headless Chromium at 360px (required radios, Enter updates, changed choice 409 then paid). **Not verified:** the real API (built in parallel), the edge rehearsal (first run is CI). The screenshots and captures in `docs/evidence/site-checkout-part/` predate this and show the old page.
+
+**Operate / roll back.** Deploy **with or after** the API that has `checkout/quote`: without it the checkout page has no total and no Pay button. Opening the page now needs the visitor's address (`RENDERER_CLIENT_IP_HEADER`, already required for Pay). Email is required (it already was here). Roll back by reverting; the API's new fields are optional to an older renderer only for a shop with no zones and no pickup.
+
+**Follow-ups.**
+- The delivery address is still optional, also when a delivery zone is chosen (the contract does not require it). Decide whether it should be.
+- A code's uses include orders waiting to be paid, the buyer's own too: after an unknown outcome, or "back" from Paystack and "Update total", a code near its limit reads as not valid.
+- A quote answers a choice no longer offered with `delivery: null` (as the API's tests expect); the renderer would also cope with `422 unknown_delivery`.
 
 ## The QA worker and the config call (found on CI, 2026-12-23)
 The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its page now asks `/_luran/checkout/config` on load. Two things followed:
@@ -168,7 +206,7 @@ Every refusal the buyer can see is worded as *what happened, then what to do* (`
 | `currency_not_supported` (422) | This shop cannot take payments in its currency online yet. Please contact the shop to order another way. |
 | `empty_cart` / `too_many_items` (422) | Your cart is empty. Add an item first. / Your cart has more than 40 different items. Remove some, and order the rest separately. |
 | `order_too_large` / `not_purchasable` (422) | This order is too large to pay for online... / One of the items cannot be paid for online. Please contact the shop to order it. |
-| `price_changed` (409) | The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again. (The new total is a new order, so someone who paid and went back could pay twice; the wait-a-minute notice says the same. The API's own message is unchanged.) |
+| `price_changed` (409) | Your total changed. Check the new total, then pay. If you have already paid, do not pay again. (A price, delivery choice or code changed. The new total is a new order, so someone who paid and went back could pay twice; the wait-a-minute notice says the same. The API's own message is unchanged.) |
 | `payments_test_mode` (409) | This shop is not taking real payments yet. Please contact the shop to order. |
 | `payments_not_configured` (409) | This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order. |
 | `payments_unavailable` (503) | This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order. |

@@ -36,6 +36,12 @@ input,textarea,select{width:100%;font:inherit;color:inherit;background:#fff;bord
 textarea{min-height:5rem}
 input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#b42318}
 :focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+input[type="radio"]{width:auto;margin:0;padding:0;flex:none}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:600;margin:0 0 4px;padding:0}
+.choice{display:flex;align-items:center;gap:10px;padding:8px 0}
+.choice span:last-child:not(:first-of-type){margin-left:auto;white-space:nowrap}
+.button.second{background:#fff;color:inherit;margin:0 0 20px}
 .button{display:inline-block;width:100%;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;background:var(--brand);color:var(--on-brand);border:0;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.2);padding:13px 16px}
 .lines{width:100%;border-collapse:collapse}
 .lines td,.lines th{text-align:left;padding:6px 0;border-bottom:1px solid #ecebe7;vertical-align:top}
