@@ -1,10 +1,9 @@
 /**
- * The pure rules of paying: what the buyer may type, what is sent, where the browser may be sent next, how the return page polls.
+ * The pure rules of paying: where "Checkout" may go, what the buyer may type (on the secure address), where the browser may be sent to
+ * pay, how the return page polls.
  * No DOM and no network here, so each rule is unit-tested in Node (src/parts/pay.test.ts). The contract is
  * docs/fe-integration-guide-site-payments.md of the API repo.
  */
-import { clip } from "./logic";
-import type { Cart } from "./cart";
 
 // ---------------------------------------------------------------- the buyer
 export type Buyer = { name: string; phone: string; email: string; address: string; note: string };
@@ -50,15 +49,7 @@ export function serverFieldError(field: BuyerField, code: string): string {
   return table[code] ?? "Please check this.";
 }
 
-/** The body of `POST /_luran/checkout`: only offering ids, quantities and the buyer. Prices never leave the browser. */
-export function checkoutBody(cart: Cart, buyer: Buyer) {
-  return {
-    items: cart.items.map((x) => ({ offering_id: x.id, qty: x.qty })),
-    buyer: { name: buyer.name, phone: buyer.phone, email: buyer.email, ...(buyer.address ? { address: buyer.address } : {}), ...(buyer.note ? { note: buyer.note } : {}) },
-  };
-}
-
-// ---------------------------------------------------------------- one key per cart
+// ---------------------------------------------------------------- one key per order
 /**
  * What the API's `Idempotency-Key` stands for: this exact cart AND these exact buyer details. The API compares only the items, so a key kept
  * across an edit of the buyer's details would replay the first order with the old details; any change here means a new key.
@@ -66,21 +57,19 @@ export function checkoutBody(cart: Cart, buyer: Buyer) {
 export const requestSignature = (body: { items: { offering_id: string; qty: number }[]; buyer: Record<string, string> }): string =>
   JSON.stringify([[...body.items].map((i) => [i.offering_id, i.qty]).sort(), Object.entries(body.buyer).sort()]);
 
-/** A fresh key (`crypto.randomUUID()`, which fits the API's 8 to 100 of `A-Za-z0-9-_.:`), or null where the browser has no secure random: the order is then made without one. */
-export function newIdempotencyKey(c: { randomUUID?: () => string } | undefined = globalThis.crypto): string | null {
-  try {
-    const k = c?.randomUUID?.();
-    return typeof k === "string" && /^[A-Za-z0-9\-_.:]{8,100}$/.test(k) ? k : null;
-  } catch {
-    return null;
-  }
-}
+// ---------------------------------------------------------------- the handover
+const CHECKOUT_URL = /^https:\/\/([a-z0-9-]+)(?:\.[a-z0-9-]+)+\/_luran\/checkout$/;
 
-/** Whole seconds to wait before the one repeat of a request the API answered `checkout_in_progress`: its own `retryAfterSeconds`, 1 to 10, default 2. */
-export const retryDelaySeconds = (body: unknown): number => {
-  const d = (body as { error?: { details?: { retryAfterSeconds?: unknown } } } | null)?.error?.details?.retryAfterSeconds;
-  return typeof d === "number" && Number.isFinite(d) ? Math.max(1, Math.min(10, Math.ceil(d))) : 2;
-};
+/**
+ * Where "Checkout" may take a buyer, or null: exactly `https://<secure host>/_luran/checkout`, the first label of the host being `secure`
+ * or ending `--secure`. Nothing else: no port, user, query or other path. The renderer's config route checks it and the browser checks
+ * it again before navigating.
+ */
+export function safeCheckoutUrl(u: unknown): string | null {
+  if (typeof u !== "string" || u.length > 500) return null;
+  const label = CHECKOUT_URL.exec(u)?.[1];
+  return label && (label === "secure" || label.endsWith("--secure")) ? u : null;
+}
 
 // ---------------------------------------------------------------- the redirect
 const PAYSTACK_HOST = "checkout.paystack.com";
@@ -106,16 +95,6 @@ export function safePaystackUrl(u: unknown): string | null {
 
 /** The order reference Paystack and the API use: `lo-` and hex today; anything outside this alphabet is not one. */
 export const isReference = (s: unknown): s is string => typeof s === "string" && /^[A-Za-z0-9_-]{6,80}$/.test(s);
-
-// ---------------------------------------------------------------- what the server may say back
-/** A message from the server's error body, trimmed; never longer than a sentence or two. Shown with textContent only. */
-export const serverMessage = (body: unknown, fallback: string): string => {
-  const m = (body as { error?: { message?: unknown } } | null)?.error?.message;
-  return typeof m === "string" && m.trim() ? clip(m, 200) : fallback;
-};
-
-export const CHECKOUT_FAILED = "We could not start the payment just now. You have not been charged. Please try again in a minute.";
-export const NETWORK_FAILED = "We could not reach the shop. Check your connection and try again. Your cart is still here.";
 
 // ---------------------------------------------------------------- the return page
 export type OrderStatus = "pending" | "paid" | "failed" | "expired" | "mismatch";

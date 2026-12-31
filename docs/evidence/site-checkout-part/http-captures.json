@@ -1,58 +1,477 @@
 [
   {
-    "name": "01 create: 201",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":2},{\"offering_id\":\"off_gown\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 201,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "authorization_url": "https://checkout.paystack.com/142d1464",
-      "reference": "lo-e2f30ee8fb0354e45ee77451142d1464"
-    }
-  },
-  {
-    "name": "02 status: pending",
-    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "name": "01 public: checkout config",
+    "host": "store-fashion.localhost",
+    "request": "GET /_luran/checkout/config",
     "status": 200,
     "headers": {
       "content-type": "application/json",
+      "cache-control": "public, max-age=60",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+    },
+    "body": {
+      "enabled": true,
+      "checkout_url": "https://store-fashion--secure.localhost/_luran/checkout"
+    }
+  },
+  {
+    "name": "02 public: a pinned old page posts an order: 410",
+    "host": "store-fashion.localhost",
+    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
+    "status": 410,
+    "headers": {
+      "content-type": "application/json",
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "x-robots-tag": "noindex",
       "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
     },
     "body": {
-      "order": {
-        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
-        "status": "pending",
-        "currency": "NGN",
-        "amount_minor": 49000000,
-        "items": [
-          {
-            "name": "Oba agbada in indigo adire",
-            "qty": 2,
-            "unit_amount_minor": 18500000,
-            "line_amount_minor": 37000000
-          },
-          {
-            "name": "Iyabo wrap gown in ankara",
-            "qty": 1,
-            "unit_amount_minor": 12000000,
-            "line_amount_minor": 12000000
-          }
-        ],
-        "paid_at": null
+      "error": {
+        "code": "checkout_moved",
+        "message": "This shop's checkout has moved. Refresh the page. If you still see this, contact the shop to order."
       }
     }
   },
   {
-    "name": "03 status: paid",
-    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
+    "name": "03 secure: the checkout page",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout?items=off_agbada:2,off_gown:1",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [],
+      "fieldErrors": [],
+      "hasForm": true,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "04 secure: empty cart",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout",
+    "status": 422,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Your cart"
+      ],
+      "notices": [
+        "Your cart is empty. Add an item first."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "05 secure: unavailable item",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout?items=off_senator:1",
+    "status": 422,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Your cart"
+      ],
+      "notices": [
+        "Senator two-piece in charcoal is not available right now. Remove it from your cart, or try again later."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "06 secure: unknown item",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout?items=off_nope:1",
+    "status": 422,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Your cart"
+      ],
+      "notices": [
+        "One of the items in your cart is no longer for sale. Remove it, or refresh the page, and try again."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "07 secure: pay: 303 to Paystack",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A2%2Coff_gown%3A1&total=49000000&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=Ada+Placeholder&phone=%2B2348012345678&email=ada%40example.test&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 303,
+    "headers": {
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "location": "https://checkout.paystack.com/87b8376d",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": ""
+  },
+  {
+    "name": "08 secure: fields refused",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A2%2Coff_gown%3A1&total=49000000&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=&phone=12&email=nope&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 422,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [
+        "Please check the highlighted fields."
+      ],
+      "fieldErrors": [
+        "Enter your name.",
+        "Enter a phone number with 7 to 15 digits.",
+        "Enter a valid email address."
+      ],
+      "hasForm": true,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "09 secure: the total shown is not the total now",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A2%2Coff_gown%3A1&total=1&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=Ada+Placeholder&phone=%2B2348012345678&email=ada%40example.test&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 409,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [
+        "The price of something in your cart changed. Check the new total, then pay."
+      ],
+      "fieldErrors": [],
+      "hasForm": true,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "10 secure: no token cookie",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A2%2Coff_gown%3A1&total=49000000&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=Ada+Placeholder&phone=%2B2348012345678&email=ada%40example.test&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [
+        "We could not check this form, so nothing was sent and you have not been charged. Allow cookies for this page, check your details, then press Pay now again."
+      ],
+      "fieldErrors": [],
+      "hasForm": true,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "11 secure: posted from another site",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A2%2Coff_gown%3A1&total=49000000&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=Ada+Placeholder&phone=%2B2348012345678&email=ada%40example.test&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 403,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [
+        "We could not accept that, and nothing was charged. Open the checkout again from the shop."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "12 secure: payments not configured",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A1&total=18500000&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=Ada+Placeholder&phone=%2B2348012345678&email=ada%40example.test&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 409,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [
+        "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "13 secure: payments in test mode",
+    "host": "store-fashion--secure.localhost",
+    "request": "POST /_luran/checkout items=off_agbada%3A1&total=18500000&currency=NGN&csrf=PLACEHOLDER-TOKEN&key=PLACEHOLDER-KEY&name=Ada+Placeholder&phone=%2B2348012345678&email=ada%40example.test&address=12+Placeholder+Avenue&note=Call+at+the+gate",
+    "status": 409,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Checkout"
+      ],
+      "notices": [
+        "This shop is not taking real payments yet. Please contact the shop to order."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "14 secure return page: pending",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout/return?reference=lo-00000000000000000000000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Confirming your payment"
+      ],
+      "notices": [
+        "Please wait a moment. This page updates by itself."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "14 secure return page: paid",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout/return?reference=lo-00000000000000000000000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "Payment received"
+      ],
+      "notices": [
+        "Thank you. The shop has your order."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "14 secure return page: failed",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout/return?reference=lo-00000000000000000000000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "The payment did not go through"
+      ],
+      "notices": [
+        "Your cart is still saved, so you can try again."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "14 secure return page: expired",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout/return?reference=lo-00000000000000000000000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "This payment window has closed"
+      ],
+      "notices": [
+        "If you were charged, contact the shop and give them the reference below."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "14 secure return page: mismatch",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout/return?reference=lo-00000000000000000000000000000001",
+    "status": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "We need to check your payment"
+      ],
+      "notices": [
+        "We received your payment but need to check it. The shop will contact you."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "15 secure return page: unknown reference",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /_luran/checkout/return?reference=lo-00000000000000000000000000000000",
+    "status": 404,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
+    },
+    "body": {
+      "html": true,
+      "heading": [
+        "We could not find that order"
+      ],
+      "notices": [
+        "Check the link you were sent. If you were charged, contact the shop."
+      ],
+      "fieldErrors": [],
+      "hasForm": false,
+      "hasScript": false
+    }
+  },
+  {
+    "name": "16 public: status, for orders made on a pinned old page",
+    "host": "store-fashion.localhost",
+    "request": "GET /_luran/checkout/status?reference=lo-00000000000000000000000000000001",
     "status": 200,
     "headers": {
       "content-type": "application/json",
@@ -63,7 +482,7 @@
     },
     "body": {
       "order": {
-        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
+        "reference": "lo-00000000000000000000000000000001",
         "status": "paid",
         "currency": "NGN",
         "amount_minor": 49000000,
@@ -81,386 +500,38 @@
             "line_amount_minor": 12000000
           }
         ],
-        "paid_at": "2026-12-21T07:56:39.253Z"
+        "paid_at": "2026-12-31T12:21:53.234Z"
       }
     }
   },
   {
-    "name": "04 status: failed",
-    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
-    "status": 200,
+    "name": "17 secure: / goes to the shop",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /",
+    "status": 303,
     "headers": {
-      "content-type": "application/json",
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+      "location": "http://store-fashion.localhost/",
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
     },
-    "body": {
-      "order": {
-        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
-        "status": "failed",
-        "currency": "NGN",
-        "amount_minor": 49000000,
-        "items": [
-          {
-            "name": "Oba agbada in indigo adire",
-            "qty": 2,
-            "unit_amount_minor": 18500000,
-            "line_amount_minor": 37000000
-          },
-          {
-            "name": "Iyabo wrap gown in ankara",
-            "qty": 1,
-            "unit_amount_minor": 12000000,
-            "line_amount_minor": 12000000
-          }
-        ],
-        "paid_at": null
-      }
-    }
+    "body": "http://store-fashion.localhost/"
   },
   {
-    "name": "04 status: expired",
-    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
-    "status": 200,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "order": {
-        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
-        "status": "expired",
-        "currency": "NGN",
-        "amount_minor": 49000000,
-        "items": [
-          {
-            "name": "Oba agbada in indigo adire",
-            "qty": 2,
-            "unit_amount_minor": 18500000,
-            "line_amount_minor": 37000000
-          },
-          {
-            "name": "Iyabo wrap gown in ankara",
-            "qty": 1,
-            "unit_amount_minor": 12000000,
-            "line_amount_minor": 12000000
-          }
-        ],
-        "paid_at": null
-      }
-    }
-  },
-  {
-    "name": "04 status: mismatch",
-    "request": "GET /_luran/checkout/status?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
-    "status": 200,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "order": {
-        "reference": "lo-e2f30ee8fb0354e45ee77451142d1464",
-        "status": "mismatch",
-        "currency": "NGN",
-        "amount_minor": 49000000,
-        "items": [
-          {
-            "name": "Oba agbada in indigo adire",
-            "qty": 2,
-            "unit_amount_minor": 18500000,
-            "line_amount_minor": 37000000
-          },
-          {
-            "name": "Iyabo wrap gown in ankara",
-            "qty": 1,
-            "unit_amount_minor": 12000000,
-            "line_amount_minor": 12000000
-          }
-        ],
-        "paid_at": null
-      }
-    }
-  },
-  {
-    "name": "05 status: unknown reference",
-    "request": "GET /_luran/checkout/status?reference=lo-00000000000000000000000000000000",
+    "name": "18 secure: a tenant path",
+    "host": "store-fashion--secure.localhost",
+    "request": "GET /shop",
     "status": 404,
     "headers": {
-      "content-type": "application/json",
+      "content-type": "text/plain; charset=utf-8",
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
+      "content-security-policy": "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'",
+      "cross-origin-opener-policy": "same-origin"
     },
-    "body": {
-      "error": {
-        "code": "order_not_found",
-        "message": "No order with that reference."
-      }
-    }
-  },
-  {
-    "name": "06 status: malformed reference",
-    "request": "GET /_luran/checkout/status?reference=%3Cscript%3E",
-    "status": 404,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "order_not_found",
-        "message": "No order with that reference."
-      }
-    }
-  },
-  {
-    "name": "07 create: validation_failed",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"\",\"phone\":\"12\",\"email\":\"nope\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "08 create: invalid_quantity",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":0}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "09 create: unknown_offering",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_nope\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "10 create: offering_unavailable",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_senator\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "11 create: empty_cart",
-    "request": "POST /_luran/checkout {\"items\":[],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "12 create: body that is not a cart",
-    "request": "POST /_luran/checkout {\"items\":\"x\"}",
-    "status": 422,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "invalid_cart",
-        "message": "We could not read your cart. Please reload the page and try again."
-      }
-    }
-  },
-  {
-    "name": "13 create: cross-site",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 403,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "forbidden",
-        "message": "This request is not allowed."
-      }
-    }
-  },
-  {
-    "name": "14 create: not JSON",
-    "request": "POST /_luran/checkout x",
-    "status": 415,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "unsupported_media_type",
-        "message": "Send application/json."
-      }
-    }
-  },
-  {
-    "name": "15 create: wrong method",
-    "request": "GET /_luran/checkout",
-    "status": 405,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "allow": "POST",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "method_not_allowed",
-        "message": "Use POST."
-      }
-    }
-  },
-  {
-    "name": "16 create: payments_not_configured",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "17 create: payments_test_mode",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
-  },
-  {
-    "name": "18 return page (HTML, headers only matter)",
-    "request": "GET /_luran/checkout/return?reference=lo-e2f30ee8fb0354e45ee77451142d1464",
-    "status": 200,
-    "headers": {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "private, no-store",
-      "referrer-policy": "no-referrer",
-      "x-robots-tag": "noindex, nofollow",
-      "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://res.cloudinary.com data:; connect-src 'self'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.google.com/maps/; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
-    },
-    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Your order | Adire &amp; Co. | Hand-dyed fashion from Lagos</title>\n<meta name=\"description\" content=\"Hand-dyed adire clothing and accessories, made in small batches in Lagos. Order online or on WhatsApp.\">\n<meta name=\"robots\" content=\"noindex, nofollow\">\n<meta... (2837 bytes of HTML)"
-  },
-  {
-    "name": "19 create: 429 rate_limited (one visitor, one minute)",
-    "request": "POST /_luran/checkout {\"items\":[{\"offering_id\":\"off_agbada\",\"qty\":1}],\"buyer\":{\"name\":\"Ada Placeholder\",\"phone\":\"+2348012345678\",\"email\":\"ada@example.test\",\"address\":\"12 Placeholder Avenue\",\"note\":\"Call at the gate\"}}",
-    "status": 429,
-    "headers": {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "retry-after": "49",
-      "x-robots-tag": "noindex",
-      "content-security-policy": "default-src 'none'; frame-ancestors 'none'"
-    },
-    "body": {
-      "error": {
-        "code": "rate_limited",
-        "message": "Too many attempts. Try again in a minute."
-      }
-    }
+    "body": "Not found."
   }
 ]

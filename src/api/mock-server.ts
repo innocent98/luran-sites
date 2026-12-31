@@ -3,15 +3,20 @@
  * error codes, ETag/304). The renderer talks to it with LURAN_API_BASE only; switching to the real API is
  * configuration. Not part of the production bundle (scripts/mock-api.ts and tests import it).
  *
+ * Secure (checkout) hosts: GET /api/v1/public/sites/secure-host?host= knows `<slug>--secure.localhost` and `secure.moved-demo.example`.
+ * `secure.com.ng` is a customer's own PUBLIC domain (of store-fashion), and `secure.secure.com.ng` its secure address.
+ *
  * Hosts: `<slug>.localhost` serves sites/<slug>.json, or (chat-first builder) the bundle fixtures/bundles/valid/<slug>.json
  * as `bundle` with `spec: null` and the `partsHash` option as its pinned runtime. Scenario slugs override the state:
  *   unpublished-demo, suspended-abuse-demo, suspended-paused-demo, down-demo (500), moved-demo (primaryHost differs)
  * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats,
  * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits, POST /__mock/reset-entries
  *
- * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder):
+ * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder).
+ * A secure host names the same shop, and like the API the mock takes a NEW checkout only there.
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
- *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok} (enabled only when payments mode is "ok")
+ *        (optional `expected_total_minor`, `expected_currency`: a new order that would differ is 409 price_changed)
+ *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok, checkout_url} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
  * POST /__mock/idempotency {inProgressOnce:true} (the next keyed checkout answers 409 checkout_in_progress once; Idempotency-Key as in the guide),
@@ -64,7 +69,13 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const payHits = new Map<string, number[]>();
   const entries: { slug: string; key: string; fields: Record<string, unknown>; ip: string; host: string; page: string; at: string }[] = [];
 
-  const slugOf = (host: string) => (host.endsWith(`.${domain}`) && !host.slice(0, -domain.length - 1).includes(".") ? host.slice(0, -domain.length - 1) : null);
+  const slugOf = (host: string) => (host === "secure.com.ng" ? "store-fashion" : host.endsWith(`.${domain}`) && !host.slice(0, -domain.length - 1).includes(".") ? host.slice(0, -domain.length - 1) : null);
+  // The two secure shapes: `<slug>--secure.<domain>`, and `secure.` in front of the custom domains the mock knows.
+  const CUSTOM_SECURE: Record<string, { slug: string; publicHost: string }> = {
+    "secure.moved-demo.example": { slug: "moved-demo", publicHost: "www.moved-demo.example" },
+    "secure.secure.com.ng": { slug: "store-fashion", publicHost: "secure.com.ng" },
+  };
+  const secureSlugOf = (host: string) => CUSTOM_SECURE[host]?.slug ?? slugOf(host)?.match(/^(.+)--secure$/)?.[1] ?? null;
   const readSite = (slug: string) => {
     if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
     for (const dir of [sitesDir, path.join(path.dirname(boundDir), "mock-sites")]) {
@@ -187,6 +198,16 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         return send(res, 200, body, { etag: body.etag, "cache-control": "no-cache", vary: "X-Renderer-Key" });
       }
 
+      if (rest === "sites/secure-host" && req.method === "GET") {
+        const host = (url.searchParams.get("host") ?? "").toLowerCase();
+        const slug = secureSlugOf(host);
+        if (slug && (states.get(slug) ?? SCENARIOS[slug]) === "down") return error(res, 500, "internal_error", "Something went wrong.");
+        const body = slug ? envelope(slug, host) : null;
+        if (!slug || !body) return error(res, 404, "site_not_found", "No site is mapped to this host.");
+        const publicHost = CUSTOM_SECURE[host]?.publicHost ?? (slug === "moved-demo" ? "www.moved-demo.example" : `${slug}.${domain}`);
+        return send(res, 200, { siteId: body.siteId, publicHost, state: body.state === "published" ? "published" : "offline" }, { "cache-control": "no-store" });
+      }
+
       let m = rest.match(/^sites\/([^/]+)\/hosts$/);
       if (m && req.method === "GET") {
         stats.hosts++;
@@ -296,7 +317,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config)?$/);
       if (m) {
         const host = decodeURIComponent(m[1]).toLowerCase();
-        const slug = slugOf(host);
+        const slug = secureSlugOf(host) ?? (m[2] ? slugOf(host) : null); // a new checkout: secure hosts only
         const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
         if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
         const st = slug ? (states.get(slug) ?? SCENARIOS[slug] ?? "published") : null;
@@ -304,18 +325,18 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (m[2] === "/config") {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const on = (payments.get(slug) ?? "ok") === "ok";
-          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on }, { "cache-control": "public, max-age=60" });
+          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on, checkout_url: on ? `https://${slug}--secure.${domain}/_luran/checkout` : null }, { "cache-control": "public, max-age=60" });
         }
         if (m[2]) {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const o = orders.get(url.searchParams.get("reference") ?? "");
-          if (!o || o.host !== host) return error(res, 404, "order_not_found", "No order with that reference.");
+          if (!o || o.slug !== slug) return error(res, 404, "order_not_found", "No order with that reference."); // either host of the site
           // The guide's body, buyer_name and all (the renderer must drop it).
           return send(res, 200, { order: { reference: o.reference, status: o.status, currency: o.currency, amount_minor: o.amount_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })), buyer_name: o.buyer.name, created_at: o.created_at, paid_at: o.paid_at } }, { "cache-control": "no-store" });
         }
         if (req.method !== "POST") return error(res, 405, "method_not_allowed", "Use POST.");
         if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return error(res, 415, "unsupported_media_type", "Send application/json.");
-        let body: { items?: { offering_id?: unknown; qty?: unknown; currency?: unknown }[]; buyer?: Record<string, unknown> };
+        let body: { items?: { offering_id?: unknown; qty?: unknown; currency?: unknown }[]; buyer?: Record<string, unknown>; expected_total_minor?: unknown; expected_currency?: unknown };
         try {
           body = JSON.parse(await readBody(req));
         } catch {
@@ -374,8 +395,12 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         else if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)) bad.email = "invalid";
         if (Object.keys(bad).length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: bad });
         const items = [...lines.entries()].map(([offering_id, l]) => ({ offering_id, name: l.name, qty: l.qty, unit_amount_minor: l.unit, line_amount_minor: l.unit * l.qty }));
+        const total = items.reduce((n, i) => n + i.line_amount_minor, 0);
+        // Only a NEW order is checked: a replay (above) answers with the order already made.
+        if (body.expected_total_minor !== undefined && body.expected_total_minor !== total) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
+        if (typeof body.expected_currency === "string" && body.expected_currency.toUpperCase() !== [...lines.values()][0].currency) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
         const reference = `lo-${randomBytes(16).toString("hex")}`;
-        orders.set(reference, { reference, host, slug, status: "pending", currency: [...lines.values()][0].currency, amount_minor: items.reduce((n, i) => n + i.line_amount_minor, 0), items, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
+        orders.set(reference, { reference, host, slug, status: "pending", currency: [...lines.values()][0].currency, amount_minor: total, items, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
         if (idemKey) idem.set(`${slug}|${ip}|${idemKey}`, { sig, reference });
         return send(res, 201, { authorization_url: `https://checkout.paystack.com/${reference.slice(-8)}`, reference }, { "cache-control": "no-store" });
       }

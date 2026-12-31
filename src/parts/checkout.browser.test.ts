@@ -1,7 +1,7 @@
 // Run: npx tsx --test src/parts/checkout.browser.test.ts      (needs a Chromium; skipped where none is installed)
 // <luran-checkout>, the cart buttons and the return page in a real browser, under the exact bundle CSP. A tiny local server plays the
-// renderer's /_luran/* endpoints; Paystack's host is intercepted by the browser context, so nothing leaves the machine, and the
-// test asserts the page made no request outside its own origin except the one navigation to checkout.paystack.com.
+// renderer's /_luran/* endpoints; every other host is stopped by the browser context (the secure checkout address is answered by a
+// stub), so nothing leaves the machine, and the test asserts the only request outside the page's origin is the one navigation there.
 // Timing: the return page's polling runs on the browser's fake clock (page.clock), so no assertion depends on wall-clock time.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,8 @@ import { buildParts } from "../../scripts/build-parts";
 
 const CHROME = { skip: findChromium() ? false : "no Chromium available" };
 const REF = "lo-a29b7ef23a5b9269ffce367362627cfc";
-const PAYSTACK = "https://checkout.paystack.com/62627cfc";
+const SECURE = "https://ankara--secure.sites.test/_luran/checkout";
+const config = (checkout_url: unknown = SECURE): Reply => ({ body: { enabled: true, checkout_url } });
 
 let browser: Browser;
 let server: Server;
@@ -25,16 +26,16 @@ let hash = "";
 type Reply = { status?: number; body?: unknown; delayMs?: number; destroy?: boolean };
 let products: Reply = {};
 const contact: Reply = { body: { whatsapp: "2340000000001", address: null, geo: null } };
-let configReply: Reply | null = null; // null: the renderer does not serve the flag yet (the default answer is not JSON)
-let createReply: Reply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
+let configReply: Reply | null = config(); // null: no answer the part can read (the default page is not JSON)
+let configHits = 0;
 let statusReplies: Reply[] = [];
 let body = "";
-const created: { body: Record<string, unknown>; headers: Record<string, string | string[] | undefined> }[] = [];
+let posts = 0; // anything the page sends to this origin: the cart must send nothing
 let statusHits = 0;
 const order = (status: string, extra: Record<string, unknown> = {}) => ({ body: { order: { reference: REF, status, currency: "NGN", amount_minor: 3_250_000, items: [{ name: "Ankara shirt", qty: 2, unit_amount_minor: 1_500_000, line_amount_minor: 3_000_000 }, { name: "<img src=x onerror=alert(1)>", qty: 1, unit_amount_minor: 250_000, line_amount_minor: 250_000 }], paid_at: status === "paid" ? "2026-12-21T09:00:00+00:00" : null, ...extra } } });
 
 const item = (id: string, name: string, price: { amount: number; currency: string } | null = { amount: 15000, currency: "NGN" }, available = true) => ({ id, name, description: null, price, imageUrl: null, category: null, available });
-const SHOP = { items: [item("o1", "Ankara shirt"), item("o2", "<img src=x onerror=alert(1)>", { amount: 2500, currency: "NGN" }), item("o3", "Dollar mug", { amount: 10, currency: "USD" }), item("o4", "On request", null), item("o5", "Sold out", { amount: 5, currency: "NGN" }, false)] };
+const SHOP = { items: [item("o1", "Ankara shirt"), item("o2", "<img src=x onerror=alert(1)>", { amount: 2500, currency: "NGN" }), item("o3", "Dollar mug", { amount: 10, currency: "USD" }), item("o4", "On request", null), item("o5", "Sold out", { amount: 5, currency: "NGN" }, false), item("o6", "Priced at nothing", { amount: 0, currency: "NGN" })] };
 
 before(async () => {
   if (CHROME.skip) return;
@@ -42,8 +43,7 @@ before(async () => {
   browser = await launchBrowser();
   server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
-    let raw = "";
-    req.on("data", (c) => (raw += c));
+    req.resume();
     req.on("end", () => {
       const send = async (r: Reply) => {
         if (r.destroy) return void req.socket.destroy();
@@ -53,11 +53,9 @@ before(async () => {
       if (url.pathname === `/_luran/parts.${hash}.js`) return void res.writeHead(200, { "content-type": "text/javascript" }).end(runtime);
       if (url.pathname === "/_luran/data/products") return void send(products);
       if (url.pathname === "/_luran/data/contact") return void send(contact);
+      if (req.method !== "GET") posts++;
+      if (url.pathname === "/_luran/checkout/config") configHits++;
       if (url.pathname === "/_luran/checkout/config" && configReply) return void send(configReply);
-      if (url.pathname === "/_luran/checkout" && req.method === "POST") {
-        created.push({ body: JSON.parse(raw || "{}"), headers: req.headers });
-        return void send(createReply);
-      }
       if (url.pathname === "/_luran/checkout/status") {
         const r = statusReplies[Math.min(statusHits, statusReplies.length - 1)] ?? { status: 404, body: {} };
         statusHits++;
@@ -75,17 +73,20 @@ after(async () => {
   server?.close();
 });
 
-type Opened = { page: Page; ctx: BrowserContext; csp: string[]; popups: string[]; outside: string[]; paystack: string[] };
+type Opened = { page: Page; ctx: BrowserContext; csp: string[]; popups: string[]; outside: string[]; checkout: string[] };
 /** Open `html` as the body of `path`. `csp` and `popups` must stay empty; `outside` lists every request that left the page's own origin. */
 async function open(html: string, opts: { init?: string; path?: string; clock?: boolean } = {}): Promise<Opened> {
   body = html;
-  created.length = 0;
+  posts = 0;
+  configHits = 0;
   statusHits = 0;
   const ctx = await browser.newContext();
-  const paystack: string[] = [];
-  await ctx.route("https://checkout.paystack.com/**", (r) => {
-    paystack.push(r.request().url());
-    return r.fulfill({ status: 200, contentType: "text/html", body: "<p>paystack</p>" });
+  const checkout: string[] = [];
+  // Routes are tried newest first: everything outside this origin is stopped, except the secure address, which a stub answers.
+  await ctx.route((u) => !u.href.startsWith(origin), (r) => r.abort());
+  await ctx.route((u) => u.host.endsWith("--secure.sites.test"), (r) => {
+    checkout.push(r.request().url());
+    return r.fulfill({ status: 200, contentType: "text/html", body: "<p>secure checkout</p>" });
   });
   const page = await ctx.newPage();
   const csp: string[] = [];
@@ -107,7 +108,7 @@ async function open(html: string, opts: { init?: string; path?: string; clock?: 
   await page.addInitScript(`window.__v=[];document.addEventListener("securitypolicyviolation",e=>window.__v.push(e.effectiveDirective));`);
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(origin + (opts.path ?? "/"), { waitUntil: "load" });
-  return { page, ctx, csp, popups, outside, paystack };
+  return { page, ctx, csp, popups, outside, checkout };
 }
 const seed = (items: { id: string; name: string; qty: number; price?: { amount: number; currency: string } }[]) => `if(!localStorage.getItem("luran-cart"))localStorage.setItem("luran-cart", ${JSON.stringify(JSON.stringify({ v: 1, items: items.map((i) => ({ price: { amount: 15000, currency: "NGN" }, ...i })) }))})`;
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("luran-cart") ?? "null") as { items: { id: string; qty: number; name: string }[] } | null);
@@ -118,10 +119,6 @@ const until = async (fn: () => boolean, what: string) => {
   }
   throw new Error(`timed out waiting for ${what}`);
 };
-const BUYER = { name: "Ada Obi", phone: "+2348012345678", email: "ada@example.test", address: "12 Allen Avenue, Ikeja", note: "Call at the gate" };
-async function fillBuyer(page: Page, b: Partial<typeof BUYER> = BUYER) {
-  for (const [k, v] of Object.entries(b)) await page.fill(`luran-checkout [name=${k}]`, v);
-}
 const openCart = async (page: Page) => {
   await page.click("luran-checkout .lp-cart-btn");
   await page.waitForSelector("luran-checkout dialog[open]");
@@ -152,94 +149,6 @@ test("luran:open-cart opens one drawer (the first cart) and a removed cart stops
   await close(o);
 });
 
-// ---------------------------------------------------------------- the Idempotency-Key
-const keyOf = (i: number) => created[i].headers["idempotency-key"] as string | undefined;
-const payClick = (page: Page) => page.getByRole("button", { name: /^Pay/ }).click();
-
-test("each submit carries a key; the same cart and details keep it, a change of cart or details starts a new one", CHROME, async () => {
-  createReply = { status: 422, body: { error: { code: "payment_provider_error", message: "x" } } }; // stay on the page after each submit
-  const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
-  const { page } = o;
-  await openCart(page);
-  await fillBuyer(page);
-  await payClick(page);
-  await until(() => created.length === 1, "first post");
-  await page.waitForFunction(() => !document.querySelector("luran-checkout .lp-pay")?.hasAttribute("disabled"));
-  await payClick(page); // a retry of the same cart and details
-  await until(() => created.length === 2, "second post");
-  assert.match(keyOf(0) ?? "", /^[A-Za-z0-9\-_.:]{8,100}$/);
-  assert.equal(keyOf(1), keyOf(0), "a retry of the same request reuses the key");
-  await page.waitForFunction(() => !document.querySelector("luran-checkout .lp-pay")?.hasAttribute("disabled"));
-  await page.fill("luran-checkout [name=note]", "Leave it with the guard"); // different details: the API does not compare them, so the key must change
-  await payClick(page);
-  await until(() => created.length === 3, "third post");
-  assert.notEqual(keyOf(2), keyOf(0));
-  await page.waitForFunction(() => !document.querySelector("luran-checkout .lp-pay")?.hasAttribute("disabled"));
-  await page.locator("luran-checkout .lp-cart-line").first().getByRole("button", { name: /One more/ }).click(); // a different cart
-  await payClick(page);
-  await until(() => created.length === 4, "fourth post");
-  assert.notEqual(keyOf(3), keyOf(2));
-  assert.ok(!JSON.stringify(created.map((c) => c.body)).includes("idempotency"), "the key travels in a header, not in the body");
-  createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
-  await close(o);
-});
-
-test("checkout_in_progress: waits as told, sends the same request once more with the same key, then goes to Paystack", CHROME, async () => {
-  const replies: Reply[] = [{ status: 409, body: { error: { code: "checkout_in_progress", message: "x", details: { retryAfterSeconds: 1 } } } }, { status: 201, body: { authorization_url: PAYSTACK, reference: REF } }];
-  let n = 0;
-  createReply = new Proxy({} as Reply, { get: (_t, k) => replies[Math.min(Math.max(n - 1, 0), replies.length - 1)][k as keyof Reply] }) as Reply;
-  const origPush = created.push.bind(created);
-  created.push = (...a) => ((n = origPush(...a)), n);
-  try {
-    const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
-    await openCart(o.page);
-    await fillBuyer(o.page);
-    await payClick(o.page);
-    await until(() => o.paystack.length > 0, "the redirect to Paystack");
-    assert.equal(created.length, 2, "one original, one repeat");
-    assert.equal(keyOf(1), keyOf(0));
-    assert.deepEqual(o.csp, []);
-    await close(o);
-  } finally {
-    created.push = Array.prototype.push;
-    createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
-  }
-});
-
-test("idempotency_key_reused: a new key, the request sent again once, and no endless loop", CHROME, async () => {
-  const replies: Reply[] = [{ status: 422, body: { error: { code: "idempotency_key_reused", message: "Your cart changed. Please try paying again." } } }, { status: 201, body: { authorization_url: PAYSTACK, reference: REF } }];
-  let n = 0;
-  createReply = new Proxy({} as Reply, { get: (_t, k) => replies[Math.min(Math.max(n - 1, 0), replies.length - 1)][k as keyof Reply] }) as Reply;
-  const origPush = created.push.bind(created);
-  created.push = (...a) => ((n = origPush(...a)), n);
-  try {
-    const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
-    await openCart(o.page);
-    await fillBuyer(o.page);
-    await payClick(o.page);
-    await until(() => o.paystack.length > 0, "the redirect to Paystack");
-    assert.equal(created.length, 2);
-    assert.notEqual(keyOf(1), keyOf(0), "the refused key is not sent again");
-    await close(o);
-  } finally {
-    created.push = Array.prototype.push;
-    createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
-  }
-  // and when it keeps happening the buyer sees a plain message after one more try
-  createReply = { status: 422, body: { error: { code: "idempotency_key_reused", message: "Your cart changed. Please try paying again." } } };
-  const o2 = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Ankara shirt", qty: 1 }]) });
-  await openCart(o2.page);
-  await fillBuyer(o2.page);
-  await payClick(o2.page);
-  await until(() => created.length === 2, "one repeat only");
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(created.length, 2, "never a third");
-  assert.equal(o2.paystack.length, 0);
-  assert.match((await o2.page.locator("luran-checkout .lp-msg").textContent()) ?? "", /cart changed|try paying again/i);
-  createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
-  await close(o2);
-});
-
 // ---------------------------------------------------------------- the shop can take payments (flag)
 test("a shop that cannot take payments shows no cart button, drawer or Add to cart; the page still works", CHROME, async () => {
   products = { body: SHOP };
@@ -253,13 +162,13 @@ test("a shop that cannot take payments shows no cart button, drawer or Add to ca
     assert.deepEqual(o.csp, []);
     await close(o);
   } finally {
-    configReply = null;
+    configReply = config();
   }
 });
 
 test("flag true, or a renderer that does not serve it yet: the cart is there", CHROME, async () => {
   products = { body: SHOP };
-  for (const reply of [{ body: { enabled: true } }, { status: 404, body: { error: { code: "not_found" } } }, null] as (Reply | null)[]) {
+  for (const reply of [config(), { status: 404, body: { error: { code: "not_found" } } }, null] as (Reply | null)[]) {
     configReply = reply;
     const o = await open(`<luran-checkout></luran-checkout><luran-products cta="checkout"></luran-products>`);
     await o.page.waitForSelector("luran-checkout .lp-cart-btn");
@@ -267,18 +176,33 @@ test("flag true, or a renderer that does not serve it yet: the cart is there", C
     assert.equal(await o.page.locator("luran-products button.lp-cta").count(), 3, JSON.stringify(reply));
     await close(o);
   }
-  configReply = null;
+  configReply = config();
+});
+
+test("enabled without a usable secure address is a shop that cannot take payments: no cart at all", CHROME, async () => {
+  products = { body: SHOP };
+  try {
+    for (const url of [undefined, null, "", "http://ankara--secure.sites.test/_luran/checkout", "https://evil.test/_luran/checkout", "https://ankara--secure.sites.test/elsewhere", "javascript:alert(1)", "/_luran/checkout"]) {
+      configReply = { body: { enabled: true, ...(url === undefined ? {} : { checkout_url: url }) } };
+      const o = await open(`<luran-checkout></luran-checkout><luran-products cta="checkout"></luran-products>`);
+      await o.page.waitForSelector("luran-products li");
+      assert.equal(await o.page.locator("luran-checkout").innerHTML(), "", String(url));
+      assert.equal(await o.page.locator("luran-products button.lp-cta").count(), 0, String(url));
+      await close(o);
+    }
+  } finally {
+    configReply = config();
+  }
 });
 
 // ---------------------------------------------------------------- the cart and the happy path
-test("add to cart, change a quantity, pay: the exact request goes out and the browser is sent to Paystack, under the CSP", CHROME, async () => {
+test("add to cart, change a quantity, check out: the drawer asks for nothing and goes to the secure address with ids and quantities", CHROME, async () => {
   products = { body: SHOP };
-  createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF } };
   const o = await open(`<luran-checkout label="Basket"></luran-checkout><luran-products cta="checkout"></luran-products>`);
   const { page } = o;
   await page.waitForSelector("luran-products li");
   assert.equal(await page.locator("luran-checkout .lp-cart-btn").textContent(), "Basket", "an empty cart shows no count");
-  // only offerings that can be bought online get a button: not "on request", not sold out
+  // only offerings that can be bought online get a button: not "on request", not sold out, not priced at nothing
   assert.equal(await page.locator("luran-products button.lp-cta").count(), 3);
   await page.locator("luran-products button.lp-cta").nth(0).click();
   await page.locator("luran-products button.lp-cta").nth(0).click();
@@ -292,17 +216,15 @@ test("add to cart, change a quantity, pay: the exact request goes out and the br
   await page.locator("luran-checkout .lp-cart-line").first().getByRole("button", { name: /One more/ }).click();
   assert.equal(await page.locator("luran-checkout .lp-cart-line .lp-qty").first().inputValue(), "3");
   await page.locator("luran-checkout .lp-cart-line").first().getByRole("button", { name: /One less/ }).click();
-  await fillBuyer(page);
+  // nothing about the buyer is asked on this page: no form, and the only inputs are the quantities
+  assert.equal(await page.locator("luran-checkout form, luran-checkout textarea, luran-checkout [name]").count(), 0);
+  assert.deepEqual(await page.locator("luran-checkout input").evaluateAll((i) => i.map((x) => x.className)), ["lp-qty", "lp-qty"]);
   assert.match((await page.locator("luran-checkout .lp-small").first().textContent()) ?? "", /the shop confirms the final price/);
-  assert.match((await page.locator("luran-checkout .lp-buyer .lp-small").textContent()) ?? "", /pay the shop directly, on Paystack/);
-  await page.click("luran-checkout .lp-pay");
-  await until(() => o.paystack.length === 1, "the redirect to Paystack");
-  assert.equal(o.paystack[0], PAYSTACK);
-  assert.equal(created.length, 1);
-  assert.equal(created[0].headers["content-type"], "application/json");
-  assert.deepEqual(created[0].body, { items: [{ offering_id: "o1", qty: 2 }, { offering_id: "o2", qty: 1 }], buyer: BUYER });
-  assert.ok(!/price|amount|total|NGN|currency/i.test(JSON.stringify(created[0].body)), "no price leaves the browser");
-  assert.deepEqual(o.outside, [PAYSTACK], "the one request outside this origin is the navigation to Paystack");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.waitForURL(`${SECURE}?items=o1:2,o2:1`);
+  assert.deepEqual(o.checkout, [`${SECURE}?items=o1:2,o2:1`]);
+  assert.deepEqual(o.outside, o.checkout, "the one request outside this origin is the navigation to the secure address");
+  assert.equal(posts, 0, "nothing was sent to this site");
   assert.deepEqual(o.csp, []);
   assert.deepEqual(o.popups, []);
   await close(o);
@@ -331,7 +253,7 @@ test("nothing to draw from: an empty or damaged cart is an empty drawer, and the
     const o = await open(`<luran-checkout></luran-checkout>`, { init });
     await openCart(o.page);
     assert.equal(await o.page.locator("luran-checkout .lp-cart-empty").isVisible(), true);
-    assert.equal(await o.page.locator("luran-checkout form").isVisible(), false, "no buyer form for an empty cart");
+    assert.equal(await o.page.locator("luran-checkout .lp-pay").isVisible(), false, "no Checkout button for an empty cart");
     assert.equal(await o.page.locator("luran-checkout .lp-cart-btn").textContent(), "Cart");
     await close(o);
   }
@@ -413,100 +335,104 @@ test("order on chat opens the widget with the cart in words and closes the drawe
   await close(o);
 });
 
-// ---------------------------------------------------------------- paying
-test("an empty or wrong form sends nothing and says what to fix in plain words", CHROME, async () => {
-  const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
-  const { page } = o;
-  await openCart(page);
-  await page.click("luran-checkout .lp-pay");
-  const errs = () => page.locator("luran-checkout .lp-err").evaluateAll((e) => e.map((x) => x.textContent));
-  assert.deepEqual(await errs(), ["Enter your name.", "Enter a phone number.", "Enter your email address. Paystack sends your receipt there.", "", ""]);
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("name")), "name");
-  assert.equal(await page.locator("luran-checkout .lp-msg").textContent(), "Please check the highlighted fields.");
-  await fillBuyer(page, { name: "Ada", phone: "12", email: "nope" });
-  await page.click("luran-checkout .lp-pay");
-  assert.deepEqual(await errs(), ["", "Enter a phone number with 7 to 15 digits.", "Enter a valid email address.", "", ""]);
-  assert.equal(created.length, 0, "nothing was sent");
-  await close(o);
-});
+// ---------------------------------------------------------------- handing over to the secure address
+const checkoutClick = (page: Page) => page.getByRole("button", { name: "Checkout", exact: true }).click();
+const message = (page: Page) => page.locator("luran-checkout .lp-msg").textContent();
 
-test("the redirect is validated: http, other hosts, javascript: and look-alikes never navigate, and say so", CHROME, async () => {
-  const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
-  const { page } = o;
-  await openCart(page);
-  await fillBuyer(page);
-  const start = page.url();
-  for (const bad of ["http://checkout.paystack.com/x", "https://evil.test/pay", "javascript:alert(1)", "https://checkout.paystack.com.evil.test/x", "https://checkout.paystack.com@evil.test/x", "//evil.test/x", "/relative", "", null]) {
-    createReply = { status: 201, body: { authorization_url: bad, reference: REF } };
-    const before = created.length;
-    await page.click("luran-checkout .lp-pay");
-    await until(() => created.length === before + 1, `the request for ${bad}`);
-    await page.waitForFunction(() => /could not start the payment/.test(document.querySelector("luran-checkout .lp-msg")?.textContent ?? ""));
-    assert.equal(page.url(), start, `${bad} must not navigate`);
-    assert.equal(await page.locator("luran-checkout .lp-pay").isDisabled(), false, "and the buyer can try again");
-    await page.evaluate(() => (document.querySelector("luran-checkout .lp-msg")!.textContent = ""));
+test("no answer about the address: the cart stays, Checkout says so and goes nowhere, and a later answer takes the buyer on", CHROME, async () => {
+  configReply = { status: 503, body: {} };
+  try {
+    const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
+    const { page } = o;
+    const start = page.url();
+    await openCart(page);
+    await checkoutClick(page);
+    await page.waitForFunction(() => /could not open the checkout/.test(document.querySelector("luran-checkout .lp-msg")?.textContent ?? ""));
+    assert.equal(page.url(), start);
+    assert.equal(configHits, 2, "asked again at the click, not remembered for the life of the page");
+    configReply = config();
+    await checkoutClick(page);
+    await page.waitForURL(`${SECURE}?items=o1:1`);
+    assert.equal(posts, 0);
+    await close(o);
+  } finally {
+    configReply = config();
   }
-  assert.deepEqual(o.paystack, []);
-  assert.deepEqual(o.outside, [], "nothing left this origin");
-  assert.deepEqual(o.popups, []);
-  await close(o);
 });
 
-test("the API's answers are shown as plain text: field errors, a shop that cannot take payments, limits, a dead network", CHROME, async () => {
+test("a late answer is checked like the first: an address that is not a secure one is never followed", CHROME, async () => {
+  configReply = { status: 503, body: {} };
+  try {
+    const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
+    const { page } = o;
+    const start = page.url();
+    await openCart(page);
+    for (const bad of ["https://evil.test/_luran/checkout", "https://ankara--secure.sites.test.evil.test/_luran/checkout", "https://ankara--secure.sites.test@evil.test/_luran/checkout", "javascript:alert(1)"]) {
+      configReply = config(bad);
+      await checkoutClick(page);
+      await page.waitForFunction(() => /could not open the checkout/.test(document.querySelector("luran-checkout .lp-msg")?.textContent ?? ""));
+      assert.equal(page.url(), start, bad);
+      await page.evaluate(() => (document.querySelector("luran-checkout .lp-msg")!.textContent = ""));
+    }
+    assert.deepEqual(o.outside, [], "nothing left this origin");
+    assert.deepEqual(o.popups, []);
+    await close(o);
+  } finally {
+    configReply = config();
+  }
+});
+
+test("back from the secure page (the back-forward cache): the drawer shows the cart as it now is", CHROME, async () => {
   const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
   const { page } = o;
   await openCart(page);
-  await fillBuyer(page);
-  const msg = () => page.locator("luran-checkout .lp-msg").textContent();
-  const pay = async (r: Reply) => {
-    createReply = r;
-    const n = created.length;
-    await page.click("luran-checkout .lp-pay");
-    if (!r.destroy) await until(() => created.length === n + 1, "the request");
-    await page.waitForFunction(() => (document.querySelector("luran-checkout .lp-msg")?.textContent ?? "") !== "" && !/Starting/.test(document.querySelector("luran-checkout .lp-msg")?.textContent ?? ""));
-  };
-  await pay({ status: 422, body: { error: { code: "validation_failed", message: "x", details: { fields: { phone: "invalid", email: "required" } } } } });
-  assert.equal(await msg(), "Please check the highlighted fields.");
-  assert.equal(await page.locator("luran-checkout .lp-err").nth(1).textContent(), "Enter a phone number with 7 to 15 digits.");
-  await page.evaluate(() => document.querySelectorAll("luran-checkout .lp-err").forEach((e) => (e.textContent = "")));
-  await pay({ status: 422, body: { error: { code: "offering_unavailable", message: "<b>Birthday cake</b> is not available right now." } } });
-  assert.equal(await msg(), "<b>Birthday cake</b> is not available right now.", "shown as text, tags and all");
-  assert.equal(await page.locator("luran-checkout .lp-msg b").count(), 0);
-  await pay({ status: 429, body: { error: { code: "rate_limited", message: "Too many attempts. Try again in a minute." } } });
-  assert.equal(await msg(), "Too many attempts. Try again in a minute.");
-  await pay({ status: 502, body: { detail: "Traceback" } });
-  assert.equal(await msg(), "We could not start the payment just now. You have not been charged. Please try again in a minute.");
-  await pay({ destroy: true });
-  assert.match((await msg()) ?? "", /could not reach the shop/);
-  assert.equal(await page.locator("luran-checkout .lp-pay").isDisabled(), false);
-  await pay({ status: 409, body: { error: { code: "payments_not_configured", message: "This shop is not set up to take payments yet." } } });
-  assert.equal(await msg(), "This shop is not set up to take payments yet.");
-  assert.equal(await page.locator("luran-checkout .lp-pay").isDisabled(), true, "no more tries once the shop cannot take payments");
+  // emptied while this page was frozen, so no `storage` event reached it
+  await page.evaluate(() => localStorage.removeItem("luran-cart"));
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  assert.equal(await page.locator("luran-checkout .lp-cart-line").count(), 0);
+  assert.equal(await page.locator("luran-checkout .lp-cart-btn").textContent(), "Cart");
+  await close(o);
+});
+
+test("in a preview the buyer is not taken anywhere", CHROME, async () => {
+  const o = await open(`<luran-checkout></luran-checkout><script src="/_luran/preview-bridge.js" defer></script>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
+  const { page } = o;
+  const start = page.url();
+  await openCart(page);
+  await checkoutClick(page);
+  assert.match((await message(page)) ?? "", /switched off while you preview/);
+  assert.equal(page.url(), start);
+  assert.deepEqual(o.checkout, []);
+  await close(o);
+});
+
+// ---------------------------------------------------------------- coming back from a paid order
+test("?ordered=1 empties the cart once and leaves the address; the next cart survives a reload", CHROME, async () => {
+  // no cart element on the page: the shop's home page may have none
+  const o = await open(`<p>home</p>`, { path: "/?ordered=1&utm=x#top", init: `if(!sessionStorage.getItem("seeded")){sessionStorage.setItem("seeded","1");${seed([{ id: "o1", name: "Shirt", qty: 2 }])}}` });
+  const { page } = o;
+  await page.waitForFunction(() => !location.search.includes("ordered"));
+  assert.equal(await stored(page), null);
+  assert.equal(page.url(), `${origin}/?utm=x#top`, "only the mark is removed");
+  await page.evaluate(() => localStorage.setItem("luran-cart", JSON.stringify({ v: 1, items: [{ id: "o2", name: "Cap", qty: 1, price: { amount: 1, currency: "NGN" } }] })));
+  await page.reload({ waitUntil: "load" });
+  assert.equal((await stored(page))!.items.length, 1);
   assert.deepEqual(o.csp, []);
   await close(o);
 });
 
-test("one click makes one order: the button is off while the answer is awaited", CHROME, async () => {
-  createReply = { status: 201, body: { authorization_url: PAYSTACK, reference: REF }, delayMs: 400 };
-  const o = await open(`<luran-checkout></luran-checkout>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
-  const { page } = o;
-  await openCart(page);
-  await fillBuyer(page);
-  await page.dblclick("luran-checkout .lp-pay");
-  await until(() => o.paystack.length === 1, "the redirect");
-  assert.equal(created.length, 1);
+test("the cart button is drawn already empty after ?ordered=1; any other value changes nothing", CHROME, async () => {
+  let o = await open(`<luran-checkout></luran-checkout>`, { path: "/?ordered=1", init: seed([{ id: "o1", name: "Shirt", qty: 2 }]) });
+  await o.page.waitForSelector("luran-checkout .lp-cart-btn");
+  assert.equal(await o.page.locator("luran-checkout .lp-cart-btn").textContent(), "Cart");
   await close(o);
-});
-
-test("in a preview nothing is sent", CHROME, async () => {
-  const o = await open(`<luran-checkout></luran-checkout><script src="/_luran/preview-bridge.js" defer></script>`, { init: seed([{ id: "o1", name: "Shirt", qty: 1 }]) });
-  const { page } = o;
-  await openCart(page);
-  await fillBuyer(page);
-  await page.click("luran-checkout .lp-pay");
-  assert.match((await page.locator("luran-checkout .lp-msg").textContent()) ?? "", /switched off while you preview/);
-  assert.equal(created.length, 0);
-  await close(o);
+  for (const path of ["/", "/?ordered=0", "/?ordered=", "/?preordered=1"]) {
+    o = await open(`<luran-checkout></luran-checkout>`, { path, init: seed([{ id: "o1", name: "Shirt", qty: 2 }]) });
+    await o.page.waitForSelector("luran-checkout .lp-cart-btn");
+    assert.equal((await stored(o.page))!.items[0].qty, 2, path);
+    assert.equal(o.page.url(), origin + path);
+    await close(o);
+  }
 });
 
 // ---------------------------------------------------------------- the return page

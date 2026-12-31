@@ -2,8 +2,7 @@
 // The rules of paying in Node: what the buyer may type, where the browser may be sent, and how the return page polls.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkoutBody, isReference, pollOrder, safePaystackUrl, serverFieldError, validateBuyer, POLL_INTERVAL_MS, POLL_MAX_MS, type FetchResult, type OrderStatus } from "./pay";
-import { addLine, emptyCart } from "./cart";
+import { isReference, pollOrder, safeCheckoutUrl, safePaystackUrl, serverFieldError, validateBuyer, POLL_INTERVAL_MS, POLL_MAX_MS, type FetchResult, type OrderStatus } from "./pay";
 
 const GOOD = { name: "Ada Obi", phone: "+234 801 234 5678", email: "ada@example.test", address: "12 Allen Avenue", note: "Call at the gate" };
 
@@ -38,16 +37,6 @@ test("serverFieldError turns the API's field codes into words", () => {
   assert.equal(serverFieldError("name", "required"), "Enter your name.");
   assert.equal(serverFieldError("phone", "invalid"), "Enter a phone number with 7 to 15 digits.");
   assert.equal(serverFieldError("email", "weird_code"), "Please check this.");
-});
-
-test("checkoutBody sends offering ids and quantities and the buyer, never a price", () => {
-  let c = addLine(emptyCart(), { id: "o1", name: "Shirt", price: { amount: 15000, currency: "NGN" } }, 2).cart;
-  c = addLine(c, { id: "o2", name: "Cap", price: { amount: 3000, currency: "NGN" } }).cart;
-  const v = validateBuyer({ ...GOOD, address: "", note: "" });
-  assert.ok(v.ok);
-  const body = checkoutBody(c, v.buyer);
-  assert.deepEqual(body, { items: [{ offering_id: "o1", qty: 2 }, { offering_id: "o2", qty: 1 }], buyer: { name: "Ada Obi", phone: "+234 801 234 5678", email: "ada@example.test" } });
-  assert.ok(!/15000|3000|NGN|price|amount/.test(JSON.stringify(body)));
 });
 
 test("safePaystackUrl: only https://checkout.paystack.com", () => {
@@ -90,6 +79,44 @@ test("safePaystackUrl: only https://checkout.paystack.com", () => {
 
 test("safePaystackUrl: a backslash is read as a slash by the URL parser, so the host stays Paystack's and the result is the normalised, safe URL", () => {
   assert.equal(safePaystackUrl("https://checkout.paystack.com\\@evil.test/"), "https://checkout.paystack.com/@evil.test/");
+});
+
+test("safeCheckoutUrl: exactly https://<secure host>/_luran/checkout", () => {
+  for (const good of ["https://shop--secure.sites.example/_luran/checkout", "https://secure.shop.example/_luran/checkout", "https://secure.www.shop.co.uk/_luran/checkout", "https://a-b--secure.localhost/_luran/checkout"])
+    assert.equal(safeCheckoutUrl(good), good, good);
+  for (const bad of [
+    "http://secure.shop.example/_luran/checkout",
+    "https://shop.example/_luran/checkout", // a public host
+    "https://securely.shop.example/_luran/checkout",
+    "https://shop-secure.sites.example/_luran/checkout",
+    "https://shop.secure.example/_luran/checkout", // `secure` is not the first label
+    "https://secure/_luran/checkout",
+    "https://secure.shop.example./_luran/checkout",
+    "https://secure.shop.example:8443/_luran/checkout",
+    "https://secure.shop.example:443/_luran/checkout",
+    "https://user@secure.shop.example/_luran/checkout",
+    "https://secure.shop.example@evil.test/_luran/checkout",
+    "https://evil.test/https://secure.shop.example/_luran/checkout",
+    "https://evil.test\\@secure.shop.example/_luran/checkout",
+    "https://SECURE.shop.example/_luran/checkout",
+    "https://secure.shop.example/_luran/checkout/",
+    "https://secure.shop.example/_luran/checkout/return",
+    "https://secure.shop.example/_luran/checkout?items=a:1",
+    "https://secure.shop.example/_luran/checkout#x",
+    "https://secure.shop.example/_luran/checkout\n",
+    " https://secure.shop.example/_luran/checkout",
+    "https://secure.shop.example/x/../_luran/checkout",
+    "//secure.shop.example/_luran/checkout",
+    "/_luran/checkout",
+    "javascript:alert(1)//secure.x/_luran/checkout",
+    `https://secure.${"a".repeat(600)}.example/_luran/checkout`,
+    "",
+    null,
+    undefined,
+    42,
+    ["https://secure.shop.example/_luran/checkout"],
+  ])
+    assert.equal(safeCheckoutUrl(bad as unknown), null, String(bad));
 });
 
 test("isReference", () => {

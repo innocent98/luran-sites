@@ -43,12 +43,9 @@ const CSS = `
 :where(luran-checkout .lp-link){font:inherit;background:none;border:0;padding:.3em 0;text-decoration:underline;cursor:pointer;color:inherit;justify-self:start}
 :where(luran-checkout .lp-cart-total){margin:1rem 0 .25rem;font-size:1.1em}
 :where(luran-checkout .lp-small){font-size:.85em;opacity:.8}
-:where(luran-checkout .lp-buyer){display:grid;gap:.75rem;margin-top:1rem}
-:where(luran-checkout .lp-buyer label){display:grid;gap:.25rem;font-size:.9em}
-:where(luran-checkout .lp-buyer input,luran-checkout .lp-buyer textarea){font:inherit;padding:.6em .7em;border:1px solid currentColor;border-radius:.4em;background:transparent;color:inherit;width:100%;box-sizing:border-box}
-:where(luran-checkout .lp-err){color:#b3261e;font-size:.85em}
+:where(luran-checkout .lp-buy){display:grid;gap:.75rem;margin-top:1rem}
+:where(luran-checkout .lp-buy p){margin:0}
 :where(luran-checkout .lp-pay){font-weight:600}
-:where(luran-checkout .lp-pay:disabled){opacity:.55;cursor:not-allowed}
 :where(luran-checkout .lp-alt){display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:1rem}
 :where(luran-checkout .lp-alt p){margin:0;flex-basis:100%}
 :where(luran-checkout .lp-msg){margin:.75rem 0 0;min-height:1.2em}

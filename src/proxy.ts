@@ -17,27 +17,54 @@
  *       /_luran/widget-api/widget/public/config/<tenant>        -> /lsb/wapi/<host>/<tenant>  (live bundle sites only; GET)
  *       the same two, for a signed preview of a draft             -> /lsb/passet and /lsb/pdata (cookie-gated, never publicly cached)
  *
- *       POST /_luran/checkout                                   -> /lsb/checkout/<host>          cart + buyer in, Paystack URL out (published bundle sites only)
- *       GET  /_luran/checkout/config                            -> /lsb/checkout-config/<host>   may this shop show a cart ({ enabled })
+ *       POST /_luran/checkout                                   -> /lsb/checkout/<host>          410 checkout_moved (it is on the secure address now)
+ *       GET  /_luran/checkout/config                            -> /lsb/checkout-config/<host>   may this shop show a cart, and where Checkout goes
  *       GET  /_luran/checkout/status?reference=                 -> /lsb/checkout-status/<host>   one order's state, for the return page
  *       GET  /_luran/checkout/return?reference=                 -> /lsb/checkout-return/<host>   the page Paystack sends the buyer back to (no Referer, never cached)
+ *
+ * The SECURE address of a site (`<slug>--secure.<sites domain>`, `secure.<customer domain>`) is a different world, decided before
+ * anything above and never touching it: no bundle, preview, form, widget, data or 308. Every answer carries secureHeaders().
+ * One exception: a `secure.` name the API does not know as a secure address may be a customer's own domain (`secure.com.ng`), so
+ * it is then handled as any public host. A `--secure` label never is.
+ *       /                                          303 to the public site
+ *       GET|POST /_luran/checkout                  -> /lsb/secure-checkout/<host>
+ *       GET      /_luran/checkout/return           -> /lsb/secure-return/<host>
+ *       GET      /_luran/secure.<hash>.css         -> /lsb/secure-css/<host>/<file>
+ *       anything else                              404
  *
  * The gate exists because an ISR page cannot set 410/503. Internal prefixes /t, /p, /f and /lsb are not reachable directly.
  *   POST /_luran/forms/<key> (published tenant host) -> /f/<host>/<key>   form submission handler (docs/public-api.md section 4)
  *   GET  /_luran/forms/<key>/start                   -> /f/<host>/<key>/start   signs when the form was shown
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { peekHost, previewFormat } from "@/api/client";
+import { peekHost, peekSecureHost, previewFormat } from "@/api/client";
 import { isRendererHost, normalizeHost } from "@/api/host";
 import { sourceMode } from "@/api/config";
 import { claimPreviewJti, framedOrUnknown, singleUseEnabled } from "@/api/preview-guard";
 import { verifyPreviewToken } from "@/api/preview-token";
 import { bundleHeaders, bundlePreviewHeaders, checkoutReturnHeaders, previewHeaders, previewFrameAncestors, tenantHeaders } from "@/api/security-headers";
 import { statusResponse } from "@/api/status-html";
+import { originOf } from "@/bundle/serve";
+import { secureHeaders } from "@/secure/headers";
+import { isSecureHost, mayBeWebsite } from "@/secure/host";
+import { securePage } from "@/secure/page";
+import { defaultTheme } from "@/secure/theme";
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|assets/|fonts/).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|assets/|fonts/).*)",
+    // The paths left out above are served without the proxy. On a secure host they must not be: it answers three paths and no more.
+    // (The pattern may only over-match: route() passes a public host straight on.)
+    { source: "/((?:_next/static|_next/image|favicon.ico|assets/|fonts/).*)", has: [{ type: "host", value: "(?:secure\\..*|[^.]*--secure\\..*)" }] },
+  ],
 };
+
+const STATIC = /^\/(?:_next\/static|_next\/image|favicon\.ico|assets\/|fonts\/)/;
+const SECURE_PAGES: Record<string, { route: string; methods: string[] }> = {
+  "/_luran/checkout": { route: "secure-checkout", methods: ["GET", "HEAD", "POST"] },
+  "/_luran/checkout/return": { route: "secure-return", methods: ["GET", "HEAD"] },
+};
+const SECURE_CSS = /^\/_luran\/(secure\.[0-9a-f]{12}\.css)$/;
 
 const PV_COOKIE = "luran_pv";
 const PV_HEADER = "x-luran-preview-ver";
@@ -128,16 +155,73 @@ function luranResource(req: NextRequest, host: string, pathname: string, gate: G
   return NextResponse.rewrite(new URL(`${target}${req.nextUrl.search}`, req.url), { request: { headers: requestHeaders }, headers: { "x-content-type-options": "nosniff", "content-security-policy": LOCKED_CSP } });
 }
 
+/** A short Luran message on a secure host, in the same shell and under the same headers as every other page there. */
+function secureMessage(status: number, message: string, publicOrigin: string | null): Response {
+  const theme = defaultTheme(publicOrigin ?? "");
+  const body = `<h1>${message}</h1><p>Please try again later.</p>`;
+  return new Response(securePage(theme, { title: "Unavailable", body }), { status, headers: { ...secureHeaders(), "content-type": "text/html; charset=utf-8" } });
+}
+
+/**
+ * The secure address. Nothing here reads a preview token or cookie, asks what the public site looks like, or follows a primary
+ * host: the path is one of a fixed few or it is a 404, and the site is whatever the API says THIS host belongs to.
+ * null: the API knows no secure address here and the name may be a website of its own, so the public rules decide.
+ */
+async function secureRoute(req: NextRequest, host: string): Promise<Response | null> {
+  const { pathname } = req.nextUrl;
+  const plain = (status: number, body: string, extra: Record<string, string> = {}) =>
+    new Response(body, { status, headers: { ...secureHeaders(), "content-type": "text/plain; charset=utf-8", ...extra } });
+  const page = Object.hasOwn(SECURE_PAGES, pathname) ? SECURE_PAGES[pathname] : null;
+  const css = SECURE_CSS.exec(pathname);
+  const known = pathname === "/" || page !== null || css !== null;
+  const website = mayBeWebsite(host);
+  if (!known && !website) return plain(404, "Not found.");
+
+  let site;
+  try {
+    site = await peekSecureHost(host);
+  } catch {
+    return secureMessage(503, "We could not load this shop", null);
+  }
+  if (site.kind === "not_found") return website ? null : plain(404, "Not found.");
+  if (!known) return plain(404, "Not found.");
+
+  const methods = page?.methods ?? ["GET", "HEAD"];
+  if (!methods.includes(req.method)) return plain(405, "Method not allowed.", { allow: methods.join(", ") });
+
+  const publicOrigin = originOf({ primaryHost: site.publicHost, host: site.publicHost });
+  if (pathname === "/") return new Response(null, { status: 303, headers: { ...secureHeaders(), location: `${publicOrigin}/` } });
+  // An offline shop sells nothing. A buyer coming back from paying may still ask what became of the order.
+  if (pathname === "/_luran/checkout" && site.state !== "published") return secureMessage(503, "This shop is not taking orders right now", publicOrigin);
+
+  const query = new URLSearchParams(req.nextUrl.search);
+  const had = query.has("pt");
+  query.delete("pt");
+  const search = had ? (query.size ? `?${query}` : "") : req.nextUrl.search;
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete(PV_HEADER);
+  const target = page ? `/lsb/${page.route}/${host}${search}` : `/lsb/secure-css/${host}/${css![1]}`;
+  return NextResponse.rewrite(new URL(target, req.url), { request: { headers: requestHeaders }, headers: secureHeaders() });
+}
+
 async function route(req: NextRequest): Promise<Response> {
   const host = normalizeHost(req.headers.get("host"));
-  if (!host) return new Response("Bad request", { status: 400 });
   const { pathname, search, searchParams } = req.nextUrl;
+  if (STATIC.test(pathname) && !(host && isSecureHost(host))) return NextResponse.next();
+  if (!host) return new Response("Bad request", { status: 400 });
 
   // Internal route prefixes are never addressable from outside.
-  if (/^\/([tpf]|lsb)(\/|$)/.test(pathname)) {
-    return new Response("Not found", { status: 404 });
+  const internal = /^\/([tpf]|lsb)(\/|$)/.test(pathname);
+  const noSuchPage = () => new Response("Not found", { status: 404 });
+  if (isRendererHost(host)) return internal ? noSuchPage() : NextResponse.next();
+  // Before the public gate: a secure address never reaches anything below.
+  if (isSecureHost(host)) {
+    const secure = await secureRoute(req, host);
+    if (secure) return secure;
+    if (STATIC.test(pathname)) return NextResponse.next(); // a website after all: its static files, as on any public host
   }
-  if (isRendererHost(host)) return NextResponse.next();
+  // After the secure address has had its say (its own 404 carries its headers); before anything public.
+  if (internal) return noSuchPage();
 
   let gate;
   try {

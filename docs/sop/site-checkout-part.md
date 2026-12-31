@@ -4,6 +4,8 @@
 
 > **NOT VERIFIED LIVE: the Paystack round trip.** The backend payments PR (luranai-api #309) is not merged and no Paystack TEST keys exist yet. Everything here was proven against a **mock of the API** shaped like the backend's `docs/fe-integration-guide-site-payments.md`, with Paystack's own host intercepted by the browser. Nobody has yet paid through a real `checkout.paystack.com` page and come back to the return page. The owner supplies TEST keys later; the steps are under "Operate". No real key is anywhere in this repo.
 
+> **UPDATE 2026-12-31: the checkout moved to the secure address** (branch `feature/site-secure-checkout`; section "The cart hands over" below). The drawer no longer asks for buyer details or posts anything. Where an older row below describes the buyer form, the browser's `Idempotency-Key` or `POST /_luran/checkout` on a public host, the new section wins.
+
 ## Why
 Tenants take real payments with their OWN Paystack keys (design 5.6): Luran prices the cart from the catalogue, starts the payment, confirms it with Paystack, and never holds funds. The renderer is the only thing a buyer's browser talks to. It must (a) keep a cart, (b) never let the browser decide a price, a tenant or a destination, (c) send the buyer to Paystack and nowhere else, (d) show the truth about the order when they come back, (e) do all of it under the pinned CSP (`connect-src 'self'`, `form-action 'self'`, `script-src 'self'`) without loosening it.
 
@@ -45,7 +47,7 @@ Tenants take real payments with their OWN Paystack keys (design 5.6): Luran pric
 | `src/bundle/{assemble,serve}.ts`, `src/api/security-headers.ts` | `assembleCheckoutReturn`, `checkoutReturnResponse`, `checkoutReturnHeaders` |
 | `src/api/mock-server.ts` | checkout and return endpoints of the mock API, shaped like the backend guide, with controls |
 | `public/parts/parts.74966c6664c9.js`, `manifest.json` | the new runtime; the three older hashes stay (pinning) |
-| `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts`, `docs/evidence/site-checkout-part/` | screenshots (360 and 1280) and real HTTP captures |
+| `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts`, `docs/evidence/site-checkout-part/` | screenshots (360 and 1280) and real HTTP captures, redone 2026-12-31 for the secure address |
 
 ## FE / Backend integration
 
@@ -57,7 +59,7 @@ Tenants take real payments with their OWN Paystack keys (design 5.6): Luran pric
 
 `{host}` is the Host header the buyer is on (platform subdomain or custom domain), as the backend expects.
 
-### What the renderer exposes to the browser (real captures: `docs/evidence/site-checkout-part/http-captures.json`, from `next dev` against the mock API)
+### What the renderer exposes to the browser (before the secure address; today's captures: `docs/evidence/site-checkout-part/http-captures.json`, from `next dev` against the mock API)
 | Call | Success | Errors the browser handles |
 |---|---|---|
 | `POST /_luran/checkout` | `201 {"authorization_url":"https://checkout.paystack.com/<id>","reference":"lo-<32 hex>"}` | `422 validation_failed` with `details.fields`; `422` with `invalid_quantity` `unknown_offering` `offering_unavailable` `mixed_currency` `currency_not_supported` `empty_cart` `too_many_items` `order_too_large` `not_purchasable` `invalid_cart`; `409 payments_test_mode`/`payments_not_configured`; `409 checkout_in_progress` with `Retry-After` (1 to 10) and `details.retryAfterSeconds`; `422 idempotency_key_reused`/`invalid_idempotency_key`; `404 shop_not_found`; `429 rate_limited`/`checkout_busy` with `Retry-After`; `502 payment_provider_error`/`checkout_unavailable`; `503`; `403`, `415`, `413`, `405`. All `{"error":{"code","message"[,"details"]}}`, `Cache-Control: no-store` |
@@ -92,13 +94,45 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | Proxy routing, methods, internal prefixes unreachable, the query kept for status and dropped for the page | `src/proxy-checkout.test.ts` | pass |
 | Return page: current runtime, headers, noindex, no inline script, no widget | `src/bundle/checkout-return.test.ts` | pass |
 | In Chromium under the **exact** bundle CSP: add to cart, drawer, quantity, buyer form, the exact request body (no price), redirect to Paystack with **zero CSP violations and zero requests outside the origin except that navigation**; HTML names as text; empty/damaged cart; quantity clamps; 40-line cap; currency refusal; WhatsApp follows the cart; order on chat; every error shown as plain text; redirect rejections; double click; preview sends nothing; return states `pending→paid`, `failed`, `expired`, `mismatch`, 2-minute stop and "Check again", unknown/missing/odd reference, retry after errors, reference never leaves the origin | `src/parts/checkout.browser.test.ts` (polling on the browser's fake clock) and `src/parts/parts.browser.test.ts` | pass |
-| Through `next dev` + the mock API: the real routes, headers and pages | `docs/evidence/site-checkout-part/http-captures.json`, screenshots at 360 and 1280 (`shop-cart-button-*`, `drawer-*`, `drawer-errors-*`, `drawer-filled-*`, `return-{pending,paid,failed,expired,mismatch,timeout,missing}-*`), `run-notes.txt` (no CSP violation, only Paystack left the origin) | pass |
+| Through `next dev` + the mock API: the real routes, headers and pages (redone 2026-12-31) | `docs/evidence/site-checkout-part/http-captures.json`; screenshots at 360 and 1280 (`shop-cart-button-*`, `drawer-*`, `secure-checkout-*`, `secure-errors-*`, `secure-return-{pending,paid,failed,expired,mismatch,missing}-*`); `run-notes.txt` (no CSP violation, no script on the secure address, Paystack never contacted, the way back empties the cart) | pass |
 | Existing CSP, headers and pinning tests | `src/api/security-headers.test.ts`, `src/bundle/{serve,assemble,parts-serve}.test.ts`, `src/proxy-bundle.test.ts`, `src/parts/{guard,logic}.test.ts`: unchanged and passing | pass |
 | **A real payment through Paystack TEST mode, the real `authorization_url`, the redirect back, the real return states** | not possible without the backend merge and TEST keys | **NOT VERIFIED LIVE** |
 | The renderer against the real backend (real error bodies, real `Retry-After`, real `X-Luran-Client-Ip` handling) | the backend PR is not merged | **NOT VERIFIED LIVE** (the mock follows the guide, which itself says some shapes are pending real captures) |
 | `GET checkout/config`, `Idempotency-Key`, replay, `409 checkout_in_progress`, `422 idempotency_key_reused`: handler tests against the mock (shaped like guide 4a, captures `60` to `67`) and browser tests (one key per request, the wait and single resend, the new key). **No live capture through `next dev` was re-taken for these, and none against the real backend** | pass (mock) / **NOT VERIFIED LIVE** |
 | Safari/Firefox (`<dialog>`, constructed stylesheets), real phones | Chromium only | not verified |
 | Custom domains | host handling is generic, never exercised with one | not verified |
+
+## The cart hands over (2026-12-31, shop slice A, tasks A2 to A4)
+**Why.** A published page carries AI-written code, so it must never see a buyer's details. Buyers now type them on the site's secure address (`src/secure/`), which has no script.
+
+| Piece | What it does |
+|---|---|
+| Drawer (`src/parts/checkout.ts`) | the cart and a **Checkout** button. No form, no request to this site. The button navigates to `checkout_url?items=<id>:<qty>,...` (`checkoutHref`, `src/parts/cart.ts`) |
+| `checkout_url` | from the API's `checkout/config`. Followed only if it is exactly `https://<host whose first label is secure or ends --secure>/_luran/checkout` (`safeCheckoutUrl`, `src/parts/pay.ts`), checked in the config route and again in the browser |
+| `GET /_luran/checkout/config` | `{"enabled":true,"checkout_url":"..."}` or `{"enabled":false}`. Enabled with no usable address is `false` (logged, without values) |
+| No answer about the address | the cart stays; Checkout asks again and, without an address, says so and goes nowhere |
+| `?ordered=1` | the parts runtime empties the cart before any part draws, then removes the mark from the address |
+| `POST /_luran/checkout` on a public host | `410 {"error":{"code":"checkout_moved","message":"This shop's checkout has moved. Refresh the page. If you still see this, contact the shop to order."}}`; the body is not read |
+| "from" prices and `on_request` availability | the public data carries only `price` (null when "on request") and `available`, so a "from" item still shows "Add to cart"; the API refuses it at Pay with `not_purchasable`. Unchanged contract |
+
+**A domain that starts with `secure`.** `secure.com.ng` is an ordinary website. When the secure-host lookup answers the API's 404 for a `secure.` name, the proxy handles it as any public host. A `--secure` label never does. If the lookup cannot answer and nothing is cached, a `secure.` name gets a 503.
+
+**Verified** against the mock API only: `checkout.browser.test.ts` (Chromium, exact bundle CSP, every outside host stopped), `cart`/`config`/`pay`/`checkout` unit tests, `secure/*.test.ts`, `proxy*.test.ts`. **Not verified:** the renderer and the real API together (the API side alone was captured from the real app, API repo).
+
+**Operate / roll back.** Runtime `parts.71cf05df10ef.js`. A published version keeps the runtime it was published with, so it still shows the old form and gets the 410 (which says to contact the shop if a refresh does not help): republish staging sites after deploying. Deploy with the API that returns `checkout_url`, or carts on newly published versions disappear.
+
+**Proof (A5).** `deploy/edge-rehearsal.sh` step 1c sends the platform secure host through the real nginx files to the image (checkout page 200 with its headers, `/` to the shop, tenant paths 404); it first runs in CI (no Docker where it was written; the same checks passed against `next dev` + the rehearsal mock). The evidence scripts and folder were redone, not removed: they are the only browser proof of the buyer's whole way. What the server owner does: `docs/runbook/custom-domains-edge.md`, section 7. The API side (real app, real captures): the API repo's `docs/sop/site_secure_checkout.md`.
+
+## Security review fixes (2026-12-31)
+| Finding | What changed |
+|---|---|
+| I2: the buyer could pay a total they were not shown | The form carries the shown `total` (minor units) and `currency`, hidden. At Pay they are only COMPARED with the catalogue's sum: any difference renders the form again (409) with the new total and calls nothing. Otherwise the API gets `expected_total_minor` and `expected_currency` (the renderer's own sum and money), both also in the order key, so a new price is a new order |
+| I2, the cache window | The API's `409 price_changed` drops the site's cached catalogue (`revalidateTag("host:<public host>")`), reads it fresh and shows the new total. If no newer total can be had, the buyer is told to wait a minute and press Pay now again |
+| M5: busy retries used up the 6 a minute | Two waits of 3 s and 7 s (or the API's `Retry-After` when longer) instead of three of 2 s: a double click costs 4 tries at most |
+| M6: internal paths' 404 on a secure host had no secure headers | `src/proxy.ts` refuses `/t`, `/p`, `/f`, `/lsb` after the secure branch; public and renderer hosts answer as before |
+| The 410 told a pinned page only to refresh | It now also says to contact the shop (under the 200 characters the part shows) |
+
+**Verified**: `secure/*.test.ts`, `api/checkout.test.ts`, `proxy*.test.ts` against the mock API, and one run through `next dev` + the mock: a cached old price, `price_changed`, the new total, the cache dropped, then paid. **Not verified** against the real API. **Deploy** with the API that accepts `expected_total_minor` and `expected_currency`.
 
 ## The QA worker and the config call (found on CI, 2026-12-23)
 The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its page now asks `/_luran/checkout/config` on load. Two things followed:
@@ -107,7 +141,7 @@ The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its pa
 Lesson for the next part that fetches from the page: a QA-visible endpoint is added to the seeded renderer in the same change.
 
 ## Operate / roll back
-- **Run the evidence:** `npx tsx scripts/mock-api.ts` and `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100`, then `npx tsx scripts/checkout-evidence.ts` and `scripts/checkout-captures.ts`. The evidence script waits 65 s between the two sizes (the status limiter).
+- **Run the evidence:** `npx tsx scripts/mock-api.ts` and `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100 -H localhost`, then `npx tsx scripts/checkout-captures.ts` and `scripts/checkout-evidence.ts`.
 - **Verify with Paystack TEST keys (owner, later):** merge the backend PR; in the dashboard save TEST keys under Settings > Payments; on a non-production environment run one checkout with Paystack's TEST card and confirm: the browser lands on `checkout.paystack.com`, Paystack returns to `/_luran/checkout/return?reference=...`, the page goes `Confirming` then `Payment received`, the cart is emptied, and the order shows as a TEST order in the dashboard. Then record the real `authorization_url` shape in the backend guide. Never use live keys to try this.
 - **Publish the runtime:** the PR ships `parts.74966c6664c9.js`; published versions keep the runtime they were pinned to (the three older files stay), so existing sites change nothing. A version published afterwards gets the new runtime and can use the checkout. The return page always uses the **current** runtime.
 - **Roll back:** revert the PR. Pages pinned to the new runtime (published in between) would load without parts only if its file were deleted from the image: do not delete it; revert by shipping a newer runtime instead if any site was published on it.
@@ -134,6 +168,7 @@ Every refusal the buyer can see is worded as *what happened, then what to do* (`
 | `currency_not_supported` (422) | This shop cannot take payments in its currency online yet. Please contact the shop to order another way. |
 | `empty_cart` / `too_many_items` (422) | Your cart is empty. Add an item first. / Your cart has more than 40 different items. Remove some, and order the rest separately. |
 | `order_too_large` / `not_purchasable` (422) | This order is too large to pay for online... / One of the items cannot be paid for online. Please contact the shop to order it. |
+| `price_changed` (409) | The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again. (The new total is a new order, so someone who paid and went back could pay twice; the wait-a-minute notice says the same. The API's own message is unchanged.) |
 | `payments_test_mode` (409) | This shop is not taking real payments yet. Please contact the shop to order. |
 | `payments_not_configured` (409) | This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order. |
 | `payments_unavailable` (503) | This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order. |

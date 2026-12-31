@@ -113,3 +113,21 @@ sudo install -m 644 /root/05-luran-sites-default.conf.before-custom-domains /etc
 sudo nginx -t && sudo systemctl reload nginx
 ```
 Customer domains then fail at the handshake; our sites domain and the API are unaffected. If the sites vhost misbehaves, copy `/root/luran-sites-staging.before-custom-domains` back over `/etc/nginx/sites-available/luran-sites-staging` and reload. The certificates may stay; to remove one: `sudo certbot delete --cert-name luran-custom-<name>` (**never any other name**: this machine holds other projects' certificates).
+
+## 7. The secure (checkout) address
+
+Buyers type their details on a second address of each shop. **You install nothing for it**: no DNS record, certificate, nginx file or setting of ours. `deploy/edge-rehearsal.sh` (step 1c) proves the first row in CI.
+
+| Address | What covers it |
+|---|---|
+| `<slug>--secure.staging-sites.luranai.com` | the `*.staging-sites` DNS record, the wildcard certificate and `server_name *.staging-sites.luranai.com`. It is **one** label under the domain; keep it that way, a wildcard covers no more |
+| `secure.<customer domain>` | the customer adds the record the dashboard shows; the API then puts `secure.<domain>` in the certificate list and `luran-cert-sync` gets a certificate like for any other name (the catch-all serves it). Until then checkout stays on the first row |
+
+After the API and the renderer are deployed **together**, republish every staging site with a shop: a page published before still carries the old cart and gets "This shop's checkout has moved". Then check with the smoke site:
+```bash
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://smoke-live--secure.staging-sites.luranai.com/          # 303 https://smoke-live.staging-sites.luranai.com/
+curl -s -o /dev/null -w '%{http_code}\n' https://smoke-live--secure.staging-sites.luranai.com/anything                   # 404
+curl -sI https://smoke-live--secure.staging-sites.luranai.com/_luran/checkout | grep -iE '^HTTP|content-security|no-store'  # 503 (no shop on the smoke site) with form-action ... checkout.paystack.com
+```
+- The certificate list now holds up to one more name per active customer domain. At 10 requests a run, a large first batch takes several runs.
+- If the API's env sets `SITE_CHECKOUT_CALLBACK_TEMPLATE`, it must keep `{host}`, or Paystack returns buyers to the wrong address.

@@ -1,10 +1,12 @@
 // Run: npx tsx --test src/api/checkout.test.ts
-// The server side of paying: the answers the browser may see, the tenant coming from the host, and no buyer data in any log.
+// The server side of paying: the answers the browser may see, the calls behind the secure pages, the public routes that remain, and no
+// buyer data in any log.
 // The API is the local mock (src/api/mock-server.ts) shaped like docs/fe-integration-guide-site-payments.md; Paystack is never involved.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { CHECKOUT_COPY, cleanCheckoutRequest, idempotencyHeader, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
+import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
 import { createLimiter } from "./rate-limit";
+import type { Reply } from "./checkout";
 import { createMockApi } from "./mock-server";
 
 // ---------------------------------------------------------------- pure mapping
@@ -61,6 +63,8 @@ test("mapCheckoutCreate: every refusal is plain words that say what to do; codes
   assert.equal(e(409, "payments_test_mode").status, 409);
   assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet. Please contact the shop to order.");
   assert.match(msg(e(409, "payments_not_configured")), /has not connected a payment account yet/);
+  assert.equal(e(409, "price_changed").status, 409);
+  assert.equal(msg(e(409, "price_changed")), "The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again.");
   assert.equal(e(404, "site_not_found").status, 404);
   assert.match(msg(e(503, "payments_unavailable")), /payment account is not working right now/);
   assert.equal(e(413, "payload_too_large").status, 413);
@@ -142,11 +146,6 @@ test("the per-visitor limiter allows N a window, says when to retry, and forgets
   assert.ok(small.hit("k0", 1).ok, "the oldest keys were dropped, so the table stays bounded");
 });
 
-test("idempotencyHeader: the API's alphabet and length, anything else is dropped", () => {
-  for (const ok of ["a1b2c3d4", ["3f2504e0", "4f89", "41d3", "9a0c", "0305e82c3301"].join("-"), "A.b_c-d:e1", "x".repeat(100)]) assert.equal(idempotencyHeader(ok), ok);
-  for (const bad of [null, "", "short", "x".repeat(101), "has space 123", "semi;colon1", "new\nline123", "caf\u00e9-12345", "a/b/c/d/e/f"]) assert.equal(idempotencyHeader(bad), null, String(bad));
-});
-
 test("mapCheckoutCreate: the idempotency answers", () => {
   const e = (status: number, code: string, retry: string | null = null, extra: Record<string, unknown> = {}) => mapCheckoutCreate(status, { error: { code, message: "UPSTREAM TEXT", ...extra } }, retry);
   const msg = (r: { body: unknown }) => (r.body as { error: { message: string } }).error.message;
@@ -165,9 +164,12 @@ test("mapCheckoutCreate: the idempotency answers", () => {
   assert.equal(mapCheckoutCreate(201, { authorization_url: "https://checkout.paystack.com/a6335091", reference: "lo-cbc2262c6c975ecd7d429251a6335091" }, null).status, 201);
 });
 
-test("mapCheckoutConfig: only { enabled }; the API's currency and mode are not passed on", () => {
-  assert.deepEqual(mapCheckoutConfig(200, { enabled: true, currency: "NGN", mode_ok: true }, null).body, { enabled: true });
-  assert.deepEqual(mapCheckoutConfig(200, { enabled: false, currency: null, mode_ok: false }, null).body, { enabled: false });
+const SECURE_URL = "https://store-fashion--secure.localhost/_luran/checkout";
+
+test("mapCheckoutConfig: only { enabled, checkout_url }; the API's currency and mode are not passed on", () => {
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: true, currency: "NGN", mode_ok: true, checkout_url: SECURE_URL }, null).body, { enabled: true, checkout_url: SECURE_URL });
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: false, currency: null, mode_ok: false, checkout_url: null }, null).body, { enabled: false });
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: false, checkout_url: SECURE_URL }, null).body, { enabled: false }, "a closed shop has no address");
   assert.equal(mapCheckoutConfig(404, { error: { code: "site_not_found", message: "x" } }, null).status, 404);
   const limited = mapCheckoutConfig(429, { error: { code: "rate_limited" } }, "30");
   assert.equal(limited.status, 429);
@@ -179,22 +181,33 @@ test("mapCheckoutConfig: only { enabled }; the API's currency and mode are not p
   }
 });
 
+test("mapCheckoutConfig: without a secure address to go to, checkout is unavailable", () => {
+  for (const checkout_url of [undefined, null, "", "http://store-fashion--secure.localhost/_luran/checkout", "https://evil.test/_luran/checkout", "https://store-fashion.localhost/_luran/checkout", `${SECURE_URL}?x=1`, 7]) {
+    assert.deepEqual(mapCheckoutConfig(200, { enabled: true, checkout_url }, null).body, { enabled: false }, String(checkout_url));
+  }
+});
+
 // ---------------------------------------------------------------- the handlers against the mock API
 let api: ReturnType<typeof createMockApi>;
 let base = "";
-let createCheckout: (req: Request, host: string) => Promise<Response>;
+let sendCheckout: typeof import("./checkout-handlers").sendCheckout;
+let visitor: typeof import("./checkout-handlers").visitor;
+let oldPost: (req: Request, ctx: { params: Promise<{ host: string }> }) => Promise<Response>;
 let checkoutStatus: (req: Request, host: string) => Promise<Response>;
 let checkoutConfig: (req: Request, host: string, now?: number) => Promise<Response>;
 let resetConfigCache: () => void;
 const HOST = "store-fashion.localhost";
+const SECURE_HOST = "store-fashion--secure.localhost";
 const KEY = ["k", "test", "renderer", "key"].join("-"); // built in pieces: a test literal that merely looks like a secret
 const logs: string[] = [];
 const realError = console.error;
 const realLog = console.log;
 
 const BUYER = { name: "Ada Obi", phone: "+2348012345678", email: "ada@example.test", address: "12 Allen Avenue, Ikeja", note: "Call at the gate" };
-const post = (body: unknown, extra: Record<string, string> = {}, host = HOST) =>
-  createCheckout(new Request(`https://${host}/_luran/checkout`, { method: "POST", headers: { "content-type": "application/json", origin: `https://${host}`, "sec-fetch-site": "same-origin", ...extra }, body: typeof body === "string" ? body : JSON.stringify(body) }), host);
+/** What the secure page does with a cart (src/secure/checkout.ts): one upstream call for the secure host, answered as a browser may see it. */
+const send = (body: unknown, key: string | null = null, ip = "127.0.0.1", host = SECURE_HOST) => sendCheckout(host, ip, cleanCheckoutRequest(body)!, key);
+const errorOf = (r: Reply) => (r.body as { error: { code: string; message: string; details?: { fields?: Record<string, string> } } }).error;
+const referenceOf = (r: Reply) => (r.body as { reference: string }).reference;
 const cart = (items = [{ offering_id: "off_agbada", qty: 2 }]) => ({ items, buyer: BUYER });
 const status = (ref: string, host = HOST) => checkoutStatus(new Request(`https://${host}/_luran/checkout/status?reference=${encodeURIComponent(ref)}`, { headers: { "sec-fetch-site": "same-origin" } }), host);
 const ctl = (path: string, body: unknown = {}) => fetch(`${base}/__mock/${path}`, { method: "POST", body: JSON.stringify(body) });
@@ -205,7 +218,8 @@ before(async () => {
   base = `http://127.0.0.1:${port}`;
   Object.assign(process.env, { SITES_SOURCE: "api", LURAN_API_BASE: `${base}/api/v1`, RENDERER_KEY: KEY, SITES_DOMAIN: "localhost", NODE_ENV: "test" });
   delete process.env.RENDERER_CLIENT_IP_HEADER;
-  ({ createCheckout, checkoutStatus, checkoutConfig, resetConfigCache } = await import("./checkout-handlers"));
+  ({ sendCheckout, visitor, checkoutStatus, checkoutConfig, resetConfigCache } = await import("./checkout-handlers"));
+  ({ POST: oldPost } = await import("../app/lsb/checkout/[host]/route"));
   console.error = (...a: unknown[]) => void logs.push(a.map(String).join(" "));
   console.log = (...a: unknown[]) => void logs.push(a.map(String).join(" "));
 });
@@ -222,116 +236,108 @@ beforeEach(async () => {
   logs.length = 0;
 });
 
-test("a cart is priced by the API and the browser gets a Paystack URL and a reference, with no-store headers", async () => {
-  const r = await post(cart());
+test("a cart is priced by the API and the browser may see only a Paystack URL and a reference", async () => {
+  const r = await send(cart());
   assert.equal(r.status, 201);
-  const b = (await r.json()) as { authorization_url: string; reference: string };
+  const b = r.body as { authorization_url: string; reference: string };
   assert.match(b.authorization_url, /^https:\/\/checkout\.paystack\.com\//);
   assert.match(b.reference, /^lo-[0-9a-f]{32}$/);
   assert.deepEqual(Object.keys(b).sort(), ["authorization_url", "reference"]);
-  assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.equal(r.headers.get("referrer-policy"), "no-referrer");
   const stored = (await (await fetch(`${base}/__mock/orders`)).json()) as { host: string; amount_minor: number; buyer: Record<string, string> }[];
   assert.equal(stored.length, 1);
-  assert.equal(stored[0].host, HOST, "the tenant is the host the request came in on");
+  assert.equal(stored[0].host, SECURE_HOST);
   assert.equal(stored[0].amount_minor, 185000 * 2 * 100, "priced from the catalogue, in minor units");
   assert.equal(stored[0].buyer.email, BUYER.email);
 });
 
-test("the tenant is the host: a body or header naming another shop changes nothing, and an unknown host is 404", async () => {
-  const r = await post({ ...cart(), host: "evil.localhost", tenant_id: "x", site_id: "y" }, { "x-luran-host": "evil.localhost" });
-  assert.equal(r.status, 201);
-  const stored = (await (await fetch(`${base}/__mock/orders`)).json()) as { host: string }[];
-  assert.equal(stored[0].host, HOST);
-  const other = await post(cart(), {}, "nobody.localhost");
-  assert.equal(other.status, 404);
-  assert.equal(((await other.json()) as { error: { code: string } }).error.code, "shop_not_found");
+test("the mock API, like the API, refuses a new order whose expected total is not its own sum", async () => {
+  const wrong = await sendCheckout(SECURE_HOST, "127.0.0.1", { ...cleanCheckoutRequest(cart())!, expected_total_minor: 1 }, "price-key-0001");
+  assert.equal(wrong.status, 409);
+  assert.equal(errorOf(wrong).code, "price_changed");
+  const right = { ...cleanCheckoutRequest(cart())!, expected_total_minor: 185000 * 2 * 100 };
+  const made = await sendCheckout(SECURE_HOST, "127.0.0.1", right, "price-key-0002");
+  assert.equal(made.status, 201);
+  // A replay is the order already made, whatever the price is now.
+  const again = await sendCheckout(SECURE_HOST, "127.0.0.1", { ...right, expected_total_minor: 1 }, "price-key-0002");
+  assert.equal(referenceOf(again), referenceOf(made));
 });
 
-test("a spec site, an unpublished site and a down API never reach the checkout", async () => {
-  assert.equal((await post(cart(), {}, "glow-salon.localhost")).status, 404, "a spec site takes no payments here");
-  await ctl("state", { slug: "store-fashion", state: "unpublished" });
-  try {
-    assert.equal((await post(cart())).status, 404);
-  } finally {
-    await ctl("state", { slug: "store-fashion", state: "published" });
-  }
+test("the old public checkout is gone: 410 checkout_moved, and nothing is read or sent to the API", async () => {
+  const request = new Request(`https://${HOST}/_luran/checkout`, { method: "POST", headers: { "content-type": "application/json", origin: `https://${HOST}` }, body: JSON.stringify(cart()) });
+  const r = await oldPost(request, { params: Promise.resolve({ host: HOST }) });
+  assert.equal(r.status, 410);
+  const { error } = (await r.json()) as { error: { code: string; message: string } };
+  assert.equal(error.code, "checkout_moved");
+  // A published version keeps the runtime it was published with, so a refresh alone may change nothing.
+  assert.equal(error.message, "This shop's checkout has moved. Refresh the page. If you still see this, contact the shop to order.");
+  assert.ok(error.message.length <= 200, "what the checkout part shows");
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(request.bodyUsed, false, "the buyer's details are not even read");
+  assert.equal((await orders()).length, 0);
+  assert.deepEqual(logs, []);
 });
 
 test("errors from the API reach the buyer as the guide's plain messages", async () => {
-  const msg = async (r: Response) => ((await r.json()) as { error: { code: string; message: string } }).error;
-  let r = await post(cart([{ offering_id: "off_agbada", qty: 0 }]));
+  let r = await send(cart([{ offering_id: "off_agbada", qty: 0 }]));
   assert.equal(r.status, 422);
-  assert.deepEqual(await msg(r), { code: "invalid_quantity", message: CHECKOUT_COPY.invalid_quantity });
-  r = await post(cart([{ offering_id: "off_nope", qty: 1 }]));
-  assert.deepEqual(await msg(r), { code: "unknown_offering", message: CHECKOUT_COPY.unknown_offering });
-  r = await post(cart([{ offering_id: "off_senator", qty: 1 }]));
+  assert.deepEqual(errorOf(r), { code: "invalid_quantity", message: CHECKOUT_COPY.invalid_quantity });
+  r = await send(cart([{ offering_id: "off_nope", qty: 1 }]));
+  assert.deepEqual(errorOf(r), { code: "unknown_offering", message: CHECKOUT_COPY.unknown_offering });
+  r = await send(cart([{ offering_id: "off_senator", qty: 1 }]));
   assert.equal(r.status, 422);
-  assert.match((await msg(r)).message, /is not available right now/);
-  r = await post({ items: [], buyer: BUYER });
-  assert.equal((await msg(r)).code, "empty_cart");
-  r = await post({ ...cart(), buyer: { name: "", phone: "12", email: "x" } });
+  assert.match(errorOf(r).message, /is not available right now/);
+  r = await send({ items: [], buyer: BUYER });
+  assert.equal(errorOf(r).code, "empty_cart");
+  r = await send({ ...cart(), buyer: { name: "", phone: "12", email: "x" } });
   assert.equal(r.status, 422);
-  const v = (await r.json()) as { error: { code: string; details: { fields: Record<string, string> } } };
-  assert.equal(v.error.code, "validation_failed");
-  assert.deepEqual(v.error.details.fields, { name: "required", phone: "invalid", email: "invalid" });
+  assert.equal(errorOf(r).code, "validation_failed");
+  assert.deepEqual(errorOf(r).details!.fields, { name: "required", phone: "invalid", email: "invalid" });
   await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
-  r = await post(cart());
+  r = await send(cart());
   assert.equal(r.status, 409);
-  assert.deepEqual(await msg(r), { code: "payments_not_configured", message: CHECKOUT_COPY.payments_not_configured });
+  assert.deepEqual(errorOf(r), { code: "payments_not_configured", message: CHECKOUT_COPY.payments_not_configured });
   await ctl("payments", { slug: "store-fashion", mode: "test_mode" });
-  assert.equal((await msg(await post(cart()))).code, "payments_test_mode");
+  assert.equal(errorOf(await send(cart())).code, "payments_test_mode");
 });
 
 test("the API's own rate limit (6 a minute) comes through as 429 with Retry-After", async () => {
-  await ctl("payments", { slug: "store-fashion", mode: "ok" });
-  let last: Response | null = null;
-  for (let i = 0; i < 7; i++) {
-    (globalThis as unknown as { __lsCheckoutLimits?: unknown }).__lsCheckoutLimits = undefined; // isolate: this asserts the API's limit, not the renderer's
-    last = await post(cart());
-  }
+  let last: Reply | null = null;
+  for (let i = 0; i < 7; i++) last = await send(cart());
   assert.equal(last!.status, 429);
-  assert.equal(last!.headers.get("retry-after"), "60");
+  assert.equal(last!.retryAfter, "60");
 });
+
+const from = (headers: Record<string, string> = {}) => new Request(`https://${SECURE_HOST}/_luran/checkout`, { headers });
+const stopOf = (who: ReturnType<typeof visitor>) => ("stop" in who ? who.stop : null);
 
 test("the renderer's own per-visitor limit answers 429 before the API is asked", async () => {
-  const seen: number[] = [];
-  for (let i = 0; i < 12; i++) seen.push((await post({ items: "x" })).status); // a body that is not a cart never reaches the limiter or the API
-  assert.ok(seen.every((s) => s === 422), "refused before it costs anything");
-  const lim = (await import("./rate-limit")).checkoutLimits();
-  for (let i = 0; i < 12; i++) lim.create.hit(`${HOST}|127.0.0.1`);
-  const r = await post(cart());
-  assert.equal(r.status, 429);
-  assert.ok(Number(r.headers.get("retry-after")) >= 1);
+  for (let i = 0; i < 10; i++) assert.ok("ip" in visitor(from(), SECURE_HOST, "create"));
+  const stop = stopOf(visitor(from(), SECURE_HOST, "create"))!;
+  assert.equal(stop.status, 429);
+  assert.ok(Number(stop.retryAfter) >= 1);
 });
 
-test("a cross-site post, a non-JSON post and an oversized post are refused", async () => {
-  assert.equal((await post(cart(), { "sec-fetch-site": "cross-site", origin: "https://evil.test" })).status, 403);
-  assert.equal((await post(cart(), { "content-type": "text/plain" })).status, 415);
-  assert.equal((await post("x".repeat(20_000))).status, 413);
-  assert.equal((await post("{not json")).status, 422);
-});
-
-test("the visitor's IP only comes from the operator's header: a forged one is not used, and production without one refuses", async () => {
+test("the visitor's IP only comes from the operator's header: a forged one is not used, and production without one refuses", () => {
   const prod = process.env.NODE_ENV;
   Object.assign(process.env, { NODE_ENV: "production" });
   try {
-    const r = await post(cart(), { "x-forwarded-for": "198.51.100.9", "x-luran-client-ip": "198.51.100.9" });
-    assert.equal(r.status, 503, "RENDERER_CLIENT_IP_HEADER is unset: refuse rather than guess");
+    const who = visitor(from({ "x-forwarded-for": "198.51.100.9", "x-luran-client-ip": "198.51.100.9" }), SECURE_HOST, "create");
+    assert.equal(stopOf(who)!.status, 503, "RENDERER_CLIENT_IP_HEADER is unset: refuse rather than guess");
   } finally {
     Object.assign(process.env, { NODE_ENV: prod });
   }
   process.env.RENDERER_CLIENT_IP_HEADER = "x-real-ip";
   try {
-    assert.equal((await post(cart())).status, 400, "header missing");
-    assert.equal((await post(cart(), { "x-real-ip": "203.0.113.7" })).status, 201);
+    assert.equal(stopOf(visitor(from(), SECURE_HOST, "create"))!.status, 400, "header missing");
+    assert.deepEqual(visitor(from({ "x-real-ip": "203.0.113.7" }), SECURE_HOST, "create"), { ip: "203.0.113.7" });
   } finally {
     delete process.env.RENDERER_CLIENT_IP_HEADER;
   }
 });
 
 test("status: one order's state, the buyer's name dropped; unknown, malformed and other hosts' references are the same 404", async () => {
-  const ref = ((await (await post(cart())).json()) as { reference: string }).reference;
+  const ref = referenceOf(await send(cart()));
   let r = await status(ref);
   assert.equal(r.status, 200);
   const body = (await r.json()) as { order: Record<string, unknown> };
@@ -351,12 +357,10 @@ test("status: one order's state, the buyer's name dropped; unknown, malformed an
 });
 
 test("no buyer data, reference or key is written to any log, and none is sent back to the browser", async () => {
-  await ctl("payments", { slug: "store-fashion", mode: "ok" });
-  const ok = await post(cart());
-  const ref = ((await ok.json()) as { reference: string }).reference;
+  const ref = referenceOf(await send(cart()));
   await status(ref);
   await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
-  const bodies = [await (await post(cart())).text(), await (await post({ ...cart(), buyer: { ...BUYER, name: "" } })).text(), await (await status(ref)).text()];
+  const bodies = [JSON.stringify(await send(cart())), JSON.stringify(await send({ ...cart(), buyer: { ...BUYER, name: "" } })), await (await status(ref)).text()];
   await ctl("state", { slug: "store-fashion", state: "down" });
   const all = logs.join("\n") + bodies.join("\n");
   for (const secret of [BUYER.name, BUYER.phone, BUYER.email, BUYER.address, BUYER.note, KEY, ref]) assert.ok(!logs.join("\n").includes(secret), `a log line contains ${secret.slice(0, 6)}...`);
@@ -366,17 +370,18 @@ test("no buyer data, reference or key is written to any log, and none is sent ba
 });
 
 // ---------------------------------------------------------------- the config route (may this shop show a cart?)
+const ON = { enabled: true, checkout_url: SECURE_URL };
 const config = (host = HOST, now?: number, headers: Record<string, string> = {}) => checkoutConfig(new Request(`https://${host}/_luran/checkout/config`, { headers: { "sec-fetch-site": "same-origin", ...headers } }), host, now);
 
-test("config: { enabled } from the API, asked for this host only, and cached for a minute per host", async () => {
+test("config: { enabled, checkout_url } from the API, asked for this host only, and cached for a minute per host", async () => {
   const t0 = 1_000_000;
   const r = await config(HOST, t0);
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { enabled: true });
+  assert.deepEqual(await r.json(), ON);
   assert.equal(r.headers.get("cache-control"), "public, max-age=60", "the same for every visitor of a host: it may be kept a minute");
   // the owner removes the keys: the cached answer holds for 60 s, then the new one shows
   await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
-  assert.deepEqual(await (await config(HOST, t0 + 59_000)).json(), { enabled: true }, "still the cached answer");
+  assert.deepEqual(await (await config(HOST, t0 + 59_000)).json(), ON, "still the cached answer");
   assert.deepEqual(await (await config(HOST, t0 + 61_000)).json(), { enabled: false }, "refreshed after a minute");
   await ctl("payments", { slug: "store-fashion", mode: "test_mode" });
   assert.deepEqual(await (await config(HOST, t0 + 130_000)).json(), { enabled: false }, "test keys on a published site: no cart");
@@ -387,7 +392,7 @@ test("config: a spec site, an unknown host and a down API; nothing but { enabled
   assert.equal((await config("nobody.localhost")).status, 404);
   const ok = await config(HOST, 5_000_000);
   const text = await ok.text();
-  assert.equal(text, JSON.stringify({ enabled: true }), "no currency, no mode_ok, nothing else");
+  assert.equal(text, JSON.stringify(ON), "no currency, no mode_ok, nothing else");
   assert.equal((await config("nobody.localhost")).headers.get("cache-control"), "no-store", "only a clean answer is cacheable");
   assert.ok(!text.includes(KEY));
   await ctl("state", { slug: "store-fashion", state: "down" });
@@ -403,7 +408,7 @@ test("config: errors are not cached (a failed answer is asked again), and the re
   resetConfigCache();
   await config(HOST, 1);
   await ctl("state", { slug: "store-fashion", state: "published" });
-  assert.deepEqual(await (await config(HOST, 2)).json(), { enabled: true }, "the failure was not remembered");
+  assert.deepEqual(await (await config(HOST, 2)).json(), ON, "the failure was not remembered");
   const codes: number[] = [];
   for (let i = 0; i < 70; i++) codes.push((await config(HOST, 3 + i)).status);
   assert.ok(codes.includes(429), "60 a minute per visitor");
@@ -414,36 +419,29 @@ test("config: errors are not cached (a failed answer is asked again), and the re
 const KEY1 = ["3f2504e0", "4f89", "41d3", "9a0c", "0305e82c3301"].join("-"); // a UUID-shaped test value, built in pieces
 const orders = async () => (await (await fetch(`${base}/__mock/orders`)).json()) as { reference: string }[];
 
-test("idempotency: the same key and cart is the same order, a different cart under it is refused, a bad key is dropped", async () => {
-  const a = await post(cart(), { "idempotency-key": KEY1 });
-  const first = (await a.json()) as { reference: string; authorization_url: string };
+test("idempotency: the same key and cart is the same order, a different cart under it is refused", async () => {
+  const a = await send(cart(), KEY1);
   assert.equal(a.status, 201);
-  const b = await post(cart(), { "idempotency-key": KEY1 });
+  const b = await send(cart(), KEY1);
   assert.equal(b.status, 201);
-  assert.deepEqual(await b.json(), first, "a replay answers the same order");
+  assert.deepEqual(b.body, a.body, "a replay answers the same order");
   assert.equal((await orders()).length, 1, "one order, not two");
-  // a different cart under the same key
-  const c = await post(cart([{ offering_id: "off_agbada", qty: 3 }]), { "idempotency-key": KEY1 });
+  const c = await send(cart([{ offering_id: "off_agbada", qty: 3 }]), KEY1);
   assert.equal(c.status, 422);
-  const cb = (await c.json()) as { error: { code: string; message: string } };
-  assert.equal(cb.error.code, "idempotency_key_reused");
-  assert.equal(cb.error.message, "Your cart changed. Please try paying again.");
-  // a key the renderer does not forward: the order is made without one, never refused for the bad key
-  const d = await post(cart(), { "idempotency-key": "short" });
-  assert.equal(d.status, 201);
-  assert.notEqual(((await d.json()) as { reference: string }).reference, first.reference);
+  assert.equal(errorOf(c).code, "idempotency_key_reused");
+  assert.equal(errorOf(c).message, "Your cart changed. Please try paying again.");
   // another visitor with the same key gets their own order
-  const e = await post(cart(), { "idempotency-key": KEY1, "x-real-ip": "203.0.113.77" });
+  const e = await send(cart(), KEY1, "203.0.113.77");
   assert.equal(e.status, 201);
+  assert.notEqual(referenceOf(e), referenceOf(a));
 });
 
 test("idempotency: checkout_in_progress comes back as 409 with a short Retry-After, and the same request then succeeds", async () => {
   await ctl("idempotency", { inProgressOnce: true });
-  const a = await post(cart(), { "idempotency-key": KEY1 });
+  const a = await send(cart(), KEY1);
   assert.equal(a.status, 409);
-  assert.equal(a.headers.get("retry-after"), "2");
-  assert.equal(((await a.json()) as { error: { code: string } }).error.code, "checkout_in_progress");
-  const b = await post(cart(), { "idempotency-key": KEY1 });
-  assert.equal(b.status, 201);
+  assert.equal(a.retryAfter, "2");
+  assert.equal(errorOf(a).code, "checkout_in_progress");
+  assert.equal((await send(cart(), KEY1)).status, 201);
   assert.equal((await orders()).length, 1);
 });

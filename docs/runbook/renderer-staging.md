@@ -185,6 +185,8 @@ SMOKE_SITES_DOMAIN=staging-sites.luranai.com SMOKE_SSH=<user>@<vps> SMOKE_REQUIR
 ```
 Expected: `RESULT: 22 passed, 0 failed, 0 skipped` (the exact number is printed). The last section (F) is the one that proves the API stored YOUR address and not nginx's, a Docker gateway's or Cloudflare's: it runs `scripts/check_smoke_client_ip.py` inside `luran_staging_api` over ssh, compares keyed hashes, and prints no address. Without `SMOKE_SSH` it prints `SKIP`, and the run does **not** prove the real client address. Run it **once** per change, not in a loop: the form check uses 9 of the 30 posts per visitor address per site per day that the API allows. Before DNS has propagated, point it at the VPS: `SMOKE_CONNECT_TO=":443:<vps-ip>:443 :80:<vps-ip>:80"` (add `SMOKE_INSECURE_TLS=1` only if the certificate is not installed yet).
 
+Each shop also has a **secure (checkout) address**, `<slug>--secure.staging-sites.luranai.com`, already covered by Step 3's wildcard record and Step 4's certificate. Its checks, and what a deploy that changes checkout needs, are in `docs/runbook/custom-domains-edge.md`, section 7.
+
 What each part proves is in the header of `deploy/smoke-staging.sh`. The forged-IP part (D) is the one to read if it fails: it means a header a visitor sent changed who the API thinks they are.
 
 ### Step 9: editor preview for the dashboard (optional; lead and owner, after Step 6)
