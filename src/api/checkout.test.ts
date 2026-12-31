@@ -64,7 +64,7 @@ test("mapCheckoutCreate: every refusal is plain words that say what to do; codes
   assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet. Please contact the shop to order.");
   assert.match(msg(e(409, "payments_not_configured")), /has not connected a payment account yet/);
   assert.equal(e(409, "price_changed").status, 409);
-  assert.equal(msg(e(409, "price_changed")), "The price of something in your cart changed. Check the new total, then pay.");
+  assert.equal(msg(e(409, "price_changed")), "The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again.");
   assert.equal(e(404, "site_not_found").status, 404);
   assert.match(msg(e(503, "payments_unavailable")), /payment account is not working right now/);
   assert.equal(e(413, "payload_too_large").status, 413);

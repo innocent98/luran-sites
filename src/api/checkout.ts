@@ -54,7 +54,7 @@ export function cleanCheckoutRequest(body: unknown): { items: { offering_id: str
 
 // ---------------------------------------------------------------- what the API answers, as the browser may see it
 /**
- * What the buyer reads for each refusal: what happened and what to do next, in plain words (no codes, no jargon, one or two sentences,
+ * What the buyer reads for each refusal: what happened and what to do next, in plain words (no codes, no jargon, a few short sentences,
  * under the 200 characters the checkout part shows). Codes and statuses are the API's contract and never change with the wording;
  * docs/sop/site-builder-naming-checkout.md in the API repo lists every code against its message.
  */
@@ -74,7 +74,7 @@ export const CHECKOUT_COPY = {
   payments_unavailable: "This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order.",
   payment_provider_refused: "The payment service did not accept this order. The total may be very small, or the shop's account may not take this currency. Please contact the shop.",
   payment_provider_unreachable: "We could not reach the payment service. You have not been charged. Please try again in a minute.",
-  price_changed: "The price of something in your cart changed. Check the new total, then pay.",
+  price_changed: "The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again.",
   checkout_in_progress: "Your payment is still being set up. One moment.",
   rate_limited: "Too many attempts. Wait a minute, then try again.",
   checkout_busy: "You already have unpaid orders open. Finish paying for one, or try again in about ten minutes.",

@@ -309,6 +309,9 @@ test("the API's `price_changed` but no newer catalogue to show yet: told to wait
   const html = await res.text();
   assert.match(html, /price of something in your cart changed/);
   assert.match(html, /Wait a minute/);
+  const notice = /<p class="notice error" role="alert">([^<]*)<\/p>/.exec(html)?.[1] ?? "";
+  assert.match(notice, /If you have already paid, do not pay again\./, "Pay would make a second order");
+  assert.ok(notice.length <= 200, `${notice.length} characters`);
   assert.ok(!html.includes("UPSTREAM"));
   assert.equal(field(html, "total"), "19000000");
   assert.equal(field(html, "key"), form.key);

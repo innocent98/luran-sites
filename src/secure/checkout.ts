@@ -34,7 +34,7 @@ const REFUSED = "We could not accept that, and nothing was charged. Open the che
 const CHECK_FIELDS = "Please check the highlighted fields.";
 const PRESS_AGAIN = "Press Pay now again in a few seconds."; // nothing here updates by itself
 /** The API says the price changed and there is no newer catalogue to show it from yet. */
-const PRICE_WAIT = "The price of something in your cart changed, and nothing was charged. Wait a minute, then press Pay now again to see the new total.";
+const PRICE_WAIT = "The price of something in your cart changed, and nothing was charged. Wait a minute, then press Pay now again to see the new total. If you have already paid, do not pay again.";
 
 // ---------------------------------------------------------------- the cart
 

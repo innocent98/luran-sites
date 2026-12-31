@@ -168,7 +168,7 @@ Every refusal the buyer can see is worded as *what happened, then what to do* (`
 | `currency_not_supported` (422) | This shop cannot take payments in its currency online yet. Please contact the shop to order another way. |
 | `empty_cart` / `too_many_items` (422) | Your cart is empty. Add an item first. / Your cart has more than 40 different items. Remove some, and order the rest separately. |
 | `order_too_large` / `not_purchasable` (422) | This order is too large to pay for online... / One of the items cannot be paid for online. Please contact the shop to order it. |
-| `price_changed` (409) | The price of something in your cart changed. Check the new total, then pay. |
+| `price_changed` (409) | The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again. (The new total is a new order, so someone who paid and went back could pay twice; the wait-a-minute notice says the same. The API's own message is unchanged.) |
 | `payments_test_mode` (409) | This shop is not taking real payments yet. Please contact the shop to order. |
 | `payments_not_configured` (409) | This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order. |
 | `payments_unavailable` (503) | This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order. |
