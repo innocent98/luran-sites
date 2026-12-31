@@ -185,5 +185,7 @@ SOP: `docs/sop/site-checkout-part.md` ("The cart hands over"). Branch `feature/s
 - [x] Checkout and return pages as plain HTML forms, no script (2026-12-31, mock API)
 - [x] The cart drawer asks for nothing and hands over to `checkout_url`; `?ordered=1` empties the cart; the public POST answers 410; a domain starting with `secure` stays a website (2026-12-31, mock API)
 - [x] Security review, renderer findings I2, M5, M6 and the 410 wording (2026-12-31, mock API); M1 and the API findings are tracked in the API repo
-- [ ] Proof against the real API on a secure host, evidence redone (A5)
+- [x] Proof (A5, 2026-12-31): the API side captured from the real app (API repo); renderer screenshots and HTTP captures redone against the mock; server owner's notes in `docs/runbook/custom-domains-edge.md` section 7
+- [ ] Edge rehearsal step 1c for the secure host: written, first run is CI
+- [ ] Renderer and real API together on a secure host (staging, after both are deployed and shops republished)
 - [ ] Deploy with the API, then republish staging sites (older published versions keep the old drawer)

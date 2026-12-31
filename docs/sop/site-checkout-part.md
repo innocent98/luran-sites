@@ -47,7 +47,7 @@ Tenants take real payments with their OWN Paystack keys (design 5.6): Luran pric
 | `src/bundle/{assemble,serve}.ts`, `src/api/security-headers.ts` | `assembleCheckoutReturn`, `checkoutReturnResponse`, `checkoutReturnHeaders` |
 | `src/api/mock-server.ts` | checkout and return endpoints of the mock API, shaped like the backend guide, with controls |
 | `public/parts/parts.74966c6664c9.js`, `manifest.json` | the new runtime; the three older hashes stay (pinning) |
-| `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts`, `docs/evidence/site-checkout-part/` | screenshots (360 and 1280) and real HTTP captures |
+| `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts`, `docs/evidence/site-checkout-part/` | screenshots (360 and 1280) and real HTTP captures, redone 2026-12-31 for the secure address |
 
 ## FE / Backend integration
 
@@ -59,7 +59,7 @@ Tenants take real payments with their OWN Paystack keys (design 5.6): Luran pric
 
 `{host}` is the Host header the buyer is on (platform subdomain or custom domain), as the backend expects.
 
-### What the renderer exposes to the browser (real captures: `docs/evidence/site-checkout-part/http-captures.json`, from `next dev` against the mock API)
+### What the renderer exposes to the browser (before the secure address; today's captures: `docs/evidence/site-checkout-part/http-captures.json`, from `next dev` against the mock API)
 | Call | Success | Errors the browser handles |
 |---|---|---|
 | `POST /_luran/checkout` | `201 {"authorization_url":"https://checkout.paystack.com/<id>","reference":"lo-<32 hex>"}` | `422 validation_failed` with `details.fields`; `422` with `invalid_quantity` `unknown_offering` `offering_unavailable` `mixed_currency` `currency_not_supported` `empty_cart` `too_many_items` `order_too_large` `not_purchasable` `invalid_cart`; `409 payments_test_mode`/`payments_not_configured`; `409 checkout_in_progress` with `Retry-After` (1 to 10) and `details.retryAfterSeconds`; `422 idempotency_key_reused`/`invalid_idempotency_key`; `404 shop_not_found`; `429 rate_limited`/`checkout_busy` with `Retry-After`; `502 payment_provider_error`/`checkout_unavailable`; `503`; `403`, `415`, `413`, `405`. All `{"error":{"code","message"[,"details"]}}`, `Cache-Control: no-store` |
@@ -94,7 +94,7 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | Proxy routing, methods, internal prefixes unreachable, the query kept for status and dropped for the page | `src/proxy-checkout.test.ts` | pass |
 | Return page: current runtime, headers, noindex, no inline script, no widget | `src/bundle/checkout-return.test.ts` | pass |
 | In Chromium under the **exact** bundle CSP: add to cart, drawer, quantity, buyer form, the exact request body (no price), redirect to Paystack with **zero CSP violations and zero requests outside the origin except that navigation**; HTML names as text; empty/damaged cart; quantity clamps; 40-line cap; currency refusal; WhatsApp follows the cart; order on chat; every error shown as plain text; redirect rejections; double click; preview sends nothing; return states `pending→paid`, `failed`, `expired`, `mismatch`, 2-minute stop and "Check again", unknown/missing/odd reference, retry after errors, reference never leaves the origin | `src/parts/checkout.browser.test.ts` (polling on the browser's fake clock) and `src/parts/parts.browser.test.ts` | pass |
-| Through `next dev` + the mock API: the real routes, headers and pages | `docs/evidence/site-checkout-part/http-captures.json`, screenshots at 360 and 1280 (`shop-cart-button-*`, `drawer-*`, `drawer-errors-*`, `drawer-filled-*`, `return-{pending,paid,failed,expired,mismatch,timeout,missing}-*`), `run-notes.txt` (no CSP violation, only Paystack left the origin) | pass |
+| Through `next dev` + the mock API: the real routes, headers and pages (redone 2026-12-31) | `docs/evidence/site-checkout-part/http-captures.json`; screenshots at 360 and 1280 (`shop-cart-button-*`, `drawer-*`, `secure-checkout-*`, `secure-errors-*`, `secure-return-{pending,paid,failed,expired,mismatch,missing}-*`); `run-notes.txt` (no CSP violation, no script on the secure address, Paystack never contacted, the way back empties the cart) | pass |
 | Existing CSP, headers and pinning tests | `src/api/security-headers.test.ts`, `src/bundle/{serve,assemble,parts-serve}.test.ts`, `src/proxy-bundle.test.ts`, `src/parts/{guard,logic}.test.ts`: unchanged and passing | pass |
 | **A real payment through Paystack TEST mode, the real `authorization_url`, the redirect back, the real return states** | not possible without the backend merge and TEST keys | **NOT VERIFIED LIVE** |
 | The renderer against the real backend (real error bodies, real `Retry-After`, real `X-Luran-Client-Ip` handling) | the backend PR is not merged | **NOT VERIFIED LIVE** (the mock follows the guide, which itself says some shapes are pending real captures) |
@@ -117,11 +117,11 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 
 **A domain that starts with `secure`.** `secure.com.ng` is an ordinary website. When the secure-host lookup answers the API's 404 for a `secure.` name, the proxy handles it as any public host. A `--secure` label never does. If the lookup cannot answer and nothing is cached, a `secure.` name gets a 503.
 
-**Verified** against the mock API only: `checkout.browser.test.ts` (Chromium, exact bundle CSP, every outside host stopped), `cart`/`config`/`pay`/`checkout` unit tests, `secure/*.test.ts`, `proxy*.test.ts`. **Not verified** against the real API on a secure host (task A5).
+**Verified** against the mock API only: `checkout.browser.test.ts` (Chromium, exact bundle CSP, every outside host stopped), `cart`/`config`/`pay`/`checkout` unit tests, `secure/*.test.ts`, `proxy*.test.ts`. **Not verified:** the renderer and the real API together (the API side alone was captured from the real app, API repo).
 
 **Operate / roll back.** Runtime `parts.71cf05df10ef.js`. A published version keeps the runtime it was published with, so it still shows the old form and gets the 410 (which says to contact the shop if a refresh does not help): republish staging sites after deploying. Deploy with the API that returns `checkout_url`, or carts on newly published versions disappear.
 
-**Follow-ups.** `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts` and `docs/evidence/site-checkout-part/` still show the old drawer and the old POST; redo them with A5's live proof.
+**Proof (A5).** `deploy/edge-rehearsal.sh` step 1c sends the platform secure host through the real nginx files to the image (checkout page 200 with its headers, `/` to the shop, tenant paths 404); it first runs in CI (no Docker where it was written; the same checks passed against `next dev` + the rehearsal mock). The evidence scripts and folder were redone, not removed: they are the only browser proof of the buyer's whole way. What the server owner does: `docs/runbook/custom-domains-edge.md`, section 7. The API side (real app, real captures): the API repo's `docs/sop/site_secure_checkout.md`.
 
 ## Security review fixes (2026-12-31)
 | Finding | What changed |
@@ -141,7 +141,7 @@ The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its pa
 Lesson for the next part that fetches from the page: a QA-visible endpoint is added to the seeded renderer in the same change.
 
 ## Operate / roll back
-- **Run the evidence:** `npx tsx scripts/mock-api.ts` and `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100`, then `npx tsx scripts/checkout-evidence.ts` and `scripts/checkout-captures.ts`. The evidence script waits 65 s between the two sizes (the status limiter).
+- **Run the evidence:** `npx tsx scripts/mock-api.ts` and `SITES_SOURCE=api LURAN_API_BASE=http://127.0.0.1:4010/api/v1 RENDERER_KEY=mock-renderer-key SITES_DOMAIN=localhost npx next dev -p 3100 -H localhost`, then `npx tsx scripts/checkout-captures.ts` and `scripts/checkout-evidence.ts`.
 - **Verify with Paystack TEST keys (owner, later):** merge the backend PR; in the dashboard save TEST keys under Settings > Payments; on a non-production environment run one checkout with Paystack's TEST card and confirm: the browser lands on `checkout.paystack.com`, Paystack returns to `/_luran/checkout/return?reference=...`, the page goes `Confirming` then `Payment received`, the cart is emptied, and the order shows as a TEST order in the dashboard. Then record the real `authorization_url` shape in the backend guide. Never use live keys to try this.
 - **Publish the runtime:** the PR ships `parts.74966c6664c9.js`; published versions keep the runtime they were pinned to (the three older files stay), so existing sites change nothing. A version published afterwards gets the new runtime and can use the checkout. The return page always uses the **current** runtime.
 - **Roll back:** revert the PR. Pages pinned to the new runtime (published in between) would load without parts only if its file were deleted from the image: do not delete it; revert by shipping a newer runtime instead if any site was published on it.

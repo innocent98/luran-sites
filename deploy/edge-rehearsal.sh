@@ -8,6 +8,7 @@
 #   - the client IP the API saw for every stored form entry is ONE real address, never one of the forged ones;
 #   - CONTROL EXPERIMENT: with an edge that trusts the inbound X-Real-IP, the same smoke FAILS the forged-IP check, so a pass above
 #     is not vacuous;
+#   - the secure address (<slug>--secure.<domain>) goes through the sites vhost: the checkout page with its headers, and no tenant path;
 #   - inbound X-Luran-* / X-Renderer-Key never reach the renderer (a tiny echo upstream behind the same proxy include records them);
 #   - customer domains (luran-sites-custom.conf, the catch-all): a name with a certificate in customer-certs/ is served over TLS and
 #     reaches the renderer with that Host, plain http goes to https, the ACME challenge is answered, any other name gets nothing;
@@ -164,6 +165,35 @@ answer="$(curl -s --max-time 5 -H 'Host: www.shop.test' "http://127.0.0.1:$HTTP_
 empty_reply_http localhost
 empty_reply_http under_score.test
 echo "ok: http goes to https, the challenge is served, an unusable name gets no reply"
+
+echo; echo "== 1c. the secure address: <slug>--secure.$DOMAIN is under the wildcard, serves Luran's checkout page and nothing of the tenant's"
+SECURE_HOST="store-fashion--secure.$DOMAIN"
+# --cacert, not -k: the wildcard certificate has to cover this name.
+secure_curl() { curl -sS --max-time 15 --cacert "$WORK/le/fullchain.pem" --connect-to "$SECURE_HOST:443:127.0.0.1:$TLS_PORT" "$@"; }
+code="$(secure_curl -D "$WORK/secure.raw" -o "$WORK/secure.html" -w '%{http_code}' "https://$SECURE_HOST/_luran/checkout?items=off_agbada:1" || true)"
+[ "$code" = "200" ] || fail "the checkout page on $SECURE_HOST answered '$code'"
+tr -d '\r' < "$WORK/secure.raw" > "$WORK/secure.headers"
+for header in \
+  "content-security-policy: default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https://res.cloudinary.com https://images.unsplash.com https://cdn.pixabay.com; form-action 'self' https://checkout.paystack.com; base-uri 'none'; frame-ancestors 'none'" \
+  "cross-origin-opener-policy: same-origin" \
+  "referrer-policy: no-referrer" \
+  "cache-control: no-store" \
+  "x-content-type-options: nosniff" \
+  "x-robots-tag: noindex" \
+  "strict-transport-security: max-age=31536000"; do
+  grep -qixF "$header" "$WORK/secure.headers" || { cat "$WORK/secure.headers" >&2; fail "the checkout page is missing the header: $header"; }
+done
+grep -qi '^set-cookie: __Host-luran_csrf=' "$WORK/secure.headers" || fail "the checkout page set no __Host- token cookie"
+grep -qF '<form method="post" action="/_luran/checkout">' "$WORK/secure.html" || fail "the checkout page has no form"
+if grep -qi '<script' "$WORK/secure.html"; then fail "there is a script on the secure address"; fi
+got="$(secure_curl -o /dev/null -w '%{http_code} %{redirect_url}' "https://$SECURE_HOST/" || true)"
+[ "$got" = "303 https://store-fashion.$DOMAIN/" ] || fail "/ on the secure address answered '$got', expected a 303 to the shop"
+# (GETs only: the smoke above has used up the form rate limit, which would answer 429 before the renderer is asked)
+for tenant in /hello /shop /_luran/data/products /_luran/widget.js /_luran/forms/enquiry/start /assets/x.png /_next/static/x.js; do
+  got="$(secure_curl -o /dev/null -w '%{http_code}' "https://$SECURE_HOST$tenant" || true)"
+  [ "$got" = "404" ] || fail "$tenant on the secure address answered $got, expected 404"
+done
+echo "ok: $SECURE_HOST has the checkout page under the secure headers, / goes to the shop, tenant paths are 404"
 
 echo; echo "== 2. what the API stored: exactly ONE address, and it is the real peer (not forged, not nginx's, not the renderer's)"
 entries="$(curl -s "http://127.0.0.1:$MOCK_PORT/__mock/entries")"

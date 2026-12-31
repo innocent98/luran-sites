@@ -1,64 +1,124 @@
 /**
- * Real responses of the renderer's checkout routes, written to docs/evidence/site-checkout-part/http-captures.json: what the browser
- * (or any client of /_luran/checkout) actually receives. Needs the mock API on :4010 and `next dev -p 3100` against it.
- * The buyer is a placeholder; the mock API stands in for the Luran API and Paystack is never involved.
+ * Real responses of the renderer's checkout routes, on the public host and on the secure address, written to
+ * docs/evidence/site-checkout-part/http-captures.json. Needs the mock API on :4010 and `next dev -p 3100` against it
+ * (docs/sop/site-checkout-part.md, "Operate"). The buyer is a placeholder; the mock API stands in for the Luran API and Paystack is
+ * never contacted (a redirect to it is recorded, not followed). Tokens and order references are replaced by placeholders.
  *   npx tsx scripts/checkout-captures.ts
  */
 import { writeFileSync } from "node:fs";
+import { request } from "node:http";
 import path from "node:path";
 
-const HOST = "store-fashion.localhost:3100";
+const PORT = 3100;
+const PUBLIC = "store-fashion.localhost";
+const SECURE = "store-fashion--secure.localhost";
 const MOCK = "http://127.0.0.1:4010/__mock";
+const PATH = "/_luran/checkout";
 const BUYER = { name: "Ada Placeholder", phone: "+2348012345678", email: "ada@example.test", address: "12 Placeholder Avenue", note: "Call at the gate" };
-const SHOW = ["content-type", "cache-control", "referrer-policy", "retry-after", "x-robots-tag", "allow", "content-security-policy"];
-const captures: { name: string; request: string; status: number; headers: Record<string, string>; body: unknown }[] = [];
+const SHOW = ["content-type", "cache-control", "referrer-policy", "retry-after", "x-robots-tag", "allow", "location", "content-security-policy", "cross-origin-opener-policy"];
+
+type Answer = { status: number; headers: Record<string, string | string[] | undefined>; text: string };
+const captures: { name: string; host: string; request: string; status: number; headers: Record<string, string>; body: unknown }[] = [];
 const ctl = (p: string, b: unknown = {}) => fetch(`${MOCK}/${p}`, { method: "POST", body: JSON.stringify(b) });
 
-async function cap(name: string, method: string, url: string, body?: unknown, headers: Record<string, string> = {}) {
-  const res = await fetch(`http://${HOST}${url}`, { method, headers: { "content-type": "application/json", origin: `http://${HOST}`, "sec-fetch-site": "same-origin", ...headers }, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body) });
-  const text = await res.text();
-  let parsed: unknown = text;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    parsed = text.length > 400 ? `${text.slice(0, 400)}... (${text.length} bytes of HTML)` : text;
-  }
-  captures.push({ name, request: `${method} ${url}${body !== undefined ? ` ${typeof body === "string" ? body : JSON.stringify(body)}` : ""}`, status: res.status, headers: Object.fromEntries(SHOW.flatMap((h) => (res.headers.get(h) ? [[h, res.headers.get(h)!]] : []))), body: parsed });
-  return parsed as Record<string, unknown>;
+/** node:http, so the Host header is ours and no redirect is ever followed. */
+const send = (host: string, method: string, url: string, body = "", headers: Record<string, string> = {}) =>
+  new Promise<Answer>((resolve, reject) => {
+    const req = request({ hostname: "localhost", port: PORT, method, path: url, headers: { host: `${host}:${PORT}`, ...headers, ...(body ? { "content-length": String(Buffer.byteLength(body)) } : {}) } }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (d) => (text += d));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, text }));
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
+
+const references = new Map<string, string>();
+/** Order references look like secrets to a scanner: each real one becomes a numbered placeholder. */
+const scrub = (s: string) =>
+  s.replace(/lo-[0-9a-f]{32}/g, (r) => {
+    if (/^lo-0+$/.test(r)) return r;
+    if (!references.has(r)) references.set(r, `lo-${String(references.size + 1).padStart(32, "0")}`);
+    return references.get(r)!;
+  });
+
+/** A page is kept as what a buyer reads: its heading, its notices and field errors. */
+function readable(a: Answer): unknown {
+  const type = String(a.headers["content-type"] ?? "");
+  if (type.includes("json")) return JSON.parse(scrub(a.text));
+  if (!type.includes("html")) return a.text;
+  const texts = (re: RegExp) => [...a.text.matchAll(re)].map((m) => scrub(m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()));
+  return { html: true, heading: texts(/<h1[^>]*>([\s\S]*?)<\/h1>/g), notices: texts(/<p class="notice[^"]*"[^>]*>([\s\S]*?)<\/p>/g), fieldErrors: texts(/<small class="error"[^>]*>([\s\S]*?)<\/small>/g), hasForm: a.text.includes(`<form method="post" action="${PATH}">`), hasScript: /<script/i.test(a.text) };
+}
+
+async function cap(name: string, host: string, method: string, url: string, body = "", headers: Record<string, string> = {}, shown = body) {
+  const a = await send(host, method, url, body, headers);
+  captures.push({
+    name,
+    host,
+    request: `${method} ${scrub(url)}${shown ? ` ${shown}` : ""}`,
+    status: a.status,
+    headers: Object.fromEntries(SHOW.flatMap((h) => (a.headers[h] ? [[h, scrub(String(a.headers[h]))]] : []))),
+    body: readable(a),
+  });
+  return a;
+}
+
+/** The checkout page's hidden fields and the cookie that goes with them. */
+async function openForm(items: string) {
+  const a = await send(SECURE, "GET", `${PATH}?items=${items}`);
+  const hidden = Object.fromEntries([...a.text.matchAll(/<input type="hidden" name="([a-z]+)" value="([^"]*)">/g)].map((m) => [m[1], m[2]]));
+  return { hidden, cookie: String(a.headers["set-cookie"] ?? "").split(";")[0] };
+}
+
+type Change = { buyer?: Partial<typeof BUYER>; hidden?: Record<string, string>; headers?: Record<string, string>; noCookie?: boolean };
+
+/** One press of "Pay now", as a browser sends it under Referrer-Policy: no-referrer (Origin: null). */
+async function pay(name: string, items: string, change: Change = {}) {
+  const form = await openForm(items);
+  const fields = { ...form.hidden, ...change.hidden, ...BUYER, ...change.buyer };
+  const headers = { "content-type": "application/x-www-form-urlencoded", origin: "null", "sec-fetch-site": "same-origin", ...(change.noCookie ? {} : { cookie: form.cookie }), ...change.headers };
+  const shown = new URLSearchParams({ ...fields, csrf: "PLACEHOLDER-TOKEN", key: "PLACEHOLDER-KEY" }).toString();
+  return cap(name, SECURE, "POST", PATH, new URLSearchParams(fields).toString(), headers, shown);
 }
 
 async function main() {
   await ctl("reset-orders");
   await ctl("payments", { slug: "store-fashion", mode: "ok" });
-  const ok = await cap("01 create: 201", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 2 }, { offering_id: "off_gown", qty: 1 }], buyer: BUYER });
-  const ref = String(ok.reference);
-  await cap("02 status: pending", "GET", `/_luran/checkout/status?reference=${ref}`);
-  await ctl("order", { reference: ref, status: "paid" });
-  await cap("03 status: paid", "GET", `/_luran/checkout/status?reference=${ref}`);
-  for (const s of ["failed", "expired", "mismatch"]) {
-    await ctl("order", { reference: ref, status: s });
-    await cap(`04 status: ${s}`, "GET", `/_luran/checkout/status?reference=${ref}`);
-  }
-  await cap("05 status: unknown reference", "GET", "/_luran/checkout/status?reference=lo-00000000000000000000000000000000");
-  await cap("06 status: malformed reference", "GET", "/_luran/checkout/status?reference=%3Cscript%3E");
-  await cap("07 create: validation_failed", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 1 }], buyer: { name: "", phone: "12", email: "nope" } });
-  await cap("08 create: invalid_quantity", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 0 }], buyer: BUYER });
-  await cap("09 create: unknown_offering", "POST", "/_luran/checkout", { items: [{ offering_id: "off_nope", qty: 1 }], buyer: BUYER });
-  await cap("10 create: offering_unavailable", "POST", "/_luran/checkout", { items: [{ offering_id: "off_senator", qty: 1 }], buyer: BUYER });
-  await cap("11 create: empty_cart", "POST", "/_luran/checkout", { items: [], buyer: BUYER });
-  await cap("12 create: body that is not a cart", "POST", "/_luran/checkout", { items: "x" });
-  await cap("13 create: cross-site", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 1 }], buyer: BUYER }, { "sec-fetch-site": "cross-site", origin: "https://evil.example" });
-  await cap("14 create: not JSON", "POST", "/_luran/checkout", "x", { "content-type": "text/plain" });
-  await cap("15 create: wrong method", "GET", "/_luran/checkout");
+  const cart = "off_agbada:2,off_gown:1";
+
+  await cap("01 public: checkout config", PUBLIC, "GET", `${PATH}/config`);
+  await cap("02 public: a pinned old page posts an order: 410", PUBLIC, "POST", PATH, JSON.stringify({ items: [{ offering_id: "off_agbada", qty: 1 }], buyer: BUYER }), { "content-type": "application/json" });
+  await cap("03 secure: the checkout page", SECURE, "GET", `${PATH}?items=${cart}`);
+  await cap("04 secure: empty cart", SECURE, "GET", PATH);
+  await cap("05 secure: unavailable item", SECURE, "GET", `${PATH}?items=off_senator:1`);
+  await cap("06 secure: unknown item", SECURE, "GET", `${PATH}?items=off_nope:1`);
+  const paid = await pay("07 secure: pay: 303 to Paystack", cart);
+  const reference = [...(await (await fetch(`${MOCK}/orders`)).json() as { reference: string }[])].at(-1)?.reference;
+  if (paid.status !== 303 || !reference) throw new Error(`no order was made (${paid.status})`);
+  await pay("08 secure: fields refused", cart, { buyer: { name: "", phone: "12", email: "nope" } });
+  await pay("09 secure: the total shown is not the total now", cart, { hidden: { total: "1" } });
+  await pay("10 secure: no token cookie", cart, { noCookie: true });
+  await pay("11 secure: posted from another site", cart, { headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" } });
   await ctl("payments", { slug: "store-fashion", mode: "not_configured" });
-  await cap("16 create: payments_not_configured", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 1 }], buyer: BUYER });
+  await pay("12 secure: payments not configured", "off_agbada:1");
   await ctl("payments", { slug: "store-fashion", mode: "test_mode" });
-  await cap("17 create: payments_test_mode", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 1 }], buyer: BUYER });
+  await pay("13 secure: payments in test mode", "off_agbada:1");
   await ctl("payments", { slug: "store-fashion", mode: "ok" });
-  await cap("18 return page (HTML, headers only matter)", "GET", `/_luran/checkout/return?reference=${ref}`);
-  // One visitor may start 10 checkouts a minute on the renderer (and 6 on the API): the calls above used them, so this one is refused with a Retry-After.
-  await cap("19 create: 429 rate_limited (one visitor, one minute)", "POST", "/_luran/checkout", { items: [{ offering_id: "off_agbada", qty: 1 }], buyer: BUYER });
-  writeFileSync(path.join(process.cwd(), "docs", "evidence", "site-checkout-part", "http-captures.json"), JSON.stringify(captures, null, 2) + "\n");
-  console.log(`${captures.length} captures`);
+
+  for (const status of ["pending", "paid", "failed", "expired", "mismatch"]) {
+    await ctl("order", { reference, status });
+    await cap(`14 secure return page: ${status}`, SECURE, "GET", `${PATH}/return?reference=${reference}`);
+  }
+  await cap("15 secure return page: unknown reference", SECURE, "GET", `${PATH}/return?reference=lo-00000000000000000000000000000000`);
+  await ctl("order", { reference, status: "paid" });
+  await cap("16 public: status, for orders made on a pinned old page", PUBLIC, "GET", `${PATH}/status?reference=${reference}`);
+  await cap("17 secure: / goes to the shop", SECURE, "GET", "/");
+  await cap("18 secure: a tenant path", SECURE, "GET", "/shop");
+
+  const out = JSON.stringify(captures, null, 2) + "\n";
+  writeFileSync(path.join(process.cwd(), "docs", "evidence", "site-checkout-part", "http-captures.json"), out);
+  console.log(captures.map((c) => `${c.status} ${c.name}`).join("\n"));
 }
 void main();
