@@ -216,6 +216,30 @@ test("when the API cannot say, the secure host answers 503 and nothing else", as
   assertSecure(r);
 });
 
+test("order path only on secure hosts", async () => {
+  const link = `/_luran/order?t=${"a".repeat(43)}`;
+  for (const host of [SECURE, "secure.moved-demo.example", "unpublished-demo--secure.sites.test", "suspended-abuse-demo--secure.sites.test"])
+    for (const method of ["GET", "HEAD"]) {
+      const r = await call(link, host, method);
+      assert.ok(rewrite(r).endsWith(`/lsb/secure-order/${host}?t=${"a".repeat(43)}`), `${method} ${host} ${rewrite(r)}`);
+      assertSecure(r, host);
+      assert.equal(r.headers.get("set-cookie"), null, "the route sets the cookie, not the proxy");
+    }
+  const post = await call(link, SECURE, "POST");
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get("allow"), "GET, HEAD");
+  assert.ok(!rewrite(post));
+  for (const host of [PUBLIC, "secure.com.ng", "secure.nobody.example", "sites.test", "secure.sites.test", "nobody--secure.sites.test"])
+    for (const method of ["GET", "POST"]) {
+      const r = await call(link, host, method);
+      assert.ok(!rewrite(r).includes("secure-order"), `${method} ${host} ${rewrite(r)}`);
+      assert.equal(r.headers.get("set-cookie"), null);
+      assert.equal(r.headers.get("location"), null);
+      if (host !== "sites.test") assert.equal(r.status, 404, `${method} ${host}`); // the renderer's own host has no such page either: Next answers it
+    }
+  for (const p of ["/_luran/order/", "/_luran/orderx", "/_luran/order/track"]) assert.equal((await call(p)).status, 404, p);
+});
+
 test("public hosts are as before: no secure rules, no secure routes", async () => {
   const get = await call("/_luran/checkout", PUBLIC);
   assert.equal(get.status, 405, "the old JSON checkout is POST only");

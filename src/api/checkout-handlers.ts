@@ -1,5 +1,5 @@
 /**
- * The server calls behind paying: the three the secure pages make (src/secure), and the public status and config routes as plain
+ * The server calls behind paying: those the secure pages make (src/secure), and the public status and config routes as plain
  * `Request -> Response` functions (the route handlers in src/app/lsb/checkout* are thin). They are the trust boundary between a visitor
  * and the API's checkout:
  *   - the tenant is the HOST the request came in on (the proxy passes it); nothing in the body or the query names one
@@ -10,7 +10,7 @@
  */
 import { apiBase, rendererKey, sourceMode } from "./config";
 import { peekHost } from "./client";
-import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutQuote, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
+import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutQuote, mapCheckoutReturn, mapOrderTrack, UNAVAILABLE, type Reply } from "./checkout";
 import { clientIp } from "./forms";
 import { checkoutLimits } from "./rate-limit";
 import { isReference } from "@/parts/pay";
@@ -19,6 +19,7 @@ const CREATE_TIMEOUT_MS = 20_000; // the API calls Paystack inside this request
 const STATUS_TIMEOUT_MS = 12_000; // and verifies with Paystack inside this one
 const CONFIG_TIMEOUT_MS = 6_000;
 const QUOTE_TIMEOUT_MS = 8_000;
+const TRACK_TIMEOUT_MS = 8_000;
 const CONFIG_TTL_MS = 60_000; // the API says `max-age=60`; one answer per host per minute, whatever the visitors do
 
 /** Headers of every answer: never cached, never indexed, and the page that asked is never named to anyone (the reference is in its URL). */
@@ -117,6 +118,23 @@ export async function askReturn(host: string, ip: string, reference: string): Pr
   }
   const mapped = mapCheckoutReturn(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
   if (mapped.status >= 500) console.error(`checkout: status answered ${res.status}`);
+  return mapped;
+}
+
+/**
+ * API `POST orders/track` for a tracking token (the caller has checked its shape). The token travels in the body, never in an address,
+ * and a redirect is refused so it cannot be sent on anywhere else.
+ */
+export async function askOrder(host: string, ip: string, token: string): Promise<Reply> {
+  const u = upstream(host, "orders/track", ip);
+  let res: Response;
+  try {
+    res = await fetch(u.url, { method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(TRACK_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json" }, body: JSON.stringify({ token }) });
+  } catch {
+    return failed(503, "status_unavailable", "We could not check your order just now.", "10");
+  }
+  const mapped = mapOrderTrack(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  if (mapped.status >= 500) console.error(`checkout: order answered ${res.status}`);
   return mapped;
 }
 
