@@ -204,6 +204,9 @@ async function formPage(at: Selling, req: Request, form: Form): Promise<Response
     notice = [...new Set([notice, error.message].filter(Boolean))].join(" ");
     if (status < 400) status = reply.status;
     retryAfter = reply.retryAfter ?? retryAfter;
+  } else if (quote.delivery_unavailable) {
+    // Asking for their details would end in a refusal at Pay: say so now.
+    return message(theme, 409, "Checkout", CHECKOUT_COPY.delivery_unavailable);
   } else if (form.compare) {
     const { shown, same } = form.compare;
     if (shown && shown.total === quote.total_minor && shown.currency === quote.currency) notice = same ?? notice;

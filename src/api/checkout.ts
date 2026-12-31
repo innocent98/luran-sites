@@ -188,6 +188,8 @@ export type Quote = {
   lines: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number }[];
   delivery_options: { id: string; name: string; fee_minor: number }[];
   pickup_enabled: boolean;
+  /** The shop has delivery set up that it cannot offer now, and no pickup: no order can be taken. */
+  delivery_unavailable: boolean;
   delivery: string | null;
   discount: string | null;
   /** The API left the code out; the words shown are ours. */
@@ -226,6 +228,7 @@ function readQuote(body: unknown): Quote | null {
     lines,
     delivery_options,
     pickup_enabled: o.pickup_enabled,
+    delivery_unavailable: o.delivery_unavailable === true,
     delivery: typeof delivery === "string" && DELIVERY_CHOICE.test(delivery) ? delivery : null,
     discount: typeof discount === "string" && DISCOUNT_CODE.test(discount) ? discount : null,
     discount_error: typeof discount_error === "string" && discount_error !== "",

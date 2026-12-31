@@ -497,3 +497,13 @@ test("the renderer's own limit: the forty-first quote in a minute does not reach
   assert.ok(res.headers.get("retry-after"));
   assert.equal(shop.quotes().length, 40);
 });
+
+test("delivery prices that need updating: said before anyone types their details, with no form to send", async () => {
+  await configure({ delivery_zones: [], pickup_enabled: false, delivery_unavailable: true });
+  const res = await get();
+  const html = await res.text();
+  assert.equal(res.status, 409);
+  assert.ok(html.includes("delivery prices need updating"));
+  assert.ok(!html.includes("<form"));
+  for (const [k, v] of Object.entries(secureHeaders())) assert.equal(res.headers.get(k), v, k);
+});

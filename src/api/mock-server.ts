@@ -69,7 +69,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   type MockOrder = Priced & { reference: string; host: string; slug: string; status: string; currency: string; amount_minor: number; items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number; offering_id: string }[]; buyer: Record<string, string>; created_at: string; paid_at: string | null };
   type Zone = { id: string; name: string; fee_minor: number };
   type Code = { code: string; kind: "percent" | "fixed"; value: number; max_uses?: number; active?: boolean; ends_at?: string };
-  const shops = new Map<string, { zones: Zone[]; pickup: boolean; codes: Code[] }>();
+  const shops = new Map<string, { zones: Zone[]; pickup: boolean; codes: Code[]; unavailable?: boolean }>();
   const shopOf = (slug: string) => shops.get(slug) ?? { zones: [], pickup: false, codes: [] };
   const quoteHits = new Map<string, number[]>();
   const orders = new Map<string, MockOrder>();
@@ -232,7 +232,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
             o.paid_at = b.status === "paid" ? new Date().toISOString() : null;
           }
         }
-        if (p === "/__mock/shop") shops.set(b.slug, { zones: b.delivery_zones ?? [], pickup: b.pickup_enabled === true, codes: b.codes ?? [] });
+        if (p === "/__mock/shop") shops.set(b.slug, { zones: b.delivery_zones ?? [], pickup: b.pickup_enabled === true, codes: b.codes ?? [], unavailable: b.delivery_unavailable === true });
         if (p === "/__mock/bump") versions.set(b.slug, (versions.get(b.slug) ?? 1) + 1);
         return send(res, 200, { ok: true });
       }
@@ -425,6 +425,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
             lines: items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })),
             delivery_options: price.shop.zones,
             pickup_enabled: price.shop.pickup,
+            delivery_unavailable: price.shop.unavailable === true,
             delivery: price.chosen,
             discount: price.code,
             discount_error: price.badCode ? BAD_CODE : null,

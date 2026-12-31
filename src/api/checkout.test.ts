@@ -146,6 +146,7 @@ const QUOTE = {
   delivery: "zone_1",
   discount: "SAVE10",
   discount_error: null,
+  delivery_unavailable: false,
 };
 
 test("mapCheckoutQuote: the documented figures and nothing else; the API's words for a bad code are not passed on", () => {
