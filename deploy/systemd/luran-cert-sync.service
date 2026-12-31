@@ -14,5 +14,5 @@ ExecStart=/usr/local/sbin/luran-cert-sync
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
 UMask=0077
 Nice=10
-# Ten issuances a run at most; a hung certbot must not hold the lock for ever.
+# Well above the script's own worst case (about 4 minutes: it cuts each certbot call off and starts none late in a run).
 TimeoutStartSec=15min

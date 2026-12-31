@@ -73,6 +73,13 @@ done
 [ -n "$cfg" ] && [ -n "$cert" ] || { echo "stub certbot: --config-dir and --cert-name are required" >&2; exit 2; }
 case "$cmd" in
   certonly)
+    if [ -e "$STUB_DIR/busy" ]; then echo "Another instance of Certbot is already running." >&2; exit 1; fi
+    if [ -f "$STUB_STATE/failed/$dom" ]; then echo "$dom" >> "$STUB_DIR/marked_before_call"; fi
+    if [ -e "$STUB_DIR/kill/$dom" ]; then kill -9 "$PPID"; exit 1; fi   # the run is killed while certbot works
+    if [ -e "$STUB_DIR/slow" ]; then sleep 2; fi
+    if [ -e "$STUB_DIR/broken_conf/$dom" ]; then   # certbot cannot read our renewal file: it saves beside it
+      n=1; while [ -e "$cfg/renewal/$cert-000$n.conf" ]; do n=$((n + 1)); done; cert="$cert-000$n"
+    fi
     if [ -e "$STUB_DIR/fail/$dom" ]; then echo "Challenge failed for domain $dom"; exit 1; fi
     kind="$(cat "$STUB_DIR/issue_kind" 2>/dev/null || echo long)"
     mkdir -p "$cfg/live/$cert" "$cfg/archive/$cert" "$cfg/renewal"
@@ -86,25 +93,33 @@ case "$cmd" in
   *) exit 2 ;;
 esac
 STUB
+cat > "$BIN/timeout" <<'STUB'
+#!/usr/bin/env bash
+printf 'timeout %s\n' "$*" >> "$STUB_DIR/timeout.log"
+[ "$1" = "-k" ] && shift 2
+shift   # the limit
+for a in "$@"; do if [ -e "$STUB_DIR/hang/$a" ]; then exit 124; fi; done   # certbot hung: what GNU timeout answers
+exec "$@"
+STUB
 cat > "$BIN/flock" <<'STUB'
 #!/usr/bin/env bash
 printf 'flock %s\n' "$*" >> "$STUB_DIR/flock.log"
 [ ! -e "$STUB_DIR/locked" ]
 STUB
-chmod +x "$BIN/curl" "$BIN/certbot" "$BIN/flock"
+chmod +x "$BIN/curl" "$BIN/certbot" "$BIN/flock" "$BIN/timeout"
 
 # --- sandbox ---------------------------------------------------------------------------------------------------------
 N=0
 new_sandbox() { # new_sandbox <case name>
   CASE="$1"; N=$((N + 1)); S="$TOP/s$N"
-  mkdir -p "$S/stub/fail" "$S/tmp" "$S/nginx" "$S/le/live" "$S/le/renewal" "$S/le/archive"
+  mkdir -p "$S/stub/fail" "$S/stub/hang" "$S/stub/kill" "$S/stub/broken_conf" "$S/tmp" "$S/nginx" "$S/le/live" "$S/le/renewal" "$S/le/archive"
   cp -R "$TOP/fix" "$S/stub/fix"
   CERTS="$S/nginx/customer-certs"; LE="$S/le"
   printf 'LURAN_CERT_API=http://127.0.0.1:8000\nLURAN_EDGE_KEY=%s\n' "$KEY" > "$S/env"
   chmod 600 "$S/env"
 }
 run() { # runs the script; RC and $S/out
-  env PATH="$BIN:$PATH" STUB_DIR="$S/stub" TMPDIR="$S/tmp" \
+  env PATH="$BIN:$PATH" STUB_DIR="$S/stub" STUB_STATE="$S/state" TMPDIR="$S/tmp" ${WINDOW:+"LURAN_CERT_ISSUE_WINDOW=$WINDOW"} \
     LURAN_CERT_SYNC_ENV="$S/env" LURAN_CERT_DIR="${CERTS}" LURAN_LE_DIR="$LE" \
     LURAN_ACME_WEBROOT="$S/www/luran-acme" LURAN_CERT_STATE_DIR="$S/state" LURAN_CERT_GROUP="$GROUP" \
     "$BASH" "$SCRIPT" > "$S/out" 2>&1
@@ -123,6 +138,7 @@ certonly_count() { certbot_count certonly; }
 delete_count()   { certbot_count delete; }
 reset_certbot_log() { rm -f "$S/stub/certbot.log"; }
 ago() { mkdir -p "$S/state/unlisted"; echo "$(($(date +%s) - $2 * 86400))" > "$S/state/unlisted/$1"; }   # <name> <days>: unlisted that long ago
+ago_in() { mkdir -p "$S/state/$1"; echo "$(($(date +%s) - $3))" > "$S/state/$1/$2"; }                       # <marker kind> <name> <seconds>
 entries() { (cd "$CERTS" 2>/dev/null && ls -A | sort | tr '\n' ' '); }
 mode_of() { ls -ld "$1" | cut -c1-10; }
 group_of() { ls -ld "$1" | awk '{print $4}'; }
@@ -423,6 +439,129 @@ check "with the old key" same "$TOP/fix/long/privkey.pem" "$CERTS/shop.example.c
 check_eq "no half-written files" "fullchain.pem privkey.pem " "$(ls -A "$CERTS/shop.example.com" | tr '\n' ' ')"
 
 # =====================================================================================================================
+new_sandbox "h: certbot is busy (certbot.timer holds its lock)"
+: > "$S/stub/busy"
+list a.example.com b.example.com c.example.com
+run
+check_eq "it is not an error" 0 "$RC"
+check_eq "no further name is tried in this run" 1 "$(certonly_count)"
+check_eq "no name is marked failed" "" "$(ls -A "$S/state/failed")"
+rm "$S/stub/busy"; reset_certbot_log; run
+check_eq "the next run gets all of them" 3 "$(certonly_count)"
+check "served" has c.example.com
+
+# =====================================================================================================================
+new_sandbox "i: the wait is noted before certbot is called"
+list a.example.com
+run
+check "the marker exists while certbot works" grep -qx a.example.com "$S/stub/marked_before_call"
+check_eq "and is cleared on success" "" "$(ls -A "$S/state/failed")"
+check "certbot runs under a hard time limit" grep -q '^timeout -k 10 120 certbot certonly ' "$S/stub/timeout.log"
+
+new_sandbox "i2: a run killed while certbot works still backs off"
+: > "$S/stub/kill/a.example.com"
+list a.example.com
+{ run; } 2>/dev/null
+check_not "the run died" test "$RC" = 0
+check "the name is marked" test -f "$S/state/failed/a.example.com"
+rm "$S/stub/kill/a.example.com"; reset_certbot_log; run
+check_eq "so the next run does not hammer the certificate authority" 0 "$(certonly_count)"
+
+new_sandbox "i3: certbot that hangs is cut off and counts as a failure"
+: > "$S/stub/hang/a.example.com"
+list a.example.com b.example.com
+run
+check_eq "exit status" 0 "$RC"
+check "the other name is served" has b.example.com
+check "the hung name waits" test -f "$S/state/failed/a.example.com"
+
+new_sandbox "i4: no new certificate request late in a run"
+list a.example.com; run
+cp "$TOP/fix/long2/fullchain.pem" "$LE/archive/luran-custom-a.example.com/fullchain1.pem"
+cp "$TOP/fix/long2/privkey.pem" "$LE/archive/luran-custom-a.example.com/privkey1.pem"
+list a.example.com b.example.com; reset_certbot_log
+WINDOW=0; run; WINDOW=""
+check_eq "no certbot call once the window has passed" 0 "$(certonly_count)"
+check_eq "exit status" 0 "$RC"
+check "certificates are still copied" same "$TOP/fix/long2/fullchain.pem" "$CERTS/a.example.com/fullchain.pem"
+check_eq "nothing is marked failed" "" "$(ls -A "$S/state/failed")"
+names=""; for i in $(seq 10 17); do names="$names s$i.example.com"; done
+list a.example.com $names; : > "$S/stub/slow"; reset_certbot_log
+WINDOW=4; run; WINDOW=""
+slow_calls="$(certonly_count)"
+check "a slow run stops starting new requests (got $slow_calls of 8)" test "$slow_calls" -ge 1 -a "$slow_calls" -le 4
+
+# =====================================================================================================================
+new_sandbox "j: certbot saves the certificate under another name (broken renewal file)"
+: > "$S/stub/broken_conf/a.example.com"
+list a.example.com b.example.com
+run
+check_not "the run fails, so someone sees it" test "$RC" = 0
+check "and says what is wrong" grep -q 'luran-custom-a.example.com.*renewal' "$S/out"
+check "the other name is served" has b.example.com
+check_not "nothing is installed for the broken one" test -e "$CERTS/a.example.com"
+reset_certbot_log; run
+check_eq "not asked again" 0 "$(certonly_count)"
+ago_in broken a.example.com 7200; run
+check_eq "not after two hours either" 0 "$(certonly_count)"
+ago_in broken a.example.com 86401; rm "$S/stub/broken_conf/a.example.com"; run
+check_eq "asked again after a day" 1 "$(certonly_count)"
+check "and served" has a.example.com
+
+new_sandbox "j2: the same during a renewal"
+list a.example.com; run
+cp "$TOP/fix/short/fullchain.pem" "$LE/archive/luran-custom-a.example.com/fullchain1.pem"
+cp "$TOP/fix/short/privkey.pem" "$LE/archive/luran-custom-a.example.com/privkey1.pem"
+: > "$S/stub/broken_conf/a.example.com"; reset_certbot_log
+run
+check_eq "one request" 1 "$(certonly_count)"
+check_not "the run fails" test "$RC" = 0
+check "what was there stays" same "$TOP/fix/short/fullchain.pem" "$CERTS/a.example.com/fullchain.pem"
+ago_in failed a.example.com 7200; reset_certbot_log; run
+check_eq "not one more lineage an hour later" 0 "$(certonly_count)"
+
+new_sandbox "j3: an old stray lineage does not flag a healthy renewal"
+list a.example.com; run
+: > "$LE/renewal/luran-custom-a.example.com-0001.conf"
+cp "$TOP/fix/short/fullchain.pem" "$LE/archive/luran-custom-a.example.com/fullchain1.pem"
+cp "$TOP/fix/short/privkey.pem" "$LE/archive/luran-custom-a.example.com/privkey1.pem"
+run
+check_eq "exit status" 0 "$RC"
+check_not "not marked broken" test -e "$S/state/broken/a.example.com"
+check "renewed" same "$TOP/fix/long/fullchain.pem" "$CERTS/a.example.com/fullchain.pem"
+
+# =====================================================================================================================
+new_sandbox "k: without a list, what is already served stays fresh"
+list a.example.com b.example.com gone.example.com left.example.com; run
+list a.example.com b.example.com; run          # gone and left: unlisted, directories removed, lineages kept
+ago gone.example.com 8
+mkdir -p "$CERTS/left.example.com"; echo mine > "$CERTS/left.example.com/notes.txt"   # a directory that is not being served
+cp "$TOP/fix/long2/fullchain.pem" "$LE/archive/luran-custom-a.example.com/fullchain1.pem"   # certbot.timer renewed a
+cp "$TOP/fix/long2/privkey.pem" "$LE/archive/luran-custom-a.example.com/privkey1.pem"
+cp "$TOP/fix/short/fullchain.pem" "$LE/archive/luran-custom-b.example.com/fullchain1.pem"   # b is due
+cp "$TOP/fix/short/privkey.pem" "$LE/archive/luran-custom-b.example.com/privkey1.pem"
+reset_certbot_log
+note_before="$(cat "$S/state/unlisted/gone.example.com")"; entries_before="$(entries)"
+printf '500' > "$S/stub/code"; run
+check_not "the run still fails" test "$RC" = 0
+check "a's renewed certificate flows" same "$TOP/fix/long2/fullchain.pem" "$CERTS/a.example.com/fullchain.pem"
+check "with its key" same "$TOP/fix/long2/privkey.pem" "$CERTS/a.example.com/privkey.pem"
+check_eq "no certbot call, not even for the due name" "" "$(cat "$S/stub/certbot.log" 2>/dev/null)"
+check_eq "no name added or removed" "$entries_before" "$(entries)"
+check_not "nothing written into a directory that was not being served" test -e "$CERTS/left.example.com/fullchain.pem"
+check_eq "the 7 day clock is untouched" "$note_before" "$(cat "$S/state/unlisted/gone.example.com")"
+check_not "no new clock" test -e "$S/state/unlisted/a.example.com"
+cp "$TOP/fix/long/fullchain.pem" "$LE/archive/luran-custom-a.example.com/fullchain1.pem"
+cp "$TOP/fix/long/privkey.pem" "$LE/archive/luran-custom-a.example.com/privkey1.pem"
+printf '200' > "$S/stub/code"; printf '<html>' > "$S/stub/body"; run
+check "the same when the list cannot be parsed" same "$TOP/fix/long/fullchain.pem" "$CERTS/a.example.com/fullchain.pem"
+printf '7' > "$S/stub/curl_exit"
+cp "$TOP/fix/long2/fullchain.pem" "$LE/archive/luran-custom-a.example.com/fullchain1.pem"
+cp "$TOP/fix/long2/privkey.pem" "$LE/archive/luran-custom-a.example.com/privkey1.pem"
+run
+check "and when the API cannot be reached" same "$TOP/fix/long2/fullchain.pem" "$CERTS/a.example.com/fullchain.pem"
+
+# =====================================================================================================================
 new_sandbox "runs do not overlap"
 list shop.example.com
 : > "$S/stub/locked"
@@ -466,7 +605,7 @@ check_not "not in any output" grep -qF "$KEY" "$ALL_OUTPUT"
 check_not "not in the environment of curl or certbot" grep -qF "$KEY" "$ALL_ENV"
 CASE="g: with bash -x"; new_sandbox "g: with bash -x"
 list shop.example.com
-env PATH="$BIN:$PATH" STUB_DIR="$S/stub" TMPDIR="$S/tmp" LURAN_CERT_SYNC_ENV="$S/env" LURAN_CERT_DIR="$CERTS" LURAN_LE_DIR="$LE" \
+env PATH="$BIN:$PATH" STUB_DIR="$S/stub" STUB_STATE="$S/state" TMPDIR="$S/tmp" LURAN_CERT_SYNC_ENV="$S/env" LURAN_CERT_DIR="$CERTS" LURAN_LE_DIR="$LE" \
   LURAN_ACME_WEBROOT="$S/www/luran-acme" LURAN_CERT_STATE_DIR="$S/state" LURAN_CERT_GROUP="$GROUP" "$BASH" -x "$SCRIPT" > "$S/out" 2>&1
 check "it still works" has shop.example.com
 check_not "tracing the script does not print the key" grep -qF "$KEY" "$S/out"

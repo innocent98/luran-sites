@@ -108,6 +108,25 @@ refused_at_handshake() {
   curl -sk -o /dev/null --max-time 5 --connect-to "$1:443:127.0.0.1:$TLS_PORT" "https://$1/" 2>/dev/null || rc=$?
   [ "$rc" = "35" ] || fail "https for $1: expected the handshake to be refused (curl 35), got curl exit $rc"
 }
+# plain http with no reply at all (nginx 444): curl 52.
+empty_reply_http() { # empty_reply_http <Host header>
+  local rc=0
+  curl -s -o /dev/null --max-time 5 -H "Host: $1" "http://127.0.0.1:$HTTP_PORT/" 2>/dev/null || rc=$?
+  [ "$rc" = "52" ] || fail "plain http for Host $1: expected an empty reply (curl 52), got curl exit $rc"
+}
+# The status nginx answers for an SNI name with another Host header (HTTP/1.1, so the Host header is what nginx reads).
+status_for() { # status_for <SNI name> <Host header>
+  curl -sk --http1.1 -o /dev/null -w '%{http_code}' --max-time 5 --connect-to "$1:443:127.0.0.1:$TLS_PORT" -H "Host: $2" "https://$1/" 2>/dev/null || true
+}
+# 444 over TLS: no status at all. curl says 52, or 56 where the connection closes without a TLS goodbye.
+no_reply_for() { # no_reply_for <SNI name> <Host header>
+  local rc=0 code
+  code="$(curl -sk --http1.1 -o /dev/null -w '%{http_code}' --max-time 5 --connect-to "$1:443:127.0.0.1:$TLS_PORT" -H "Host: $2" "https://$1/" 2>/dev/null)" || rc=$?
+  case "$code $rc" in
+    "000 52"|"000 56") ;;
+    *) fail "SNI $1 with Host $2: expected no reply, got status $code, curl exit $rc" ;;
+  esac
+}
 served_cn() { # the subject of the certificate served for an SNI name
   echo | openssl s_client -connect "127.0.0.1:$TLS_PORT" -servername "$1" 2>/dev/null | openssl x509 -noout -subject -nameopt RFC2253 2>/dev/null | sed 's/^subject= *//' || true
 }
@@ -131,7 +150,8 @@ smoke || fail "the staging smoke failed against the real edge files"
 echo; echo "== 1b. customer domains: the catch-all serves the names it holds a certificate for, and no other"
 refused_at_handshake nobody.test
 refused_at_handshake under_score.test   # files exist, but the name is not a plain hostname
-if curl -sk -o /dev/null --max-time 5 "https://127.0.0.1:$TLS_PORT/" 2>/dev/null; then fail "https without SNI was answered"; fi
+rc=0; curl -sk -o /dev/null --max-time 5 "https://127.0.0.1:$TLS_PORT/" 2>/dev/null || rc=$?
+[ "$rc" = "35" ] || fail "https without SNI: expected the handshake to be refused (curl 35), got curl exit $rc"
 echo "ok: no certificate, no handshake (unknown name, odd name, no SNI)"
 [ "$(served_cn www.shop.test)" = "CN=www.shop.test" ] || fail "SNI www.shop.test was served '$(served_cn www.shop.test)'"
 [ "$(served_cn "$DOMAIN")" = "CN=$DOMAIN" ] || fail "the sites vhost no longer serves its own certificate: '$(served_cn "$DOMAIN")'"
@@ -141,9 +161,8 @@ redirect="$(curl -s -o /dev/null --max-time 5 -w '%{http_code} %{redirect_url}' 
 [ "$redirect" = "301 https://www.shop.test/a/b?c=1" ] || fail "plain http for a customer domain answered '$redirect'"
 answer="$(curl -s --max-time 5 -H 'Host: www.shop.test' "http://127.0.0.1:$HTTP_PORT/.well-known/acme-challenge/rehearsal-token" || true)"
 [ "$answer" = "rehearsal-challenge-answer" ] || fail "the ACME challenge was not served: '$answer'"
-for bad_host in localhost under_score.test; do
-  if curl -s -o /dev/null --max-time 5 -H "Host: $bad_host" "http://127.0.0.1:$HTTP_PORT/" 2>/dev/null; then fail "plain http for Host $bad_host was answered (expected an empty reply, 444)"; fi
-done
+empty_reply_http localhost
+empty_reply_http under_score.test
 echo "ok: http goes to https, the challenge is served, an unusable name gets no reply"
 
 echo; echo "== 2. what the API stored: exactly ONE address, and it is the real peer (not forged, not nginx's, not the renderer's)"
@@ -223,6 +242,27 @@ customer_log="$(docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites
 echo "$customer_log" | grep -qF '"www.shop.test"' || fail "the request is not in the customer domains' access log"
 if echo "$customer_log" | grep -q SECRETTOKEN; then fail "the preview token reached the customer domains' access log"; fi
 echo "ok: Host www.shop.test, forged headers dropped, private paths 404, 16 KiB cap, token not logged"
+curl -skI --connect-to ":443:127.0.0.1:$TLS_PORT" "https://www.shop.test/" | grep -qi '^strict-transport-security: max-age=86400' || fail "customer domains must send HSTS for one day"
+
+echo "-- the Host must be the name the certificate was chosen for (the echo upstream answers 200 to whatever reaches it)"
+[ "$(status_for www.shop.test www.shop.test)" = "200" ] || fail "the matching Host was refused"
+[ "$(status_for www.shop.test WWW.SHOP.TEST:443)" = "200" ] || fail "the same name in capitals with a port was refused"
+for other in other.shop.test 127.0.0.1; do
+  got="$(status_for www.shop.test "$other")"; [ "$got" = "421" ] || fail "SNI www.shop.test with Host $other answered $got, expected 421"
+done
+got="$(status_for "$DOMAIN" www.shop.test)"; [ "$got" = "421" ] || fail "SNI $DOMAIN with a customer's Host answered $got, expected 421"
+for odd in renderer localhost under_score.test; do
+  no_reply_for www.shop.test "$odd"
+  no_reply_for "$DOMAIN" "$odd"
+done
+echo "ok: a mismatched Host gets 421, one that is not a hostname gets nothing"
+
+echo "-- no reload is needed: take the files of a name away, then put them back"
+mv "$WORK/customer-certs/www.shop.test" "$WORK/parked-certificate"
+refused_at_handshake www.shop.test
+mv "$WORK/parked-certificate" "$WORK/customer-certs/www.shop.test"
+[ "$(status_for www.shop.test www.shop.test)" = "200" ] || fail "the certificate was put back but the name is not served (without a reload)"
+echo "ok: nginx picks the files up at the next handshake"
 
 echo; echo "== 4c. the other catch-all (luran-sites-default.conf, no customer domains): unknown names still get nothing"
 docker rm -f "luran-reh-nginx-$ID" >/dev/null
@@ -230,7 +270,7 @@ cp "$ROOT/deploy/edge/luran-sites-default.conf" "$WORK/nginx/catch-all.conf"
 check_config
 start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
 refused_at_handshake stranger.invalid
-if curl -s -o /dev/null --max-time 5 -H 'Host: stranger.invalid' "http://127.0.0.1:$HTTP_PORT/" 2>/dev/null; then fail "plain http for an unknown host name was answered (expected an empty reply, 444)"; fi
+empty_reply_http stranger.invalid
 [ "$(served_cn "shop.$DOMAIN")" = "CN=$DOMAIN" ] || fail "the sites vhost stopped answering with the default catch-all"
 echo "ok: unknown https host refused at the handshake, unknown http host dropped"
 
