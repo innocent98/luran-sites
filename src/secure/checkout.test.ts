@@ -35,8 +35,9 @@ const cookieOf = (r: Response) => (r.headers.get("set-cookie") ?? "").split(";")
 async function open(items = ITEMS) {
   const res = await page(items);
   const html = await res.text();
-  return { cookie: cookieOf(res), csrf: field(html, "csrf"), key: field(html, "key"), items: field(html, "items") };
+  return formOf(res, html);
 }
+const formOf = (res: Response, html: string) => ({ cookie: cookieOf(res), csrf: field(html, "csrf"), key: field(html, "key"), items: field(html, "items"), total: field(html, "total"), currency: field(html, "currency") });
 type Form = Awaited<ReturnType<typeof open>>;
 
 type PostOpts = { headers?: Record<string, string | null>; values?: Record<string, string>; body?: string; ip?: string };
@@ -46,7 +47,7 @@ function request(form: Form, opts: PostOpts = {}): Request {
     if (v === null) delete headers[k];
     else headers[k] = v;
   }
-  const body = opts.body ?? new URLSearchParams({ items: form.items, csrf: form.csrf, key: form.key, ...BUYER, ...opts.values }).toString();
+  const body = opts.body ?? new URLSearchParams({ items: form.items, total: form.total, currency: form.currency, csrf: form.csrf, key: form.key, ...BUYER, ...opts.values }).toString();
   return new Request(`https://${SECURE}/_luran/checkout`, { method: "POST", headers, body });
 }
 const post = (form: Form, opts: PostOpts = {}) => POST(request(form, opts), ctx());
@@ -73,6 +74,8 @@ test("the page shows the catalogue's names and prices, the form, and ties the fo
   assert.match(html, /<form method="post" action="\/_luran\/checkout">/);
   for (const name of ["name", "phone", "email", "address", "note"]) assert.match(html, new RegExp(`<(input|textarea)[^>]* name="${name}"`), name);
   assert.equal(field(html, "items"), ITEMS);
+  assert.equal(field(html, "total"), "19000000", "what the buyer was shown, to compare at Pay");
+  assert.equal(field(html, "currency"), "NGN");
   assert.match(field(html, "key"), /^[A-Za-z0-9\-_.:]{8,100}$/);
   const setCookie = res.headers.get("set-cookie")!;
   assert.equal(setCookie, `__Host-luran_csrf=${field(html, "csrf")}; Path=/; Max-Age=7200; HttpOnly; Secure; SameSite=Lax`);
@@ -168,6 +171,7 @@ test("a good form is a 303 to Paystack, priced by the server, with the visitor's
   assert.equal(call.headers["x-renderer-key"], "k");
   assert.match(call.headers["idempotency-key"], /^[A-Za-z0-9\-_.:]{8,100}$/);
   assert.deepEqual(JSON.parse(call.body).items, [{ offering_id: "off_agbada", qty: 1 }, { offering_id: UUID_ITEM, qty: 2 }]);
+  assert.equal(JSON.parse(call.body).expected_total_minor, 19_000_000, "the server's own sum, which the API checks");
   noSecretsOutside(location, call.headers["idempotency-key"]);
 });
 
@@ -195,21 +199,117 @@ test("`checkout_in_progress` (the other click is still with Paystack) is waited 
   const waits: number[] = [];
   const res = await submitCheckout(request(form), SECURE, { sleep: async (ms) => void waits.push(ms) });
   assert.equal(res.status, 303);
-  assert.deepEqual(waits, [2000]);
+  assert.deepEqual(waits, [3000], "longer than the API's 2 s: each try counts against the visitor's 6 a minute");
   const keys = shop.creates().map((c) => c.headers["idempotency-key"]);
   assert.equal(keys.length, 2);
   assert.equal(keys[0], keys[1]);
 });
 
-test("still in progress after three waits: the form comes back with the same key, so pressing again cannot make a second order", async () => {
+test("still in progress after two long waits: the form comes back with the same key, so pressing again cannot make a second order", async () => {
   const form = await open();
   shop.stub.checkout = () => Response.json({ error: { code: "checkout_in_progress", message: "x" } }, { status: 409, headers: { "retry-after": "1" } });
-  const res = await submitCheckout(request(form), SECURE, { sleep: async () => {} });
+  const waits: number[] = [];
+  const res = await submitCheckout(request(form), SECURE, { sleep: async (ms) => void waits.push(ms) });
   assert.equal(res.status, 409);
-  assert.equal(shop.creates().length, 4);
+  assert.deepEqual(waits, [3000, 7000]);
+  // A double click is two posts: 1 try for the first and 3 for the second, which leaves the visitor 2 of the API's 6 a minute.
+  assert.equal(shop.creates().length, 3);
   const html = await res.text();
   assert.ok(html.includes(CHECKOUT_COPY.checkout_in_progress));
   assert.match(html, /Press Pay now again/, "the page does not update by itself");
+  assert.equal(field(html, "key"), form.key);
+});
+
+test("a longer Retry-After from the API is honoured", async () => {
+  const form = await open();
+  shop.stub.checkout = () => Response.json({ error: { code: "checkout_in_progress", message: "x" } }, { status: 409, headers: { "retry-after": "10" } });
+  const waits: number[] = [];
+  await submitCheckout(request(form), SECURE, { sleep: async (ms) => void waits.push(ms) });
+  assert.deepEqual(waits, [10_000, 10_000]);
+});
+
+// ---------------------------------------------------------------- POST: the price changed
+
+const totalRow = (html: string) => /<tr class="total"><td>Total<\/td><td>([^<]*)<\/td>/.exec(html)?.[1] ?? "";
+
+test("a price raised while the form was open: nothing is sent, the new total is shown, and the next press pays it", async () => {
+  const form = await open();
+  shop.reprice("off_agbada", 200_000);
+  const res = await post(form);
+  assert.equal(res.status, 409);
+  assertSecure(res);
+  assert.equal(shop.creates().length, 0, "the buyer has not agreed to this total");
+  const html = await res.text();
+  assert.ok(html.includes(CHECKOUT_COPY.price_changed));
+  assert.match(totalRow(html), /205,000/);
+  assert.ok(html.includes('value="Adaeze Qwertyson"'));
+  const next = formOf(res, html);
+  assert.equal(next.total, "20500000");
+  assert.equal(next.key, form.key);
+  const paid = await post(next);
+  assert.equal(paid.status, 303);
+  assert.equal((await shop.orders())[0].amount_minor, 20_500_000);
+});
+
+test("a changed price is a new order: a new key, a new payment", async () => {
+  const form = await open();
+  const first = await post(form);
+  shop.reprice("off_agbada", 200_000);
+  const second = await post({ ...form, total: "20500000" });
+  assert.equal(second.status, 303);
+  assert.notEqual(second.headers.get("location"), first.headers.get("location"));
+  const [a, b] = shop.creates().map((c) => c.headers["idempotency-key"]);
+  assert.notEqual(a, b);
+});
+
+test("the posted total is only ever compared: altered or missing, nothing is sent", async () => {
+  const form = await open();
+  const altered: Record<string, string>[] = [{ total: "1" }, { total: "" }, { total: "19000000.0" }, { total: "1.9e7" }, { currency: "USD" }];
+  for (const values of altered) {
+    const res = await post(form, { values });
+    assert.equal(res.status, 409, JSON.stringify(values));
+    assert.equal(field(await res.text(), "total"), "19000000");
+  }
+  assert.equal(shop.creates().length, 0);
+});
+
+test("a changed price is said together with field mistakes, and with a form that could not be checked", async () => {
+  const form = await open();
+  shop.reprice("off_agbada", 200_000);
+  const mistakes = await (await post(form, { values: { name: "" } })).text();
+  assert.ok(mistakes.includes(CHECKOUT_COPY.price_changed) && mistakes.includes("Enter your name."));
+  const stale = await post(form, { headers: { cookie: null } });
+  assert.equal(stale.status, 403);
+  const html = await stale.text();
+  assert.ok(html.includes("Allow cookies") && html.includes(CHECKOUT_COPY.price_changed));
+  assert.equal(shop.creates().length, 0);
+});
+
+test("the API's `price_changed` (this renderer's catalogue was old): the copy is dropped and the new total is shown", async () => {
+  const form = await open();
+  shop.stub.beforeCheckout = () => shop.reprice("off_agbada", 200_000); // after the renderer read the catalogue, before the API does
+  const dropped: string[] = [];
+  const res = await submitCheckout(request(form), SECURE, { drop: (host) => void dropped.push(host) });
+  assert.equal(res.status, 409);
+  assert.deepEqual(dropped, [PUBLIC]);
+  const html = await res.text();
+  assert.ok(html.includes(CHECKOUT_COPY.price_changed));
+  assert.match(totalRow(html), /205,000/);
+  assert.equal(field(html, "total"), "20500000");
+  assert.ok(html.includes('value="Adaeze Qwertyson"'));
+  assert.equal((await shop.orders()).length, 0);
+});
+
+test("the API's `price_changed` but no newer catalogue to show yet: told to wait a minute", async () => {
+  const form = await open();
+  shop.stub.checkout = () => Response.json({ error: { code: "price_changed", message: "UPSTREAM TEXT" } }, { status: 409 });
+  const res = await post(form);
+  assert.equal(res.status, 409);
+  const html = await res.text();
+  assert.match(html, /price of something in your cart changed/);
+  assert.match(html, /Wait a minute/);
+  assert.ok(!html.includes("UPSTREAM"));
+  assert.equal(field(html, "total"), "19000000");
   assert.equal(field(html, "key"), form.key);
 });
 
@@ -272,7 +372,7 @@ test("no cookie, or a token that does not match: told what to do, details kept, 
     assert.notEqual(field(html, "csrf"), form.csrf);
     assert.equal(shop.creates().length, 0);
     // With cookies working again, the form it came back with pays.
-    const retry: Form = { cookie: cookieOf(res), csrf: field(html, "csrf"), key: field(html, "key"), items: field(html, "items") };
+    const retry: Form = formOf(res, html);
     assert.equal((await post(retry)).status, 303);
     await shop.reset();
   }

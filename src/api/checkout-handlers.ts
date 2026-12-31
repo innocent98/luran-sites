@@ -68,8 +68,11 @@ const upstream = (host: string, path: string, ip: string) => ({
 
 const failed = (status: number, code: string, message: string, retryAfter: string): Reply => ({ status, body: { error: { code, message } }, retryAfter });
 
-/** API `POST checkout` for `host`, as the browser may see it. `cart` is `cleanCheckoutRequest`'s; `key` is a checked Idempotency-Key. */
-export async function sendCheckout(host: string, ip: string, cart: NonNullable<ReturnType<typeof cleanCheckoutRequest>>, key: string | null): Promise<Reply> {
+/** `cleanCheckoutRequest`'s cart, and the total the buyer was shown: the API refuses a new order that would cost anything else. */
+export type CheckoutOrder = NonNullable<ReturnType<typeof cleanCheckoutRequest>> & { expected_total_minor?: number };
+
+/** API `POST checkout` for `host`, as the browser may see it. `key` is a checked Idempotency-Key. */
+export async function sendCheckout(host: string, ip: string, cart: CheckoutOrder, key: string | null): Promise<Reply> {
   const u = upstream(host, "checkout", ip);
   let res: Response;
   try {

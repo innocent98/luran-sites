@@ -74,6 +74,7 @@ export const CHECKOUT_COPY = {
   payments_unavailable: "This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order.",
   payment_provider_refused: "The payment service did not accept this order. The total may be very small, or the shop's account may not take this currency. Please contact the shop.",
   payment_provider_unreachable: "We could not reach the payment service. You have not been charged. Please try again in a minute.",
+  price_changed: "The price of something in your cart changed. Check the new total, then pay.",
   checkout_in_progress: "Your payment is still being set up. One moment.",
   rate_limited: "Too many attempts. Wait a minute, then try again.",
   checkout_busy: "You already have unpaid orders open. Finish paying for one, or try again in about ten minutes.",
@@ -138,6 +139,8 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
     const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
     return fail(409, "checkout_in_progress", CHECKOUT_COPY.checkout_in_progress, { retryAfter: String(secs), details: { retryAfterSeconds: secs } });
   }
+  // The total the checkout page showed (`expected_total_minor`) is not what the API would charge: nothing was started.
+  if (status === 409 && code === "price_changed") return fail(409, "price_changed", CHECKOUT_COPY.price_changed);
   if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", CHECKOUT_COPY.payments_test_mode);
   if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", CHECKOUT_COPY.payments_not_configured);
   if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", CHECKOUT_COPY.shop_not_found);

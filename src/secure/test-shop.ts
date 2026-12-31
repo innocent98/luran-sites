@@ -25,7 +25,15 @@ export async function startShop() {
     offering("off_quote", "Made to order", null),
     offering("off_dollar", "Dollar mug", { amount: 10, currency: "USD" }),
   );
-  writeFileSync(path.join(boundDir, "store-fashion.json"), JSON.stringify(bound));
+  const boundFile = path.join(boundDir, "store-fashion.json");
+  const asWritten = JSON.stringify(bound);
+  writeFileSync(boundFile, asWritten);
+  /** The owner changes a price: the next read of the catalogue, by the renderer or by the API, sees it. */
+  const reprice = (id: string, amount: number) => {
+    const now = JSON.parse(readFileSync(boundFile, "utf8"));
+    now.offerings.find((o: { id: string }) => o.id === id).price.amount = amount;
+    writeFileSync(boundFile, JSON.stringify(now));
+  };
 
   const api = createMockApi({ port: 0, key: "k", domain: "sites.test", boundDir, partsHash: "0123456789ab" });
   const port = await api.listen();
@@ -37,11 +45,12 @@ export async function startShop() {
   const logs: string[] = [];
   const realFetch = globalThis.fetch;
   /** Set to answer (or break) the next calls to the API's checkout without the mock. */
-  const stub: { checkout: ((call: ApiCall) => Response) | null } = { checkout: null };
+  const stub: { checkout: ((call: ApiCall) => Response) | null; beforeCheckout: (() => void) | null } = { checkout: null, beforeCheckout: null };
   globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const call: ApiCall = { url: String(input), method: init?.method ?? "GET", headers: Object.fromEntries(new Headers(init?.headers)), body: typeof init?.body === "string" ? init.body : "" };
     calls.push(call);
     if (stub.checkout && /\/checkout(\/return)?(\?|$)/.test(call.url)) return stub.checkout(call);
+    if (stub.beforeCheckout && call.method === "POST" && call.url.endsWith("/checkout")) stub.beforeCheckout();
     return realFetch(input, init);
   };
   const consoles = ["log", "info", "warn", "error", "debug"] as const;
@@ -55,6 +64,8 @@ export async function startShop() {
     calls.length = 0;
     logs.length = 0;
     stub.checkout = null;
+    stub.beforeCheckout = null;
+    writeFileSync(boundFile, asWritten);
     delete (globalThis as { __lsCheckoutLimits?: unknown }).__lsCheckoutLimits;
   };
   const stop = () => {
@@ -66,5 +77,5 @@ export async function startShop() {
   const orders = () => control("orders") as Promise<{ reference: string; host: string; status: string; amount_minor: number; buyer: Record<string, string> }[]>;
   /** The calls that start a payment. */
   const creates = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/checkout"));
-  return { calls, logs, stub, control, reset, stop, orders, creates };
+  return { calls, logs, stub, control, reset, reprice, stop, orders, creates };
 }

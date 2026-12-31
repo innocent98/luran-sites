@@ -4,7 +4,8 @@
  */
 export const dynamic = "force-dynamic";
 
-const MOVED = { error: { code: "checkout_moved", message: "This shop's checkout has moved. Refresh the page and try again." } };
+// Shown by the old runtime, clipped at 200 characters. A published version keeps its runtime, so a refresh may not be enough.
+const MOVED = { error: { code: "checkout_moved", message: "This shop's checkout has moved. Refresh the page. If you still see this, contact the shop to order." } };
 const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff" };
 
 export async function POST() {

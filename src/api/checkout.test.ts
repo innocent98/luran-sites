@@ -63,6 +63,8 @@ test("mapCheckoutCreate: every refusal is plain words that say what to do; codes
   assert.equal(e(409, "payments_test_mode").status, 409);
   assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet. Please contact the shop to order.");
   assert.match(msg(e(409, "payments_not_configured")), /has not connected a payment account yet/);
+  assert.equal(e(409, "price_changed").status, 409);
+  assert.equal(msg(e(409, "price_changed")), "The price of something in your cart changed. Check the new total, then pay.");
   assert.equal(e(404, "site_not_found").status, 404);
   assert.match(msg(e(503, "payments_unavailable")), /payment account is not working right now/);
   assert.equal(e(413, "payload_too_large").status, 413);
@@ -248,11 +250,27 @@ test("a cart is priced by the API and the browser may see only a Paystack URL an
   assert.equal(stored[0].buyer.email, BUYER.email);
 });
 
+test("the mock API, like the API, refuses a new order whose expected total is not its own sum", async () => {
+  const wrong = await sendCheckout(SECURE_HOST, "127.0.0.1", { ...cleanCheckoutRequest(cart())!, expected_total_minor: 1 }, "price-key-0001");
+  assert.equal(wrong.status, 409);
+  assert.equal(errorOf(wrong).code, "price_changed");
+  const right = { ...cleanCheckoutRequest(cart())!, expected_total_minor: 185000 * 2 * 100 };
+  const made = await sendCheckout(SECURE_HOST, "127.0.0.1", right, "price-key-0002");
+  assert.equal(made.status, 201);
+  // A replay is the order already made, whatever the price is now.
+  const again = await sendCheckout(SECURE_HOST, "127.0.0.1", { ...right, expected_total_minor: 1 }, "price-key-0002");
+  assert.equal(referenceOf(again), referenceOf(made));
+});
+
 test("the old public checkout is gone: 410 checkout_moved, and nothing is read or sent to the API", async () => {
   const request = new Request(`https://${HOST}/_luran/checkout`, { method: "POST", headers: { "content-type": "application/json", origin: `https://${HOST}` }, body: JSON.stringify(cart()) });
   const r = await oldPost(request, { params: Promise.resolve({ host: HOST }) });
   assert.equal(r.status, 410);
-  assert.deepEqual(await r.json(), { error: { code: "checkout_moved", message: "This shop's checkout has moved. Refresh the page and try again." } });
+  const { error } = (await r.json()) as { error: { code: string; message: string } };
+  assert.equal(error.code, "checkout_moved");
+  // A published version keeps the runtime it was published with, so a refresh alone may change nothing.
+  assert.equal(error.message, "This shop's checkout has moved. Refresh the page. If you still see this, contact the shop to order.");
+  assert.ok(error.message.length <= 200, "what the checkout part shows");
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.equal(r.headers.get("x-content-type-options"), "nosniff");
   assert.equal(request.bodyUsed, false, "the buyer's details are not even read");

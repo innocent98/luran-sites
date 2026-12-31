@@ -112,16 +112,27 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | `GET /_luran/checkout/config` | `{"enabled":true,"checkout_url":"..."}` or `{"enabled":false}`. Enabled with no usable address is `false` (logged, without values) |
 | No answer about the address | the cart stays; Checkout asks again and, without an address, says so and goes nowhere |
 | `?ordered=1` | the parts runtime empties the cart before any part draws, then removes the mark from the address |
-| `POST /_luran/checkout` on a public host | `410 {"error":{"code":"checkout_moved","message":"This shop's checkout has moved. Refresh the page and try again."}}`; the body is not read |
+| `POST /_luran/checkout` on a public host | `410 {"error":{"code":"checkout_moved","message":"This shop's checkout has moved. Refresh the page. If you still see this, contact the shop to order."}}`; the body is not read |
 | "from" prices and `on_request` availability | the public data carries only `price` (null when "on request") and `available`, so a "from" item still shows "Add to cart"; the API refuses it at Pay with `not_purchasable`. Unchanged contract |
 
 **A domain that starts with `secure`.** `secure.com.ng` is an ordinary website. When the secure-host lookup answers the API's 404 for a `secure.` name, the proxy handles it as any public host. A `--secure` label never does. If the lookup cannot answer and nothing is cached, a `secure.` name gets a 503.
 
 **Verified** against the mock API only: `checkout.browser.test.ts` (Chromium, exact bundle CSP, every outside host stopped), `cart`/`config`/`pay`/`checkout` unit tests, `secure/*.test.ts`, `proxy*.test.ts`. **Not verified** against the real API on a secure host (task A5).
 
-**Operate / roll back.** Runtime `parts.71cf05df10ef.js`. A published version keeps the runtime it was published with, so it still shows the old form and gets the 410: republish staging sites after deploying. Deploy with the API that returns `checkout_url`, or carts on newly published versions disappear.
+**Operate / roll back.** Runtime `parts.71cf05df10ef.js`. A published version keeps the runtime it was published with, so it still shows the old form and gets the 410 (which says to contact the shop if a refresh does not help): republish staging sites after deploying. Deploy with the API that returns `checkout_url`, or carts on newly published versions disappear.
 
 **Follow-ups.** `scripts/checkout-evidence.ts`, `scripts/checkout-captures.ts` and `docs/evidence/site-checkout-part/` still show the old drawer and the old POST; redo them with A5's live proof.
+
+## Security review fixes (2026-12-31)
+| Finding | What changed |
+|---|---|
+| I2: the buyer could pay a total they were not shown | The form carries the shown `total` (minor units) and `currency`, hidden. At Pay they are only COMPARED with the catalogue's sum: any difference renders the form again (409) with the new total and calls nothing. Otherwise the API gets `expected_total_minor` (the renderer's own sum), which is also in the order key, so a new price is a new order |
+| I2, the cache window | The API's `409 price_changed` drops the site's cached catalogue (`revalidateTag("host:<public host>")`), reads it fresh and shows the new total. If no newer total can be had, the buyer is told to wait a minute and press Pay now again |
+| M5: busy retries used up the 6 a minute | Two waits of 3 s and 7 s (or the API's `Retry-After` when longer) instead of three of 2 s: a double click costs 4 tries at most |
+| M6: internal paths' 404 on a secure host had no secure headers | `src/proxy.ts` refuses `/t`, `/p`, `/f`, `/lsb` after the secure branch; public and renderer hosts answer as before |
+| The 410 told a pinned page only to refresh | It now also says to contact the shop (under the 200 characters the part shows) |
+
+**Verified**: `secure/*.test.ts`, `api/checkout.test.ts`, `proxy*.test.ts` against the mock API, and one run through `next dev` + the mock: a cached old price, `price_changed`, the new total, the cache dropped, then paid. **Not verified** against the real API. **Deploy** with the API that accepts `expected_total_minor`.
 
 ## The QA worker and the config call (found on CI, 2026-12-23)
 The corpus site `store-fashion` has `<luran-products cta="checkout">`, so its page now asks `/_luran/checkout/config` on load. Two things followed:
@@ -157,6 +168,7 @@ Every refusal the buyer can see is worded as *what happened, then what to do* (`
 | `currency_not_supported` (422) | This shop cannot take payments in its currency online yet. Please contact the shop to order another way. |
 | `empty_cart` / `too_many_items` (422) | Your cart is empty. Add an item first. / Your cart has more than 40 different items. Remove some, and order the rest separately. |
 | `order_too_large` / `not_purchasable` (422) | This order is too large to pay for online... / One of the items cannot be paid for online. Please contact the shop to order it. |
+| `price_changed` (409) | The price of something in your cart changed. Check the new total, then pay. |
 | `payments_test_mode` (409) | This shop is not taking real payments yet. Please contact the shop to order. |
 | `payments_not_configured` (409) | This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order. |
 | `payments_unavailable` (503) | This shop's payment account is not working right now, so it cannot take payments. Please contact the shop to order. |
