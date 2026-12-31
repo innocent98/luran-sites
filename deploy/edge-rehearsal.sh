@@ -9,6 +9,8 @@
 #   - CONTROL EXPERIMENT: with an edge that trusts the inbound X-Real-IP, the same smoke FAILS the forged-IP check, so a pass above
 #     is not vacuous;
 #   - the secure address (<slug>--secure.<domain>) goes through the sites vhost: the checkout page with its headers, and no tenant path;
+#   - an order tracking link (/_luran/order?t=) becomes a cookie and a clean address, and its token is in no log, also when the
+#     renderer is down;
 #   - inbound X-Luran-* / X-Renderer-Key never reach the renderer (a tiny echo upstream behind the same proxy include records them);
 #   - customer domains (luran-sites-custom.conf, the catch-all): a name with a certificate in customer-certs/ is served over TLS and
 #     reaches the renderer with that Host, plain http goes to https, the ACME challenge is answered, any other name gets nothing;
@@ -194,6 +196,51 @@ for tenant in /hello /shop /_luran/data/products /_luran/widget.js /_luran/forms
   [ "$got" = "404" ] || fail "$tenant on the secure address answered $got, expected 404"
 done
 echo "ok: $SECURE_HOST has the checkout page under the secure headers, / goes to the shop, tenant paths are 404"
+
+echo; echo "== 1d. the order tracking link: swapped for a cookie, the order shown, the token in no log"
+mock_post() { curl -sS --max-time 10 -H 'content-type: application/json' --data "$2" "${@:3}" "http://127.0.0.1:$MOCK_PORT$1"; }
+reference="$(mock_post "/api/v1/public/sites/$SECURE_HOST/checkout" '{"items":[{"offering_id":"off_agbada","qty":1}],"buyer":{"name":"Rehearsal","phone":"08000000000","email":"buyer@example.test"}}' \
+  -H "x-renderer-key: $RKEY" -H 'x-luran-client-ip: 203.0.113.9' | node -e 'console.log(JSON.parse(require("fs").readFileSync(0,"utf8")).reference)')"
+TOKEN="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
+mock_post /__mock/order "{\"reference\":\"$reference\",\"status\":\"paid\"}" >/dev/null
+mock_post /__mock/order-link "{\"reference\":\"$reference\",\"token\":\"$TOKEN\"}" >/dev/null
+code="$(secure_curl -D "$WORK/order.raw" -o /dev/null -w '%{http_code}' "https://$SECURE_HOST/_luran/order?t=$TOKEN" || true)"
+[ "$code" = "303" ] || fail "the tracking link answered '$code', expected a 303"
+tr -d '\r' < "$WORK/order.raw" > "$WORK/order.headers"
+for header in \
+  "location: /_luran/order" \
+  "set-cookie: __Host-luran_order=$TOKEN; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax" \
+  "referrer-policy: no-referrer" \
+  "cache-control: no-store"; do
+  grep -qixF "$header" "$WORK/order.headers" || { sed "s/$TOKEN/<token>/g" "$WORK/order.headers" >&2; fail "the tracking link's answer is missing: ${header%%=*}"; }
+done
+code="$(secure_curl -H "cookie: __Host-luran_order=$TOKEN" -o "$WORK/order.html" -w '%{http_code}' "https://$SECURE_HOST/_luran/order" || true)"
+[ "$code" = "200" ] || fail "the tracking page answered '$code'"
+grep -qF "Reference: $reference" "$WORK/order.html" || fail "the tracking page does not show the order"
+if grep -qi '<script' "$WORK/order.html" || grep -qF -e "$TOKEN" "$WORK/order.html"; then fail "a script or the token is in the tracking page"; fi
+got="$(curl -sk -o /dev/null -w '%{http_code}' --connect-to ":443:127.0.0.1:$TLS_PORT" "https://store-fashion.$DOMAIN/_luran/order?t=$TOKEN" || true)"
+[ "$got" = "404" ] || fail "the public host answered $got for the tracking path, expected 404"
+# (read into files first: with pipefail, `docker exec | grep -q` can report a match as a failure and so pass)
+docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.access.log > "$WORK/order-access.log"
+docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.error.log /var/log/nginx/luran-sites-order.error.log > "$WORK/order-error.log"
+docker logs "luran-reh-nginx-$ID" > "$WORK/order-nginx.log" 2>&1
+docker logs "luran-reh-renderer-$ID" > "$WORK/order-renderer.log" 2>&1
+grep -qF '"GET /_luran/order"' "$WORK/order-access.log" || fail "the tracking request is not in the access log: the token check below would prove nothing"
+for log in order-access order-error order-nginx order-renderer; do
+  if grep -qF -e "$TOKEN" "$WORK/$log.log"; then fail "the tracking token is in $log.log"; fi
+done
+# The renderer is unreachable: nginx writes an error line with the whole request. Not for this path. The control request shows it would.
+sed 's#server 127.0.0.1:3100;#server renderer:9;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
+start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
+got="$(secure_curl -o /dev/null -w '%{http_code}' "https://$SECURE_HOST/_luran/order?t=$TOKEN" || true)"
+[ "$got" = "502" ] || fail "with no renderer the tracking link answered $got, expected 502"
+secure_curl -o /dev/null "https://$SECURE_HOST/control?marker=REHEARSAL-CONTROL" || true
+docker exec "luran-reh-nginx-$ID" sh -c 'cat /var/log/nginx/luran-sites-staging.error.log /var/log/nginx/luran-sites-order.error.log' > "$WORK/order-down.log"
+grep -qF 'REHEARSAL-CONTROL' "$WORK/order-down.log" || fail "the control request left no error line with its query: the check below would prove nothing"
+if grep -qF -e "$TOKEN" "$WORK/order-down.log"; then fail "the tracking token reached nginx's error log"; fi
+sed 's#server 127.0.0.1:3100;#server renderer:3000;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
+start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
+echo "ok: the link became a cookie and a clean address, the order was shown, and no log holds the token"
 
 echo; echo "== 2. what the API stored: exactly ONE address, and it is the real peer (not forged, not nginx's, not the renderer's)"
 entries="$(curl -s "http://127.0.0.1:$MOCK_PORT/__mock/entries")"
