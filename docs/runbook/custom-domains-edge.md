@@ -94,7 +94,7 @@ sudo tail -n 50 /var/log/nginx/luran-sites-custom.error.log
 | `could not fetch the list` / `answered HTTP <code>` / `not the expected JSON` | the API is down or the key is wrong (401). No domain is added or removed; certificates already served are still refreshed |
 | `certbot could not get a certificate for <name>` | usually the customer's DNS does not point here yet. Retried hourly. To retry now: `sudo rm /var/lib/luran-cert-sync/failed/<name>` |
 | `certbot did not save luran-custom-<name> under its own name` | `/etc/letsencrypt/renewal/luran-custom-<name>.conf` is broken. Fix or delete **that** certificate (`sudo certbot delete --cert-name luran-custom-<name>`, and any `...-0001`), then `sudo rm /var/lib/luran-cert-sync/broken/<name>` |
-| `certbot is busy` | certbot's own timer was running. Nothing to do |
+| `certbot is busy` | certbot's own timer was running. Nothing to do: that name is tried again after 5 minutes, the others on the next run |
 | `certificate and key ... do not match` | a renewal was half done. Nothing to do unless it repeats |
 
 ## 5. Know

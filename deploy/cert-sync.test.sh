@@ -73,7 +73,11 @@ done
 [ -n "$cfg" ] && [ -n "$cert" ] || { echo "stub certbot: --config-dir and --cert-name are required" >&2; exit 2; }
 case "$cmd" in
   certonly)
-    if [ -e "$STUB_DIR/busy" ]; then echo "Another instance of Certbot is already running." >&2; exit 1; fi
+    if [ -e "$STUB_DIR/busy" ]; then
+      printf '%s\n' "Another instance of Certbot is already running." "Ask for help or search for solutions at https://community.letsencrypt.org." >&2
+      exit 1
+    fi
+    if [ -f "$STUB_DIR/says/$dom" ]; then cat "$STUB_DIR/says/$dom" >&2; exit 1; fi   # a failure with exactly this output
     if [ -f "$STUB_STATE/failed/$dom" ]; then echo "$dom" >> "$STUB_DIR/marked_before_call"; fi
     if [ -e "$STUB_DIR/kill/$dom" ]; then kill -9 "$PPID"; exit 1; fi   # the run is killed while certbot works
     if [ -e "$STUB_DIR/slow" ]; then sleep 2; fi
@@ -112,7 +116,7 @@ chmod +x "$BIN/curl" "$BIN/certbot" "$BIN/flock" "$BIN/timeout"
 N=0
 new_sandbox() { # new_sandbox <case name>
   CASE="$1"; N=$((N + 1)); S="$TOP/s$N"
-  mkdir -p "$S/stub/fail" "$S/stub/hang" "$S/stub/kill" "$S/stub/broken_conf" "$S/tmp" "$S/nginx" "$S/le/live" "$S/le/renewal" "$S/le/archive"
+  mkdir -p "$S/stub/fail" "$S/stub/hang" "$S/stub/kill" "$S/stub/broken_conf" "$S/stub/says" "$S/tmp" "$S/nginx" "$S/le/live" "$S/le/renewal" "$S/le/archive"
   cp -R "$TOP/fix" "$S/stub/fix"
   CERTS="$S/nginx/customer-certs"; LE="$S/le"
   printf 'LURAN_CERT_API=http://127.0.0.1:8000\nLURAN_EDGE_KEY=%s\n' "$KEY" > "$S/env"
@@ -139,6 +143,8 @@ delete_count()   { certbot_count delete; }
 reset_certbot_log() { rm -f "$S/stub/certbot.log"; }
 ago() { mkdir -p "$S/state/unlisted"; echo "$(($(date +%s) - $2 * 86400))" > "$S/state/unlisted/$1"; }   # <name> <days>: unlisted that long ago
 ago_in() { mkdir -p "$S/state/$1"; echo "$(($(date +%s) - $3))" > "$S/state/$1/$2"; }                       # <marker kind> <name> <seconds>
+marker_age() { echo $(($(date +%s) - $(cat "$S/state/failed/$1"))); }
+later() { echo $(($(cat "$S/state/failed/$1") - $2)) > "$S/state/failed/$1"; }                                 # <name> <seconds>: as if that much time passed
 entries() { (cd "$CERTS" 2>/dev/null && ls -A | sort | tr '\n' ' '); }
 mode_of() { ls -ld "$1" | cut -c1-10; }
 group_of() { ls -ld "$1" | awk '{print $4}'; }
@@ -445,10 +451,33 @@ list a.example.com b.example.com c.example.com
 run
 check_eq "it is not an error" 0 "$RC"
 check_eq "no further name is tried in this run" 1 "$(certonly_count)"
-check_eq "no name is marked failed" "" "$(ls -A "$S/state/failed")"
+check_eq "only the name that was tried waits" "a.example.com" "$(ls -A "$S/state/failed")"
+check "for 5 minutes, not the hour: 55 of the 60 minutes are already counted" test "$(marker_age a.example.com)" -ge 3300
+check "and not less than 5 minutes" test "$(marker_age a.example.com)" -le 3330
 rm "$S/stub/busy"; reset_certbot_log; run
-check_eq "the next run gets all of them" 3 "$(certonly_count)"
-check "served" has c.example.com
+check_eq "the next run gets the others" 2 "$(certonly_count)"
+check_not "the tried name still waits" has a.example.com
+later a.example.com 301; reset_certbot_log; run
+check_eq "5 minutes later it is asked again" 1 "$(certonly_count)"
+check "served" has a.example.com
+
+# A customer's own web server chooses part of certbot's output (the challenge response it quotes).
+BUSY="Another instance of Certbot is already running."
+hostile() { # hostile <label> <certbot output line>...
+  local label="$1"; shift
+  new_sandbox "h2: $label"
+  printf '%s\n' "$@" > "$S/stub/says/a.example.com"
+  list a.example.com b.example.com
+  run
+  check "the other name is still served" has b.example.com
+  check "it counts as this name's failure" grep -q 'could not get a certificate for a.example.com' "$S/out"
+  check_not "nobody is told certbot is busy" grep -q 'cert-sync: certbot is busy' "$S/out"
+  check "the full hour wait applies" test "$(marker_age a.example.com)" -lt 60
+}
+hostile "the phrase quoted inside a line" "urn:ietf:params:acme:error:unauthorized \"$BUSY\""
+hostile "a line of its own in an error detail" "  Detail: 203.0.113.7: Invalid response from http://a.example.com/x: \"" "$BUSY" "\""
+hostile "a line of its own beside 'Challenge failed'" "Challenge failed for domain a.example.com" "$BUSY"
+hostile "a line of its own beside 'failed to authenticate'" "Certbot failed to authenticate some domains (authenticator: webroot)." "$BUSY"
 
 # =====================================================================================================================
 new_sandbox "i: the wait is noted before certbot is called"

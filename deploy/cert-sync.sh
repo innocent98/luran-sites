@@ -40,6 +40,7 @@ PREFIX="luran-custom-"      # every certbot certificate this script owns, and th
 MAX_ISSUE=10                # certbot issuance calls per run
 RETRY_AFTER=3600            # seconds a failed name waits
 BROKEN_AFTER=86400          # seconds a name waits when certbot saved its certificate under another name
+BUSY_AFTER=300              # seconds a name waits when certbot was busy
 ISSUE_WINDOW="${LURAN_CERT_ISSUE_WINDOW:-90}"   # no new certbot call after this many seconds of the run
 CERTBOT_LIMIT=120           # one certbot call is cut off after this (worst run: about 20 + 90 + 130 seconds)
 RENEW_WINDOW=2592000        # 30 days
@@ -257,6 +258,13 @@ strays() {
   done
 }
 
+# Did certbot stop only because another certbot holds its lock? Its output can quote what a customer's web server answered,
+# so the message counts only as a whole line of output that reports no failed challenge.
+certbot_was_busy() {
+  grep -qxF 'Another instance of Certbot is already running.' "$work/certbot.out" \
+    && ! grep -qF -e 'Detail:' -e 'Challenge failed' -e 'Certbot failed to authenticate' "$work/certbot.out"
+}
+
 issued=0
 stop_issuing=0
 issue() {
@@ -285,10 +293,12 @@ issue() {
     install_cert "$name" || problem "could not install the certificate of $name"
     # A certificate we still call due: the marker stays, ask again in an hour, not in two minutes.
     is_due "$name" || rm -f -- "$STATE_DIR/failed/$name" "$STATE_DIR/broken/$name"
-  elif grep -qF 'Another instance of Certbot is already running' "$work/certbot.out"; then
-    rm -f -- "$STATE_DIR/failed/$name"   # not this name's fault (certbot.timer): the next run tries again
+  elif certbot_was_busy; then
+    # Probably certbot.timer, not this name's fault. Still a short wait, in case the output lied: the marker is dated back so
+    # that it runs out after BUSY_AFTER.
+    printf '%s\n' "$(($(date +%s) - RETRY_AFTER + BUSY_AFTER))" > "$STATE_DIR/failed/$name" || problem "cannot write to $STATE_DIR"
     stop_issuing=1
-    log "certbot is busy; trying again on the next run"
+    log "certbot is busy; $name is tried again in 5 minutes, the others on the next run"
   else
     log "certbot could not get a certificate for $name; next try in an hour: $(tail -n 3 "$work/certbot.out")"
   fi

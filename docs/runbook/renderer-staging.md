@@ -130,7 +130,7 @@ sudo ln -s /etc/nginx/sites-available/luran-sites-staging /etc/nginx/sites-enabl
 sudo nginx -t                                                     # MUST say "test is successful" before the next line
 sudo systemctl reload nginx
 ```
-**Catch-all (recommended).** A request whose Host matches no `server_name` goes to the first server block on that port, which on this shared VPS is whichever vhost nginx read first. `luran-sites-default.conf` makes it explicit: unknown https names are refused at the handshake, unknown http names get no reply. Check first, because a second `default_server` makes nginx refuse to start:
+**Catch-all (recommended).** **Skip this block if the custom-domains step (Step 10) is already done:** its file replaces this default catch-all, and installing this one again would make nginx refuse to start. A request whose Host matches no `server_name` goes to the first server block on that port, which on this shared VPS is whichever vhost nginx read first. `luran-sites-default.conf` makes it explicit: unknown https names are refused at the handshake, unknown http names get no reply. Check first, because a second `default_server` makes nginx refuse to start:
 ```bash
 sudo nginx -T 2>/dev/null | grep -n default_server      # nothing printed -> safe to install; a line printed -> an existing catch-all, skip this file
 sudo nginx -v                                           # needs 1.19.4 or newer for ssl_reject_handshake
