@@ -1,6 +1,6 @@
 # Certificates for customer domains at the edge
 
-**What shipped.** A customer's domain can be served over https by the VPS's nginx without anyone editing a file per customer. Branch `feature/custom-domain-edge`. API counterpart: `GET /api/v1/internal/site-domains/certificates` (edge key) in luranai-api. **Not installed on the server yet** (`docs/runbook/custom-domains-edge.md`).
+**What shipped.** A customer's domain can be served over https by the VPS's nginx without anyone editing a file per customer. Branch `feature/custom-domain-edge`. API counterpart: `GET /api/v1/internal/site-domains/certificates` (edge key) in luranai-api. **Installed on the staging server 2026-12-31** (`docs/runbook/custom-domains-edge.md`) and proven with a real domain the same day.
 
 **Why.** The catch-all refused every name it did not know (`ssl_reject_handshake`). Stage 1 of "own web address" needs certificates issued, renewed and withdrawn by themselves.
 
@@ -29,7 +29,14 @@
 | HSTS for one day, no `includeSubDomains`, on customer domains | a customer who leaves must not be locked out of plain http for a year |
 | No random-sleep flag for certbot | the non-interactive random delay is in `certbot renew` only; `certonly` has none |
 
-**Verification.** `bash deploy/cert-sync.test.sh` (stubbed `curl`, `certbot`, `flock`; real `openssl` and `jq`; also a CI step in job `checks`). `deploy/edge-rehearsal.sh` runs the real nginx files on `nginx:1.24-alpine` (the VPS has Ubuntu's 1.24.0): redirect, challenge, per-name certificate, handshake refused for unknown names, 421/444 for a wrong Host, files removed and restored without a reload, sites vhost unchanged; it runs in CI only. **Not verified:** real certbot and Let's Encrypt, systemd, the VPS's own nginx configuration.
+**Verification.** `bash deploy/cert-sync.test.sh` (stubbed `curl`, `certbot`, `flock`; real `openssl` and `jq`; also a CI step in job `checks`). `deploy/edge-rehearsal.sh` runs the real nginx files on `nginx:1.24-alpine` (the VPS has Ubuntu's 1.24.0): redirect, challenge, per-name certificate, handshake refused for unknown names, 421/444 for a wrong Host, files removed and restored without a reload, sites vhost unchanged; it runs in CI only.
+
+**Staging install, 2026-12-31** (renderer `sha-0c7f8a8`; owner ran runbook steps 1-5; results reported by the session that watched the deploy): internal API path 404 in public; vhosts installed; `luran-cert-sync` ran clean and its timer is enabled; from outside, staging API, sites, a test site and another project's site on the same server answered 200 and an unknown name was refused at TLS. `nginx -t` passed with `protocol options redefined for 0.0.0.0:443` warnings (`luran-sites-staging:24`, another project's site file): server blocks on one address and port declare different `listen` options (such as `http2`), and nginx applies them to the whole socket. Every host checked still answered; which block differs was not investigated.
+
+**Real domain test, same day:** certbot got Let's Encrypt certificates for a connected domain and for its `secure.` name
+without anyone touching the server; both served trusted over https. Between the certificate being installed and the domain turning `active`, the address shows the renderer's "There is no site at this address" page. The sweep runs every 10 minutes, so this can last about that long.
+
+**Not verified:** renewal, a removed or suspended domain losing its certificate on the server, a root (apex) domain.
 
 **Operate / roll back.** Runbook `docs/runbook/custom-domains-edge.md`. Logs: `journalctl -u luran-cert-sync`, `/var/log/nginx/luran-sites-custom.{access,error}.log`. Force a retry now: remove `/var/lib/luran-cert-sync/failed/<hostname>` (or `broken/<hostname>`). Removing files does not cut off open connections or resumed TLS sessions; content stops because the renderer asks the API.
 
