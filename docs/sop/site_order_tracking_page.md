@@ -26,7 +26,7 @@ Page words by stage: `received` "Order received", `packed` "Packed", `shipped` "
 | Referer | `Referrer-Policy: no-referrer` on every secure answer |
 | Caches | `Cache-Control: no-store` |
 | nginx access log | `log_format` records `$uri`, not the query |
-| nginx error log | `location = /_luran/order` with `error_log ... crit`: error lines quote the whole request line |
+| nginx error log | `location ~ "^/_luran/order(/\|$)"` (the path with or without a slash, and under it) with `error_log ... crit`: error lines quote the whole request line |
 | Renderer and API logs | never logged by the app; sent to the API in a body, never a URL |
 | Page | never written into the HTML |
 | Script | there is none, and the cookie is `HttpOnly` |
@@ -42,7 +42,7 @@ Not covered: `next dev` prints request lines with their query (development only)
 | `src/api/checkout.ts`, `checkout-handlers.ts` | `mapOrderTrack` (nothing of a buyer passes), `askOrder` |
 | `src/secure/return.ts` | `summary` exported; both pages draw the same totals card |
 | `src/api/mock-server.ts` | `orders/track`, `POST /__mock/order-link`, `stage` on `/__mock/order` |
-| `deploy/edge/luran-sites-locations.conf` | the new location |
+| `deploy/edge/luran-sites-locations.conf` | the new location (`src/secure/edge-order-log.test.ts` checks which paths it takes) |
 | `deploy/edge-rehearsal.sh` | step 1d |
 
 ## Verification
@@ -59,6 +59,7 @@ ssh <user>@<vps>
 sudo cp /etc/nginx/luran-sites-locations.conf /root/luran-sites-locations.conf.before-order-page
 sudo install -m 644 /tmp/luran-sites-locations.conf /etc/nginx/luran-sites-locations.conf
 sudo nginx -t && sudo systemctl reload nginx
+sudo nginx -T 2>/dev/null | grep -A1 -F 'location ~ "^/_luran/order'   # must show the location and its `error_log ... crit`
 ```
 4. Turn off click tracking at the SMTP provider.
 5. Only then switch order emails on (`SITE_ORDER_EMAILS_ENABLED`, API repo).
@@ -67,4 +68,3 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## Follow-ups
 - Capture the real `orders/track` answers on staging and check them against the mock.
-- A trailing-slash or mistyped path (`/_luran/order/?t=`) falls to `location /`, whose error log does quote the query. Emailed links are exact, so this needs a hand-altered link.

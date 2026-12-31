@@ -220,20 +220,26 @@ grep -qF "Reference: $reference" "$WORK/order.html" || fail "the tracking page d
 if grep -qi '<script' "$WORK/order.html" || grep -qF -e "$TOKEN" "$WORK/order.html"; then fail "a script or the token is in the tracking page"; fi
 got="$(curl -sk -o /dev/null -w '%{http_code}' --connect-to ":443:127.0.0.1:$TLS_PORT" "https://store-fashion.$DOMAIN/_luran/order?t=$TOKEN" || true)"
 [ "$got" = "404" ] || fail "the public host answered $got for the tracking path, expected 404"
+# The same link with a slash on the end: another location would log it, so it is checked here and with the renderer down.
+secure_curl -o /dev/null "https://$SECURE_HOST/_luran/order/?t=$TOKEN" || true
 # (read into files first: with pipefail, `docker exec | grep -q` can report a match as a failure and so pass)
 docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.access.log > "$WORK/order-access.log"
 docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.error.log /var/log/nginx/luran-sites-order.error.log > "$WORK/order-error.log"
 docker logs "luran-reh-nginx-$ID" > "$WORK/order-nginx.log" 2>&1
 docker logs "luran-reh-renderer-$ID" > "$WORK/order-renderer.log" 2>&1
-grep -qF '"GET /_luran/order"' "$WORK/order-access.log" || fail "the tracking request is not in the access log: the token check below would prove nothing"
+for seen_path in /_luran/order /_luran/order/; do
+  grep -qF "\"GET $seen_path\"" "$WORK/order-access.log" || fail "GET $seen_path is not in the access log: the token check below would prove nothing"
+done
 for log in order-access order-error order-nginx order-renderer; do
   if grep -qF -e "$TOKEN" "$WORK/$log.log"; then fail "the tracking token is in $log.log"; fi
 done
 # The renderer is unreachable: nginx writes an error line with the whole request. Not for this path. The control request shows it would.
 sed 's#server 127.0.0.1:3100;#server renderer:9;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
 start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
-got="$(secure_curl -o /dev/null -w '%{http_code}' "https://$SECURE_HOST/_luran/order?t=$TOKEN" || true)"
-[ "$got" = "502" ] || fail "with no renderer the tracking link answered $got, expected 502"
+for link_path in /_luran/order /_luran/order/; do
+  got="$(secure_curl -o /dev/null -w '%{http_code}' "https://$SECURE_HOST$link_path?t=$TOKEN" || true)"
+  [ "$got" = "502" ] || fail "with no renderer $link_path answered $got, expected 502"
+done
 secure_curl -o /dev/null "https://$SECURE_HOST/control?marker=REHEARSAL-CONTROL" || true
 docker exec "luran-reh-nginx-$ID" sh -c 'cat /var/log/nginx/luran-sites-staging.error.log /var/log/nginx/luran-sites-order.error.log' > "$WORK/order-down.log"
 grep -qF 'REHEARSAL-CONTROL' "$WORK/order-down.log" || fail "the control request left no error line with its query: the check below would prove nothing"
