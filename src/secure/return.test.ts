@@ -60,6 +60,16 @@ test("paid: thanks, the lines and total, and the one link that empties the cart"
   assert.ok(!shop.logs.join("\n").includes(ref));
 });
 
+test("an order with a discount and delivery shows both, as the API says them, above its total", async () => {
+  const ref = await order("paid");
+  const answer = { reference: ref, status: "paid", currency: "NGN", amount_minor: 34_000_000, items: [{ name: "Agbada", qty: 2, unit_amount_minor: 18_500_000, line_amount_minor: 37_000_000 }], discount_minor: 3_700_000, delivery_name: `<b>Ikeja</b>`, delivery_fee_minor: 700_000, paid_at: null };
+  shop.stub.checkout = () => Response.json({ order: answer });
+  const text = (await check(await get(`?reference=${ref}`), 200)).replace(/\u00a0/g, " ");
+  assert.ok(text.includes("<tr><td>Discount</td><td>-NGN 37,000</td></tr>"), "discount");
+  assert.ok(text.includes("<tr><td>Delivery: &lt;b&gt;Ikeja&lt;/b&gt;</td><td>NGN 7,000</td></tr>"), "delivery, as text");
+  assert.ok(text.includes(`<tr class="total"><td>Order total</td><td>NGN 340,000</td></tr>`));
+});
+
 test("Paystack's own `trxref` names the order too", async () => {
   const ref = await order("paid");
   assert.ok((await check(await get(`?trxref=${ref}`), 200)).includes(RETURN_COPY.paid.title));

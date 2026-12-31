@@ -4,7 +4,7 @@
 // The API is the local mock (src/api/mock-server.ts) shaped like docs/fe-integration-guide-site-payments.md; Paystack is never involved.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn } from "./checkout";
+import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutQuote, mapCheckoutReturn } from "./checkout";
 import { createLimiter } from "./rate-limit";
 import type { Reply } from "./checkout";
 import { createMockApi } from "./mock-server";
@@ -64,7 +64,7 @@ test("mapCheckoutCreate: every refusal is plain words that say what to do; codes
   assert.equal(msg(e(409, "payments_test_mode")), "This shop is not taking real payments yet. Please contact the shop to order.");
   assert.match(msg(e(409, "payments_not_configured")), /has not connected a payment account yet/);
   assert.equal(e(409, "price_changed").status, 409);
-  assert.equal(msg(e(409, "price_changed")), "The price of something in your cart changed. Check the new total, then pay. If you have already paid, do not pay again.");
+  assert.equal(msg(e(409, "price_changed")), "Your total changed. Check the new total, then pay. If you have already paid, do not pay again.");
   assert.equal(e(404, "site_not_found").status, 404);
   assert.match(msg(e(503, "payments_unavailable")), /payment account is not working right now/);
   assert.equal(e(413, "payload_too_large").status, 413);
@@ -132,6 +132,95 @@ test("mapCheckoutReturn: bad shapes, unknown statuses and errors", () => {
   assert.equal(mapCheckoutReturn(429, {}, "7").retryAfter, "7");
   assert.equal(mapCheckoutReturn(500, { detail: "boom" }, null).status, 502);
   for (const s of ["pending", "paid", "failed", "expired", "mismatch"]) assert.equal(mapCheckoutReturn(200, { order: { ...ORDER, status: s } }, null).status, 200, s);
+});
+
+const QUOTE = {
+  currency: "NGN",
+  items_minor: 500000,
+  discount_minor: 50000,
+  delivery_minor: 150000,
+  total_minor: 600000,
+  lines: [{ name: "Jollof", qty: 2, unit_amount_minor: 250000, line_amount_minor: 500000 }],
+  delivery_options: [{ id: "zone_1", name: "Ikeja", fee_minor: 150000 }],
+  pickup_enabled: true,
+  delivery: "zone_1",
+  discount: "SAVE10",
+  discount_error: null,
+  delivery_unavailable: false,
+};
+
+test("mapCheckoutQuote: the documented figures and nothing else; the API's words for a bad code are not passed on", () => {
+  const r = mapCheckoutQuote(200, { ...QUOTE, secret: "x", lines: [{ ...QUOTE.lines[0], offering_id: "internal" }], discount: null, discount_error: "UPSTREAM TEXT" }, null);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { quote: { ...QUOTE, discount: null, discount_error: true } });
+  assert.ok(!/secret|internal|UPSTREAM/.test(JSON.stringify(r.body)));
+  assert.equal((mapCheckoutQuote(200, QUOTE, null).body as { quote: { discount_error: boolean } }).quote.discount_error, false);
+});
+
+test("mapCheckoutQuote: a quote that is not whole is no quote", () => {
+  const broken: Record<string, unknown>[] = [
+    { currency: "naira" },
+    { total_minor: -1 },
+    { total_minor: 1.5 },
+    { items_minor: "500000" },
+    { discount_minor: undefined },
+    { delivery_minor: null },
+    { lines: [] },
+    { lines: [{ name: "x", qty: 1 }] },
+    { delivery_options: "x" },
+    { delivery_options: [{ id: "pickup", name: "x", fee_minor: 0 }] },
+    { delivery_options: [{ id: "<b>", name: "x", fee_minor: 0 }] },
+    { delivery_options: [{ id: "z", name: "x", fee_minor: -5 }] },
+    { delivery_options: Array.from({ length: 21 }, (_, i) => ({ id: `z${i}`, name: "x", fee_minor: 0 })) },
+    { pickup_enabled: "yes" },
+  ];
+  for (const bad of broken) {
+    const r = mapCheckoutQuote(200, { ...QUOTE, ...bad }, null);
+    assert.equal(r.status, 502, JSON.stringify(bad).slice(0, 60));
+    assert.equal((r.body as { error: { code: string } }).error.code, "quote_unavailable");
+  }
+  for (const [status, body] of [[500, { detail: "Traceback" }], [201, QUOTE], [200, null], [422, { error: { code: "validation_failed" } }]] as [number, unknown][]) {
+    const r = mapCheckoutQuote(status, body, null);
+    assert.equal(r.status, 502, String(status));
+    assert.ok(!JSON.stringify(r.body).includes("Traceback"));
+  }
+});
+
+test("mapCheckoutQuote: refusals are those of the checkout, with its words and Retry-After", () => {
+  const limited = mapCheckoutQuote(429, { error: { code: "rate_limited", message: "x" } }, "40");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.retryAfter, "40");
+  assert.equal(mapCheckoutQuote(422, { error: { code: "unknown_offering", message: "x" } }, null).status, 422);
+  assert.equal(mapCheckoutQuote(404, { error: { code: "site_not_found", message: "x" } }, null).status, 404);
+});
+
+test("mapCheckoutCreate: the delivery and code refusals have their own words, and the API's status", () => {
+  for (const code of ["delivery_required", "unknown_delivery", "invalid_discount_code", "order_too_small"] as const) {
+    const r = mapCheckoutCreate(422, { error: { code, message: "UPSTREAM TEXT" } }, null);
+    assert.equal(r.status, 422, code);
+    assert.deepEqual((r.body as { error: unknown }).error, { code, message: CHECKOUT_COPY[code] });
+  }
+});
+
+test("delivery_unavailable is refused in our words, by the checkout and by the quote", () => {
+  for (const map of [mapCheckoutCreate, mapCheckoutQuote]) {
+    const r = map(409, { error: { code: "delivery_unavailable", message: "UPSTREAM TEXT" } }, null);
+    assert.equal(r.status, 409);
+    assert.deepEqual((r.body as { error: unknown }).error, { code: "delivery_unavailable", message: "This shop's delivery prices need updating. Please contact the shop to order." });
+  }
+});
+
+test("mapCheckoutReturn: the discount and the delivery of an order are passed on, only when there are any", () => {
+  const of = (extra: Record<string, unknown>) => (mapCheckoutReturn(200, { order: { ...ORDER, ...extra } }, null).body as { order: Record<string, unknown> }).order;
+  const full = of({ discount_minor: 500, delivery_name: "Ikeja", delivery_fee_minor: 1500, discount_code: "SAVE10" });
+  assert.equal(full.discount_minor, 500);
+  assert.equal(full.delivery_name, "Ikeja");
+  assert.equal(full.delivery_fee_minor, 1500);
+  assert.ok(!("discount_code" in full));
+  for (const none of [{}, { discount_minor: 0, delivery_name: null, delivery_fee_minor: 0 }, { discount_minor: -5, delivery_name: "x", delivery_fee_minor: 1.5 }]) {
+    const o = of(none);
+    assert.ok(!("discount_minor" in o) && !("delivery_name" in o) && !("delivery_fee_minor" in o), JSON.stringify(none));
+  }
 });
 
 test("the per-visitor limiter allows N a window, says when to retry, and forgets old hits", () => {

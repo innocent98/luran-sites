@@ -45,11 +45,12 @@ export async function startShop() {
   const logs: string[] = [];
   const realFetch = globalThis.fetch;
   /** Set to answer (or break) the next calls to the API's checkout without the mock. */
-  const stub: { checkout: ((call: ApiCall) => Response) | null; beforeCheckout: (() => void) | null } = { checkout: null, beforeCheckout: null };
+  const stub: { checkout: ((call: ApiCall) => Response) | null; quote: ((call: ApiCall) => Response) | null; beforeCheckout: (() => void) | null } = { checkout: null, quote: null, beforeCheckout: null };
   globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const call: ApiCall = { url: String(input), method: init?.method ?? "GET", headers: Object.fromEntries(new Headers(init?.headers)), body: typeof init?.body === "string" ? init.body : "" };
     calls.push(call);
     if (stub.checkout && /\/checkout(\/return)?(\?|$)/.test(call.url)) return stub.checkout(call);
+    if (stub.quote && call.url.endsWith("/checkout/quote")) return stub.quote(call);
     if (stub.beforeCheckout && call.method === "POST" && call.url.endsWith("/checkout")) stub.beforeCheckout();
     return realFetch(input, init);
   };
@@ -61,9 +62,11 @@ export async function startShop() {
   const reset = async () => {
     await control("reset-orders", {});
     for (const mode of ["payments"]) await control(mode, { slug: "store-fashion", mode: "ok" });
+    await control("shop", { slug: "store-fashion" }); // no zones, no pickup, no codes
     calls.length = 0;
     logs.length = 0;
     stub.checkout = null;
+    stub.quote = null;
     stub.beforeCheckout = null;
     writeFileSync(boundFile, asWritten);
     delete (globalThis as { __lsCheckoutLimits?: unknown }).__lsCheckoutLimits;
@@ -77,5 +80,7 @@ export async function startShop() {
   const orders = () => control("orders") as Promise<{ reference: string; host: string; status: string; amount_minor: number; buyer: Record<string, string> }[]>;
   /** The calls that start a payment. */
   const creates = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/checkout"));
-  return { calls, logs, stub, control, reset, reprice, stop, orders, creates };
+  /** The calls that ask what an order would cost. */
+  const quotes = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/checkout/quote"));
+  return { calls, logs, stub, control, reset, reprice, stop, orders, creates, quotes };
 }

@@ -16,11 +16,15 @@
  * A secure host names the same shop, and like the API the mock takes a NEW checkout only there.
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
  *        (optional `expected_total_minor`, `expected_currency`: a new order that would differ is 409 price_changed)
+ *        (optional `delivery`, `discount_code`: once a zone or pickup is set up `delivery` is required; a bad code is 422 invalid_discount_code)
+ *   POST /api/v1/public/sites/{host}/checkout/quote      -> 200 the figures of a cart, choice and code; stores nothing; 30 a minute per visitor.
+ *        A choice that is not offered is quoted as not chosen (`delivery: null`), as the API does.
  *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok, checkout_url} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
  * POST /__mock/idempotency {inProgressOnce:true} (the next keyed checkout answers 409 checkout_in_progress once; Idempotency-Key as in the guide),
- * GET /__mock/orders (what checkouts stored; buyer data included, it is a mock), POST /__mock/reset-orders
+ * GET /__mock/orders (what checkouts stored; buyer data included, it is a mock), POST /__mock/reset-orders,
+ * POST /__mock/shop {slug, delivery_zones?, pickup_enabled?, codes?: [{code, kind, value, max_uses?, active?, ends_at?}]} (replaces all three)
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -61,7 +65,13 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const stats: Record<string, number> = { byHost: 0, hosts: 0, versions: 0, entries: 0 };
   const limits = new Map<string, number[]>();
   const seen = new Set<string>();
-  type MockOrder = { reference: string; host: string; slug: string; status: string; currency: string; amount_minor: number; items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number; offering_id: string }[]; buyer: Record<string, string>; created_at: string; paid_at: string | null };
+  type Priced = { discount_code: string | null; discount_minor: number; delivery_name: string | null; delivery_fee_minor: number };
+  type MockOrder = Priced & { reference: string; host: string; slug: string; status: string; currency: string; amount_minor: number; items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number; offering_id: string }[]; buyer: Record<string, string>; created_at: string; paid_at: string | null };
+  type Zone = { id: string; name: string; fee_minor: number };
+  type Code = { code: string; kind: "percent" | "fixed"; value: number; max_uses?: number; active?: boolean; ends_at?: string };
+  const shops = new Map<string, { zones: Zone[]; pickup: boolean; codes: Code[]; unavailable?: boolean }>();
+  const shopOf = (slug: string) => shops.get(slug) ?? { zones: [], pickup: false, codes: [] };
+  const quoteHits = new Map<string, number[]>();
   const orders = new Map<string, MockOrder>();
   const payments = new Map<string, "ok" | "not_configured" | "test_mode">();
   const idem = new Map<string, { sig: string; reference: string }>(); // `${slug}|${ip}|${key}`
@@ -76,6 +86,51 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
     "secure.secure.com.ng": { slug: "store-fashion", publicHost: "secure.com.ng" },
   };
   const secureSlugOf = (host: string) => CUSTOM_SECURE[host]?.slug ?? slugOf(host)?.match(/^(.+)--secure$/)?.[1] ?? null;
+  type CartLine = { name: string; qty: number; unit: number; currency: string };
+  /** The API's cart rules: the lines by offering id, or the refusal. */
+  const cartLines = (slug: string, wanted: { offering_id?: unknown; qty?: unknown }[]): Map<string, CartLine> | { code: string; message: string } => {
+    if (!wanted.length) return { code: "empty_cart", message: "Your cart is empty." };
+    if (wanted.length > 40) return { code: "too_many_items", message: "Too many items." };
+    const catalogue = (readBound(slug).offerings ?? []) as { id: string; name: string; price: { amount: number; currency: string } | null; available: boolean }[];
+    const lines = new Map<string, CartLine>();
+    for (const w of wanted) {
+      if (typeof w.qty !== "number" || !Number.isInteger(w.qty) || w.qty < 1 || w.qty > 50) return { code: "invalid_quantity", message: "Each item needs a quantity from 1 to 50." };
+      const o = catalogue.find((c) => c.id === w.offering_id);
+      if (!o) return { code: "unknown_offering", message: "One of the items is not available." };
+      if (!o.available) return { code: "offering_unavailable", message: `${o.name} is not available right now.` };
+      if (!o.price) return { code: "not_purchasable", message: "This item has no firm price." };
+      const have = lines.get(o.id);
+      lines.set(o.id, { name: o.name, qty: Math.min(50, (have?.qty ?? 0) + w.qty), unit: Math.round(o.price.amount * 100), currency: o.price.currency });
+    }
+    if (new Set([...lines.values()].map((l) => l.currency)).size > 1) return { code: "mixed_currency", message: "A cart can only be paid in one currency." };
+    return lines;
+  };
+  const listed = (lines: Map<string, CartLine>) => [...lines.entries()].map(([offering_id, l]) => ({ offering_id, name: l.name, qty: l.qty, unit_amount_minor: l.unit, line_amount_minor: l.unit * l.qty }));
+
+  /** total = items - discount + delivery. An order waiting to be paid holds one use of its code. */
+  const figures = (slug: string, items: number, delivery: unknown, code: unknown) => {
+    const shop = shopOf(slug);
+    const zone = shop.zones.find((z) => z.id === delivery) ?? null;
+    const chosen = zone ? zone.id : delivery === "pickup" && shop.pickup ? "pickup" : null;
+    const typed = typeof code === "string" ? code.trim().toUpperCase() : "";
+    const found = shop.codes.find((c) => c.code === typed);
+    const used = [...orders.values()].filter((o) => o.slug === slug && o.discount_code === typed && (o.status === "pending" || o.status === "paid")).length;
+    const ok = found && found.active !== false && (!found.ends_at || Date.parse(found.ends_at) > Date.now()) && used < (found.max_uses ?? 1);
+    const discount = !ok ? 0 : found.kind === "percent" ? Math.floor((items * found.value) / 100) : Math.min(found.value, items);
+    const fee = zone?.fee_minor ?? 0;
+    return {
+      shop,
+      chosen,
+      code: ok ? typed : null,
+      badCode: typed !== "" && !ok,
+      discount,
+      fee,
+      name: zone?.name ?? (chosen === "pickup" ? "Pickup" : null),
+      total: items - discount + fee,
+    };
+  };
+  const BAD_CODE = "That code is not valid or has ended.";
+
   const readSite = (slug: string) => {
     if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
     for (const dir of [sitesDir, path.join(path.dirname(boundDir), "mock-sites")]) {
@@ -154,6 +209,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           orders.clear();
           payHits.clear();
           idem.clear();
+          quoteHits.clear();
           inProgressOnce = false;
           return send(res, 200, { ok: true });
         }
@@ -176,6 +232,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
             o.paid_at = b.status === "paid" ? new Date().toISOString() : null;
           }
         }
+        if (p === "/__mock/shop") shops.set(b.slug, { zones: b.delivery_zones ?? [], pickup: b.pickup_enabled === true, codes: b.codes ?? [], unavailable: b.delivery_unavailable === true });
         if (p === "/__mock/bump") versions.set(b.slug, (versions.get(b.slug) ?? 1) + 1);
         return send(res, 200, { ok: true });
       }
@@ -314,10 +371,10 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         }
         return send(res, 202, accepted);
       }
-      m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config)?$/);
+      m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config|\/quote)?$/);
       if (m) {
         const host = decodeURIComponent(m[1]).toLowerCase();
-        const slug = secureSlugOf(host) ?? (m[2] ? slugOf(host) : null); // a new checkout: secure hosts only
+        const slug = secureSlugOf(host) ?? (m[2] && m[2] !== "/quote" ? slugOf(host) : null); // a new checkout and its quote: secure hosts only
         const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
         if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
         const st = slug ? (states.get(slug) ?? SCENARIOS[slug] ?? "published") : null;
@@ -327,49 +384,58 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           const on = (payments.get(slug) ?? "ok") === "ok";
           return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on, checkout_url: on ? `https://${slug}--secure.${domain}/_luran/checkout` : null }, { "cache-control": "public, max-age=60" });
         }
-        if (m[2]) {
+        if (m[2] === "/return") {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const o = orders.get(url.searchParams.get("reference") ?? "");
           if (!o || o.slug !== slug) return error(res, 404, "order_not_found", "No order with that reference."); // either host of the site
           // The guide's body, buyer_name and all (the renderer must drop it).
-          return send(res, 200, { order: { reference: o.reference, status: o.status, currency: o.currency, amount_minor: o.amount_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })), buyer_name: o.buyer.name, created_at: o.created_at, paid_at: o.paid_at } }, { "cache-control": "no-store" });
+          return send(res, 200, { order: { reference: o.reference, status: o.status, currency: o.currency, amount_minor: o.amount_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })), discount_minor: o.discount_minor, delivery_name: o.delivery_name, delivery_fee_minor: o.delivery_fee_minor, buyer_name: o.buyer.name, created_at: o.created_at, paid_at: o.paid_at } }, { "cache-control": "no-store" });
         }
         if (req.method !== "POST") return error(res, 405, "method_not_allowed", "Use POST.");
         if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return error(res, 415, "unsupported_media_type", "Send application/json.");
-        let body: { items?: { offering_id?: unknown; qty?: unknown; currency?: unknown }[]; buyer?: Record<string, unknown>; expected_total_minor?: unknown; expected_currency?: unknown };
+        let body: { items?: { offering_id?: unknown; qty?: unknown; currency?: unknown }[]; buyer?: Record<string, unknown>; expected_total_minor?: unknown; expected_currency?: unknown; delivery?: unknown; discount_code?: unknown };
         try {
           body = JSON.parse(await readBody(req));
         } catch {
           return error(res, 422, "invalid_json", "The request body is not valid JSON.");
         }
         const mode = payments.get(slug) ?? "ok";
-        if (mode === "not_configured") return error(res, 409, "payments_not_configured", "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order.");
-        if (mode === "test_mode") return error(res, 409, "payments_test_mode", "This shop is not taking real payments yet.");
+        const quoting = m[2] === "/quote"; // only a checkout asks whether the shop can be paid
+        if (!quoting && mode === "not_configured") return error(res, 409, "payments_not_configured", "This shop has not connected a payment account yet, so it cannot take payments online. Please contact the shop to order.");
+        if (!quoting && mode === "test_mode") return error(res, 409, "payments_test_mode", "This shop is not taking real payments yet.");
         const now = Date.now();
-        const hits = (payHits.get(`${slug}|${ip}`) ?? []).filter((t) => now - t < 60_000);
-        if (hits.length >= 6) return error(res, 429, "rate_limited", "Too many attempts. Try again in a minute.", { "retry-after": "60" }, { retryAfterSeconds: 60 });
+        const store = quoting ? quoteHits : payHits;
+        const hits = (store.get(`${slug}|${ip}`) ?? []).filter((t) => now - t < 60_000);
+        if (hits.length >= (quoting ? 30 : 6)) return error(res, 429, "rate_limited", "Too many attempts. Try again in a minute.", { "retry-after": "60" }, { retryAfterSeconds: 60 });
         hits.push(now);
-        payHits.set(`${slug}|${ip}`, hits);
-        const wanted = Array.isArray(body.items) ? body.items : [];
-        if (!wanted.length) return error(res, 422, "empty_cart", "Your cart is empty.");
-        if (wanted.length > 40) return error(res, 422, "too_many_items", "Too many items.");
-        const catalogue = (readBound(slug).offerings ?? []) as { id: string; name: string; price: { amount: number; currency: string } | null; available: boolean }[];
-        const lines = new Map<string, { name: string; qty: number; unit: number; currency: string }>();
-        for (const w of wanted) {
-          if (typeof w.qty !== "number" || !Number.isInteger(w.qty) || w.qty < 1 || w.qty > 50) return error(res, 422, "invalid_quantity", "Each item needs a quantity from 1 to 50.");
-          const o = catalogue.find((c) => c.id === w.offering_id);
-          if (!o) return error(res, 422, "unknown_offering", "One of the items is not available.");
-          if (!o.available) return error(res, 422, "offering_unavailable", `${o.name} is not available right now.`);
-          if (!o.price) return error(res, 422, "not_purchasable", "This item has no firm price.");
-          const have = lines.get(o.id);
-          lines.set(o.id, { name: o.name, qty: Math.min(50, (have?.qty ?? 0) + w.qty), unit: Math.round(o.price.amount * 100), currency: o.price.currency });
+        store.set(`${slug}|${ip}`, hits);
+        const lines = cartLines(slug, Array.isArray(body.items) ? body.items : []);
+        if (!(lines instanceof Map)) return error(res, 422, lines.code, lines.message);
+        const items = listed(lines);
+        const itemsMinor = items.reduce((n, i) => n + i.line_amount_minor, 0);
+        const currency = [...lines.values()][0].currency;
+        const price = figures(slug, itemsMinor, body.delivery, body.discount_code);
+        if (quoting) {
+          return send(res, 200, {
+            currency,
+            items_minor: itemsMinor,
+            discount_minor: price.discount,
+            delivery_minor: price.fee,
+            total_minor: price.total,
+            lines: items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })),
+            delivery_options: price.shop.zones,
+            pickup_enabled: price.shop.pickup,
+            delivery_unavailable: price.shop.unavailable === true,
+            delivery: price.chosen,
+            discount: price.code,
+            discount_error: price.badCode ? BAD_CODE : null,
+          }, { "cache-control": "no-store" });
         }
-        if (new Set([...lines.values()].map((l) => l.currency)).size > 1) return error(res, 422, "mixed_currency", "A cart can only be paid in one currency.");
         // Idempotency-Key (guide 4a): optional; the same key from the same visitor on the same site and cart replays the same order.
         const rawKey = req.headers["idempotency-key"];
         const idemKey = typeof rawKey === "string" ? rawKey : "";
         if (rawKey !== undefined && !/^[A-Za-z0-9\-_.:]{8,100}$/.test(idemKey)) return error(res, 422, "invalid_idempotency_key", "The Idempotency-Key is not valid.");
-        const sig = JSON.stringify([...lines.entries()].map(([id, l]) => [id, l.qty]).sort());
+        const sig = JSON.stringify([[...lines.entries()].map(([id, l]) => [id, l.qty]).sort(), body.delivery ?? null, body.discount_code ?? null]);
         const seen = idemKey ? idem.get(`${slug}|${ip}|${idemKey}`) : undefined;
         if (seen && seen.sig !== sig) return error(res, 422, "idempotency_key_reused", "That Idempotency-Key was used for a different cart.");
         if (idemKey && inProgressOnce) {
@@ -394,13 +460,19 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (!email) bad.email = "required";
         else if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)) bad.email = "invalid";
         if (Object.keys(bad).length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: bad });
-        const items = [...lines.entries()].map(([offering_id, l]) => ({ offering_id, name: l.name, qty: l.qty, unit_amount_minor: l.unit, line_amount_minor: l.unit * l.qty }));
-        const total = items.reduce((n, i) => n + i.line_amount_minor, 0);
+        if (price.shop.zones.length || price.shop.pickup) {
+          if (!body.delivery) return error(res, 422, "delivery_required", "Choose delivery or pickup.");
+          if (!price.chosen) return error(res, 422, "unknown_delivery", "That delivery choice is not available.");
+          if (price.chosen !== "pickup" && !(typeof by.address === "string" && by.address.trim())) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: { address: "required" } });
+        }
+        if (price.badCode) return error(res, 422, "invalid_discount_code", BAD_CODE);
+        const total = price.total;
+        if (total <= 0) return error(res, 422, "order_too_small", "This order is too small to pay for.");
         // Only a NEW order is checked: a replay (above) answers with the order already made.
         if (body.expected_total_minor !== undefined && body.expected_total_minor !== total) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
-        if (typeof body.expected_currency === "string" && body.expected_currency.toUpperCase() !== [...lines.values()][0].currency) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
+        if (typeof body.expected_currency === "string" && body.expected_currency.toUpperCase() !== currency) return error(res, 409, "price_changed", "The price of something in your cart changed. Check the new total, then pay.");
         const reference = `lo-${randomBytes(16).toString("hex")}`;
-        orders.set(reference, { reference, host, slug, status: "pending", currency: [...lines.values()][0].currency, amount_minor: total, items, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
+        orders.set(reference, { reference, host, slug, status: "pending", currency, amount_minor: total, items, discount_code: price.code, discount_minor: price.discount, delivery_name: price.name, delivery_fee_minor: price.fee, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
         if (idemKey) idem.set(`${slug}|${ip}|${idemKey}`, { sig, reference });
         return send(res, 201, { authorization_url: `https://checkout.paystack.com/${reference.slice(-8)}`, reference }, { "cache-control": "no-store" });
       }

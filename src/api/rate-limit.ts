@@ -1,7 +1,7 @@
 /**
  * A small per-key sliding-window limiter for the checkout routes: one visitor (their IP, from the operator's trusted header) on one site.
  * In memory and per process: a second instance counts separately, so this is a cheap first gate and the API's own limits (6 a minute per
- * visitor per site for checkout) stay the authority. Bounded, so a flood of keys cannot grow it without end.
+ * visitor per site for checkout, 30 for a quote) stay the authority. Bounded, so a flood of keys cannot grow it without end.
  */
 export type Limiter = { hit(key: string, now?: number): { ok: true } | { ok: false; retryAfterSeconds: number } };
 
@@ -24,5 +24,5 @@ export function createLimiter(max: number, windowMs: number, maxKeys = 10_000): 
 }
 
 // Shared through globalThis like the gate cache: the route handlers are separate bundles in one Node process.
-const g = globalThis as unknown as { __lsCheckoutLimits?: { create: Limiter; status: Limiter; config: Limiter } };
-export const checkoutLimits = () => (g.__lsCheckoutLimits ??= { create: createLimiter(10, 60_000), status: createLimiter(60, 60_000), config: createLimiter(60, 60_000) });
+const g = globalThis as unknown as { __lsCheckoutLimits?: { create: Limiter; quote: Limiter; status: Limiter; config: Limiter } };
+export const checkoutLimits = () => (g.__lsCheckoutLimits ??= { create: createLimiter(10, 60_000), quote: createLimiter(40, 60_000), status: createLimiter(60, 60_000), config: createLimiter(60, 60_000) });

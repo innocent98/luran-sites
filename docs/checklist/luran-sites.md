@@ -189,3 +189,13 @@ SOP: `docs/sop/site-checkout-part.md` ("The cart hands over"). Branch `feature/s
 - [ ] Edge rehearsal step 1c for the secure host: written, first run is CI
 - [ ] Renderer and real API together on a secure host (staging, after both are deployed and shops republished)
 - [ ] Deploy with the API, then republish staging sites (older published versions keep the old drawer)
+
+## Module: Delivery, pickup and discount codes (shop, slice B)
+SOP: `docs/sop/site-checkout-part.md` ("Delivery, pickup and discount codes"). Branch `feature/site-shop-delivery`, not pushed.
+
+- [x] Every total on the checkout page from the API's quote; delivery and pickup radios, code field, "Update total" (2026-12-31, mock API)
+- [x] Pay with a changed choice, code or price is drawn again (409) with the new total; order key covers choice and code (2026-12-31, mock API)
+- [x] Return page shows discount and delivery (2026-12-31, mock API)
+- [ ] Renderer and real API together (staging, after the API's `checkout/quote` is deployed)
+- [ ] Redo the screenshots and HTTP captures in `docs/evidence/site-checkout-part/`
+- [x] Review fixes: address needed for a zone delivery; no Pay button at a total of 0; `delivery_unavailable`; quote limit 30 (renderer 40) (2026-12-31, mock API)

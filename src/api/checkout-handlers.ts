@@ -1,5 +1,5 @@
 /**
- * The server calls behind paying: the two the secure pages make (src/secure), and the public status and config routes as plain
+ * The server calls behind paying: the three the secure pages make (src/secure), and the public status and config routes as plain
  * `Request -> Response` functions (the route handlers in src/app/lsb/checkout* are thin). They are the trust boundary between a visitor
  * and the API's checkout:
  *   - the tenant is the HOST the request came in on (the proxy passes it); nothing in the body or the query names one
@@ -10,7 +10,7 @@
  */
 import { apiBase, rendererKey, sourceMode } from "./config";
 import { peekHost } from "./client";
-import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
+import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutQuote, mapCheckoutReturn, UNAVAILABLE, type Reply } from "./checkout";
 import { clientIp } from "./forms";
 import { checkoutLimits } from "./rate-limit";
 import { isReference } from "@/parts/pay";
@@ -18,6 +18,7 @@ import { isReference } from "@/parts/pay";
 const CREATE_TIMEOUT_MS = 20_000; // the API calls Paystack inside this request
 const STATUS_TIMEOUT_MS = 12_000; // and verifies with Paystack inside this one
 const CONFIG_TIMEOUT_MS = 6_000;
+const QUOTE_TIMEOUT_MS = 8_000;
 const CONFIG_TTL_MS = 60_000; // the API says `max-age=60`; one answer per host per minute, whatever the visitors do
 
 /** Headers of every answer: never cached, never indexed, and the page that asked is never named to anyone (the reference is in its URL). */
@@ -30,7 +31,7 @@ const CONFIG_CACHE = "public, max-age=60";
 const err = (status: number, code: string, message: string, retryAfter?: string) => reply({ status, body: { error: { code, message } }, retryAfter });
 
 type Ready = { siteHost: string; ip: string };
-type Limit = "create" | "status" | "config";
+type Limit = "create" | "quote" | "status" | "config";
 
 /** The visitor's address (from the operator's trusted header), or the answer that stops the request. Shared with the secure pages. */
 export function visitor(req: Request, host: string, limit: Limit): { ip: string } | { stop: Reply } {
@@ -68,8 +69,28 @@ const upstream = (host: string, path: string, ip: string) => ({
 
 const failed = (status: number, code: string, message: string, retryAfter: string): Reply => ({ status, body: { error: { code, message } }, retryAfter });
 
-/** `cleanCheckoutRequest`'s cart, and the total the buyer was shown: the API refuses a new order that would cost anything else. */
-export type CheckoutOrder = NonNullable<ReturnType<typeof cleanCheckoutRequest>> & { expected_total_minor?: number; expected_currency?: string };
+/** What a quote is asked about: ids and quantities, and the buyer's two choices. No detail of the buyer. */
+export type QuoteRequest = { items: { offering_id: string; qty: number }[]; delivery?: string; discount_code?: string };
+
+/**
+ * `cleanCheckoutRequest`'s cart, the buyer's delivery choice and code, and the total the buyer was shown: the API refuses a new order
+ * that would cost anything else.
+ */
+export type CheckoutOrder = NonNullable<ReturnType<typeof cleanCheckoutRequest>> & { delivery?: string; discount_code?: string; expected_total_minor?: number; expected_currency?: string };
+
+/** API `POST checkout/quote` for `host`: what this cart costs. Stores nothing. */
+export async function sendQuote(host: string, ip: string, request: QuoteRequest): Promise<Reply> {
+  const u = upstream(host, "checkout/quote", ip);
+  let res: Response;
+  try {
+    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(QUOTE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json" }, body: JSON.stringify(request) });
+  } catch {
+    return failed(503, "quote_unavailable", CHECKOUT_COPY.quote_unavailable, "30");
+  }
+  const mapped = mapCheckoutQuote(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  if (mapped.status >= 500) console.error(`checkout: quote answered ${res.status}`);
+  return mapped;
+}
 
 /** API `POST checkout` for `host`, as the browser may see it. `key` is a checked Idempotency-Key. */
 export async function sendCheckout(host: string, ip: string, cart: CheckoutOrder, key: string | null): Promise<Reply> {

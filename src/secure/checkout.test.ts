@@ -26,7 +26,8 @@ const BUYER = { name: "Adaeze Qwertyson", phone: "+234 801 555 0199", email: "ad
 const SECRETS = ["Adaeze", "Qwertyson", "555 0199", "555%200199", "adaeze.q", "Marina", "zebra"];
 
 const ctx = (host = SECURE) => ({ params: Promise.resolve({ host }) });
-const get = (query: string, host = SECURE) => GET(new Request(`https://${SECURE}/_luran/checkout${query}`), ctx(host)); // the route trusts the segment, not the URL
+const VISITOR = { headers: { "x-real-ip": "203.0.113.7" } }; // the page asks the API for a quote, on the visitor's behalf
+const get = (query: string, host = SECURE) => GET(new Request(`https://${SECURE}/_luran/checkout${query}`, VISITOR), ctx(host)); // the route trusts the segment, not the URL
 const page = (items = ITEMS) => get(`?items=${items}`);
 const field = (html: string, name: string) => new RegExp(`<input type="hidden" name="${name}" value="([^"]*)">`).exec(html)?.[1] ?? "";
 const cookieOf = (r: Response) => (r.headers.get("set-cookie") ?? "").split(";")[0];
@@ -62,7 +63,7 @@ const noSecretsOutside = (...also: string[]) => {
 
 // ---------------------------------------------------------------- GET
 
-test("the page shows the catalogue's names and prices, the form, and ties the form to a __Host- cookie", async () => {
+test("the page shows the quote's names and prices, the form, and ties the form to a __Host- cookie", async () => {
   const res = await page();
   assert.equal(res.status, 200);
   assertSecure(res);
@@ -91,7 +92,7 @@ test("the address the public page's drawer builds is one this page reads: ids an
   const price = { amount: 1, currency: "NGN" };
   let cart = addLine(emptyCart(), { id: "off_agbada", name: "a", price }).cart;
   cart = addLine(cart, { id: UUID_ITEM, name: "b", price }, 2).cart;
-  const res = await GET(new Request(checkoutHref(`https://${SECURE}/_luran/checkout`, cart)), ctx());
+  const res = await GET(new Request(checkoutHref(`https://${SECURE}/_luran/checkout`, cart), VISITOR), ctx());
   assert.equal(res.status, 200);
   assert.equal(field(await res.text(), "items"), ITEMS);
 });
@@ -233,13 +234,14 @@ test("a longer Retry-After from the API is honoured", async () => {
 
 const totalRow = (html: string) => /<tr class="total"><td>Total<\/td><td>([^<]*)<\/td>/.exec(html)?.[1] ?? "";
 
-test("a price raised while the form was open: nothing is sent, the new total is shown, and the next press pays it", async () => {
+test("a price raised while the form was open: nothing is started, the new total is shown, and the next press pays it", async () => {
   const form = await open();
   shop.reprice("off_agbada", 200_000);
   const res = await post(form);
   assert.equal(res.status, 409);
   assertSecure(res);
-  assert.equal(shop.creates().length, 0, "the buyer has not agreed to this total");
+  assert.equal((await shop.orders()).length, 0, "the buyer has not agreed to this total");
+  assert.equal(JSON.parse(shop.creates()[0].body).expected_total_minor, 19_000_000, "the API was told what the buyer saw, and refused");
   const html = await res.text();
   assert.ok(html.includes(CHECKOUT_COPY.price_changed));
   assert.match(totalRow(html), /205,000/);
@@ -263,15 +265,23 @@ test("a changed price is a new order: a new key, a new payment", async () => {
   assert.notEqual(a, b);
 });
 
-test("the posted total is only ever compared: altered or missing, nothing is sent", async () => {
+test("the posted total is only ever compared: altered, the API refuses it; missing or misshapen, nothing is sent", async () => {
   const form = await open();
-  const altered: Record<string, string>[] = [{ total: "1" }, { total: "" }, { total: "19000000.0" }, { total: "1.9e7" }, { currency: "USD" }];
-  for (const values of altered) {
+  const unsendable: Record<string, string>[] = [{ total: "" }, { total: "19000000.0" }, { total: "1.9e7" }, { total: "-1" }, { currency: "" }, { currency: "naira" }];
+  for (const values of unsendable) {
     const res = await post(form, { values });
     assert.equal(res.status, 409, JSON.stringify(values));
     assert.equal(field(await res.text(), "total"), "19000000");
   }
   assert.equal(shop.creates().length, 0);
+  for (const values of [{ total: "1" }, { currency: "USD" }] as Record<string, string>[]) {
+    const res = await post(form, { values });
+    assert.equal(res.status, 409, JSON.stringify(values));
+    const html = await res.text();
+    assert.ok(html.includes(CHECKOUT_COPY.price_changed));
+    assert.equal(field(html, "total"), "19000000");
+  }
+  assert.equal((await shop.orders()).length, 0);
 });
 
 test("a changed price is said together with field mistakes, and with a form that could not be checked", async () => {
@@ -286,13 +296,11 @@ test("a changed price is said together with field mistakes, and with a form that
   assert.equal(shop.creates().length, 0);
 });
 
-test("the API's `price_changed` (this renderer's catalogue was old): the copy is dropped and the new total is shown", async () => {
+test("the price changed after the renderer read the catalogue: the API refuses, and the new total comes from the quote", async () => {
   const form = await open();
-  shop.stub.beforeCheckout = () => shop.reprice("off_agbada", 200_000); // after the renderer read the catalogue, before the API does
-  const dropped: string[] = [];
-  const res = await submitCheckout(request(form), SECURE, { drop: (host) => void dropped.push(host) });
+  shop.stub.beforeCheckout = () => shop.reprice("off_agbada", 200_000);
+  const res = await post(form);
   assert.equal(res.status, 409);
-  assert.deepEqual(dropped, [PUBLIC]);
   const html = await res.text();
   assert.ok(html.includes(CHECKOUT_COPY.price_changed));
   assert.match(totalRow(html), /205,000/);
@@ -301,13 +309,13 @@ test("the API's `price_changed` (this renderer's catalogue was old): the copy is
   assert.equal((await shop.orders()).length, 0);
 });
 
-test("the API's `price_changed` but no newer catalogue to show yet: told to wait a minute", async () => {
+test("the API's `price_changed` while its quote still says the same total: told to wait a minute", async () => {
   const form = await open();
   shop.stub.checkout = () => Response.json({ error: { code: "price_changed", message: "UPSTREAM TEXT" } }, { status: 409 });
   const res = await post(form);
   assert.equal(res.status, 409);
   const html = await res.text();
-  assert.match(html, /price of something in your cart changed/);
+  assert.match(html, /Your total changed/);
   assert.match(html, /Wait a minute/);
   const notice = /<p class="notice error" role="alert">([^<]*)<\/p>/.exec(html)?.[1] ?? "";
   assert.match(notice, /If you have already paid, do not pay again\./, "Pay would make a second order");
