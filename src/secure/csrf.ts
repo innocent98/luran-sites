@@ -1,6 +1,6 @@
 /**
- * The two checks in front of every secure form: a token that must be in BOTH the `__Host-` cookie and the form, and the request
- * must come from this secure host. Server only.
+ * The two checks in front of every secure form: a token that must be in BOTH the `__Host-` cookie and the form, and a request that
+ * does not say it came from anywhere but this secure host. Server only.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Hdrs } from "@/api/forms";
@@ -37,14 +37,14 @@ export function csrfMatches(cookieHeader: string | null, field: unknown): boolea
 }
 
 /**
- * Was this post made by a page of `https://<host>`? The secure pages send `Referrer-Policy: no-referrer`, and under that policy
- * a browser posts a form with `Origin: null`, even to its own host. So `null` is accepted only with `Sec-Fetch-Site: same-origin`,
- * which the browser sets itself and no page can write. A browser that sends neither a real Origin nor that header is refused.
+ * May this post have come from a page of `https://<host>`? A second check behind the token (csrfMatches), which is ALWAYS required:
+ * these two headers can only refuse. `Sec-Fetch-Site`, when sent, must be `same-origin`; `Origin`, when sent and not `null`, must be
+ * this secure origin. The secure pages send `Referrer-Policy: no-referrer`, under which a browser posts a form with `Origin: null`,
+ * even to its own host, and older browsers send no `Sec-Fetch-Site`, so neither can be demanded.
  */
 export function sameSecureOrigin(h: Hdrs, host: string): boolean {
   const site = h.get("sec-fetch-site");
-  if (site && site !== "same-origin") return false;
+  if (site !== null && site !== "same-origin") return false;
   const origin = h.get("origin");
-  if (origin === `https://${host}`) return true;
-  return origin === "null" && site === "same-origin";
+  return origin === null || origin === "null" || origin === `https://${host}`;
 }

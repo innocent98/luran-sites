@@ -32,22 +32,29 @@ test("the cookie and the field must both be there and be the same", () => {
   assert.equal(csrfMatches("__Host-luran_csrf=", ""), false, "two empty values never match");
 });
 
-test("Origin equal to this secure host passes", () => {
+// The cookie and the field (above) are always required; these two headers can only refuse.
+test("Sec-Fetch-Site, when present, must be same-origin", () => {
+  const origin = `https://${HOST}`;
+  assert.equal(sameSecureOrigin(headers({ origin, "sec-fetch-site": "same-origin" }), HOST), true);
+  for (const site of ["cross-site", "same-site", "none", ""]) {
+    for (const o of [origin, "null"]) assert.equal(sameSecureOrigin(headers({ origin: o, "sec-fetch-site": site }), HOST), false, `${o} ${site}`);
+    assert.equal(sameSecureOrigin(headers({ "sec-fetch-site": site }), HOST), false, site);
+  }
+});
+
+test("Origin, when present and not null, must be this secure origin", () => {
   assert.equal(sameSecureOrigin(headers({ origin: `https://${HOST}` }), HOST), true);
-  assert.equal(sameSecureOrigin(headers({ origin: `https://${HOST}`, "sec-fetch-site": "same-origin" }), HOST), true);
-});
-
-// The secure pages send `Referrer-Policy: no-referrer`, under which a browser posts a form with `Origin: null`.
-test("Origin null passes only when the browser itself says same-origin", () => {
-  assert.equal(sameSecureOrigin(headers({ origin: "null", "sec-fetch-site": "same-origin" }), HOST), true);
-  for (const site of ["cross-site", "same-site", "none"]) assert.equal(sameSecureOrigin(headers({ origin: "null", "sec-fetch-site": site }), HOST), false, site);
-  assert.equal(sameSecureOrigin(headers({ origin: "null" }), HOST), false);
-});
-
-test("any other origin, a missing one, or a contradiction is refused", () => {
-  for (const origin of ["https://shop.sites.test", "https://evil.example", `http://${HOST}`, `https://${HOST}.evil.example`, "garbage"])
+  for (const origin of ["https://shop.sites.test", "https://evil.example", `http://${HOST}`, `https://${HOST}.evil.example`, `https://${HOST}:8443`, `https://${HOST}, https://${HOST}`, "garbage", "NULL", ""]) {
     assert.equal(sameSecureOrigin(headers({ origin }), HOST), false, origin);
-  assert.equal(sameSecureOrigin(headers({}), HOST), false, "no Origin at all");
-  assert.equal(sameSecureOrigin(headers({ "sec-fetch-site": "same-origin" }), HOST), false, "no Origin at all");
-  assert.equal(sameSecureOrigin(headers({ origin: `https://${HOST}`, "sec-fetch-site": "same-site" }), HOST), false);
+    assert.equal(sameSecureOrigin(headers({ origin, "sec-fetch-site": "same-origin" }), HOST), false, origin);
+  }
+});
+
+// The secure pages send `Referrer-Policy: no-referrer`, under which a browser posts a form with `Origin: null`, and not every
+// browser sends Sec-Fetch-Site. The token in the cookie and the field is what stands then.
+test("Origin null or absent passes without Sec-Fetch-Site", () => {
+  assert.equal(sameSecureOrigin(headers({ origin: "null", "sec-fetch-site": "same-origin" }), HOST), true);
+  assert.equal(sameSecureOrigin(headers({ origin: "null" }), HOST), true);
+  assert.equal(sameSecureOrigin(headers({ "sec-fetch-site": "same-origin" }), HOST), true);
+  assert.equal(sameSecureOrigin(headers({}), HOST), true);
 });

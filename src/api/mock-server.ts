@@ -11,7 +11,8 @@
  * Control (not part of the contract): POST /__mock/state {slug, state}, POST /__mock/bump {slug}, GET /__mock/stats,
  * GET /__mock/entries (what form submissions stored), POST /__mock/reset-limits, POST /__mock/reset-entries
  *
- * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder):
+ * Checkout (the shapes of the API's docs/fe-integration-guide-site-payments.md; Paystack is NOT involved, the authorization_url is a placeholder).
+ * A secure host names the same shop. (The API takes a NEW checkout only there; the mock also takes the public host until the cart moves.)
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
  *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
@@ -310,7 +311,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
       m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config)?$/);
       if (m) {
         const host = decodeURIComponent(m[1]).toLowerCase();
-        const slug = slugOf(host);
+        const slug = secureSlugOf(host) ?? slugOf(host); // the API takes a checkout on a secure host
         const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
         if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
         const st = slug ? (states.get(slug) ?? SCENARIOS[slug] ?? "published") : null;

@@ -62,3 +62,11 @@ test("a theme that did not come from shopTheme still cannot write css", () => {
   assert.ok(!css.includes("x{"));
   assert.ok(css.includes("--brand:#1f2937"));
 });
+
+test("a page may ask to be reloaded: whole seconds and an escaped address, in the head", () => {
+  const t = defaultTheme("https://shop.sites.test");
+  const html = securePage(t, { title: "x", body: "", refresh: { seconds: 5, url: '/_luran/checkout/return?reference=a&n=1"><script>' } });
+  const head = html.slice(0, html.indexOf("</head>"));
+  assert.ok(head.includes('<meta http-equiv="refresh" content="5;url=/_luran/checkout/return?reference=a&amp;n=1&quot;&gt;&lt;script&gt;">'), head);
+  assert.ok(!securePage(t, { title: "x", body: "" }).includes("http-equiv"));
+});

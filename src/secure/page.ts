@@ -50,11 +50,13 @@ input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#b42318}
 /** `secure.<hash>.css`: the name changes when the content does. */
 export const secureCssFile = (theme: ShopTheme): string => `secure.${hashText(secureCss(theme))}.css`;
 
-export function securePage(theme: ShopTheme, page: { title: string; body: string }): string {
+/** `refresh`: ask the browser to load `url` after `seconds` (there is no script to do it). */
+export function securePage(theme: ShopTheme, page: { title: string; body: string; refresh?: { seconds: number; url: string } }): string {
   const head = [
     `<meta charset="utf-8">`,
     `<meta name="viewport" content="width=device-width, initial-scale=1">`,
     `<meta name="robots" content="noindex">`,
+    ...(page.refresh ? [`<meta http-equiv="refresh" content="${Math.trunc(page.refresh.seconds)};url=${esc(page.refresh.url)}">`] : []),
     `<title>${esc(page.title)} | ${esc(theme.name)}</title>`,
     ...(theme.fontsHref ? [`<link rel="stylesheet" href="${esc(theme.fontsHref)}">`] : []),
     `<link rel="stylesheet" href="/_luran/${secureCssFile(theme)}">`,

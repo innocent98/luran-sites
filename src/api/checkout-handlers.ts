@@ -30,16 +30,25 @@ const CONFIG_CACHE = "public, max-age=60";
 const err = (status: number, code: string, message: string, retryAfter?: string) => reply({ status, body: { error: { code, message } }, retryAfter });
 
 type Ready = { siteHost: string; ip: string };
+type Limit = "create" | "status" | "config";
 
-/** Everything both calls check first. A Response means "stop, this is the answer". */
-async function prepare(req: Request, host: string, limit: "create" | "status" | "config"): Promise<Ready | Response> {
+/** The visitor's address (from the operator's trusted header), or the answer that stops the request. Shared with the secure pages. */
+export function visitor(req: Request, host: string, limit: Limit): { ip: string } | { stop: Reply } {
+  const stop = (status: number, code: string, message: string, retryAfter?: string) => ({ stop: { status, body: { error: { code, message } }, retryAfter } });
   const ip = clientIp(req.headers);
   if (!ip.ok) {
     console.error(`checkout: refusing (${ip.reason})`); // names a header, never a value
-    return ip.status === 503 ? err(503, "checkout_unavailable", UNAVAILABLE, "60") : err(400, "invalid_request", "We could not send that. Please try again.");
+    return ip.status === 503 ? stop(503, "checkout_unavailable", UNAVAILABLE, "60") : stop(400, "invalid_request", "We could not send that. Please try again.");
   }
   const hit = checkoutLimits()[limit].hit(`${host}|${ip.ip}`);
-  if (!hit.ok) return err(429, "rate_limited", CHECKOUT_COPY.rate_limited, String(hit.retryAfterSeconds));
+  if (!hit.ok) return stop(429, "rate_limited", CHECKOUT_COPY.rate_limited, String(hit.retryAfterSeconds));
+  return { ip: ip.ip };
+}
+
+/** Everything both calls check first. A Response means "stop, this is the answer". */
+async function prepare(req: Request, host: string, limit: Limit): Promise<Ready | Response> {
+  const who = visitor(req, host, limit);
+  if ("stop" in who) return reply(who.stop);
   if (sourceMode() === "disk") return err(503, "checkout_unavailable", "Paying needs the live API; none is configured.", "60");
   let gate;
   try {
@@ -49,13 +58,43 @@ async function prepare(req: Request, host: string, limit: "create" | "status" | 
   }
   // Only a live bundle site takes payments: no spec site, no draft, no suspended or unpublished site.
   if (gate.kind !== "published" || gate.format !== "bundle") return err(404, "shop_not_found", "This shop is not available.");
-  return { siteHost: host, ip: ip.ip };
+  return { siteHost: host, ip: who.ip };
 }
 
 const upstream = (host: string, path: string, ip: string) => ({
   url: `${apiBase()}/public/sites/${encodeURIComponent(host)}/${path}`,
   headers: { accept: "application/json", "x-renderer-key": rendererKey(), "x-luran-client-ip": ip },
 });
+
+const failed = (status: number, code: string, message: string, retryAfter: string): Reply => ({ status, body: { error: { code, message } }, retryAfter });
+
+/** API `POST checkout` for `host`, as the browser may see it. `cart` is `cleanCheckoutRequest`'s; `key` is a checked Idempotency-Key. */
+export async function sendCheckout(host: string, ip: string, cart: NonNullable<ReturnType<typeof cleanCheckoutRequest>>, key: string | null): Promise<Reply> {
+  const u = upstream(host, "checkout", ip);
+  let res: Response;
+  try {
+    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(CREATE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json", ...(key ? { "idempotency-key": key } : {}) }, body: JSON.stringify(cart) });
+  } catch {
+    return failed(503, "checkout_unavailable", UNAVAILABLE, "30");
+  }
+  const mapped = mapCheckoutCreate(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  if (mapped.status >= 500) console.error(`checkout: create answered ${res.status}`);
+  return mapped;
+}
+
+/** API `GET checkout/return` for one reference (the caller has checked its shape), as the browser may see it. */
+export async function askReturn(host: string, ip: string, reference: string): Promise<Reply> {
+  const u = upstream(host, `checkout/return?reference=${encodeURIComponent(reference)}`, ip);
+  let res: Response;
+  try {
+    res = await fetch(u.url, { cache: "no-store", signal: AbortSignal.timeout(STATUS_TIMEOUT_MS), headers: u.headers });
+  } catch {
+    return failed(503, "status_unavailable", "We could not check your order just now.", "10");
+  }
+  const mapped = mapCheckoutReturn(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  if (mapped.status >= 500) console.error(`checkout: status answered ${res.status}`);
+  return mapped;
+}
 
 /** POST /_luran/checkout */
 export async function createCheckout(req: Request, host: string): Promise<Response> {
@@ -74,17 +113,8 @@ export async function createCheckout(req: Request, host: string): Promise<Respon
 
   const ready = await prepare(req, host, "create");
   if (ready instanceof Response) return ready;
-  const u = upstream(ready.siteHost, "checkout", ready.ip);
   const key = idempotencyHeader(req.headers.get("idempotency-key")); // the part's own per-cart key; a malformed one is dropped, never forwarded
-  let res: Response;
-  try {
-    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(CREATE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json", ...(key ? { "idempotency-key": key } : {}) }, body: JSON.stringify(clean) });
-  } catch {
-    return err(503, "checkout_unavailable", UNAVAILABLE, "30");
-  }
-  const mapped = mapCheckoutCreate(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
-  if (mapped.status >= 500) console.error(`checkout: create answered ${res.status}`);
-  return reply(mapped);
+  return reply(await sendCheckout(ready.siteHost, ready.ip, clean, key));
 }
 
 /** GET /_luran/checkout/status?reference= */
@@ -93,16 +123,7 @@ export async function checkoutStatus(req: Request, host: string): Promise<Respon
   if (!isReference(reference)) return err(404, "order_not_found", "No order with that reference.");
   const ready = await prepare(req, host, "status");
   if (ready instanceof Response) return ready;
-  const u = upstream(ready.siteHost, `checkout/return?reference=${encodeURIComponent(reference)}`, ready.ip);
-  let res: Response;
-  try {
-    res = await fetch(u.url, { cache: "no-store", signal: AbortSignal.timeout(STATUS_TIMEOUT_MS), headers: u.headers });
-  } catch {
-    return err(503, "status_unavailable", "We could not check your order just now.", "10");
-  }
-  const mapped = mapCheckoutReturn(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
-  if (mapped.status >= 500) console.error(`checkout: status answered ${res.status}`);
-  return reply(mapped);
+  return reply(await askReturn(ready.siteHost, ready.ip, reference));
 }
 
 // One answer per host per minute, shared through globalThis like the limiters (separate route bundles, one Node process). Only a clean 200 is kept.
