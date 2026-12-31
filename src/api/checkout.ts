@@ -78,6 +78,7 @@ export const CHECKOUT_COPY = {
   price_changed: "Your total changed. Check the new total, then pay. If you have already paid, do not pay again.",
   delivery_required: "Choose delivery or pickup, check the total, then pay.",
   unknown_delivery: "That delivery choice is no longer offered. Choose another, check the total, then pay.",
+  delivery_unavailable: "This shop's delivery prices need updating. Please contact the shop to order.",
   /** What the code field says when the quote left the code out. */
   discount_error: "That code is not valid or has ended.",
   invalid_discount_code: "That code is not valid or has ended. Remove it or try another, then pay.",
@@ -157,6 +158,7 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
   if (status === 409 && code === "price_changed") return fail(409, "price_changed", CHECKOUT_COPY.price_changed);
   if (status === 409 && code === "payments_test_mode") return fail(409, "payments_test_mode", CHECKOUT_COPY.payments_test_mode);
   if (status === 409 && code === "payments_not_configured") return fail(409, "payments_not_configured", CHECKOUT_COPY.payments_not_configured);
+  if (status === 409 && code === "delivery_unavailable") return fail(409, "delivery_unavailable", CHECKOUT_COPY.delivery_unavailable);
   if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", CHECKOUT_COPY.shop_not_found);
   if (status === 429 && (code === "rate_limited" || code === "checkout_busy")) {
     const secs = Math.max(1, Math.min(3600, Number(retryAfter) || Number(details.retryAfterSeconds) || (code === "checkout_busy" ? 600 : 60)));

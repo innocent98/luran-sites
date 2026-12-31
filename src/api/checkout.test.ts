@@ -201,6 +201,14 @@ test("mapCheckoutCreate: the delivery and code refusals have their own words, an
   }
 });
 
+test("delivery_unavailable is refused in our words, by the checkout and by the quote", () => {
+  for (const map of [mapCheckoutCreate, mapCheckoutQuote]) {
+    const r = map(409, { error: { code: "delivery_unavailable", message: "UPSTREAM TEXT" } }, null);
+    assert.equal(r.status, 409);
+    assert.deepEqual((r.body as { error: unknown }).error, { code: "delivery_unavailable", message: "This shop's delivery prices need updating. Please contact the shop to order." });
+  }
+});
+
 test("mapCheckoutReturn: the discount and the delivery of an order are passed on, only when there are any", () => {
   const of = (extra: Record<string, unknown>) => (mapCheckoutReturn(200, { order: { ...ORDER, ...extra } }, null).body as { order: Record<string, unknown> }).order;
   const full = of({ discount_minor: 500, delivery_name: "Ikeja", delivery_fee_minor: 1500, discount_code: "SAVE10" });

@@ -198,4 +198,4 @@ SOP: `docs/sop/site-checkout-part.md` ("Delivery, pickup and discount codes"). B
 - [x] Return page shows discount and delivery (2026-12-31, mock API)
 - [ ] Renderer and real API together (staging, after the API's `checkout/quote` is deployed)
 - [ ] Redo the screenshots and HTTP captures in `docs/evidence/site-checkout-part/`
-- [ ] Decide: is the delivery address required when a zone is chosen
+- [x] Review fixes: address needed for a zone delivery; no Pay button at a total of 0; `delivery_unavailable`; quote limit 30 (renderer 40) (2026-12-31, mock API)

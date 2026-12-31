@@ -331,10 +331,58 @@ test("an order the discount makes free is refused in plain words", async () => {
   const values = { delivery: "pickup", discount_code: "ALLOFF" };
   const shown = await update((await open()).form, values);
   assert.equal(row(shown.html, "Total"), "NGN 0");
+  assert.ok(!hasPay(shown.html), "a button that always fails is not offered");
+  assert.equal(notice(shown.html), CHECKOUT_COPY.order_too_small);
+  assert.match(shown.html, />Update total<\/button>/);
   const paid = await post(shown.form, { values });
   assert.equal(paid.res.status, 422);
   assert.equal(notice(paid.html), CHECKOUT_COPY.order_too_small);
+  assert.ok(!hasPay(paid.html));
   assert.equal((await shop.orders()).length, 0);
+});
+
+test("nothing to pay before a delivery fee is added: no verdict yet, and the zone brings the Pay button's total", async () => {
+  await configure({ codes: [{ code: "ALLOFF", kind: "fixed", value: 99_000_000, max_uses: 5 }] });
+  const open0 = await update((await open()).form, { discount_code: "ALLOFF" });
+  assert.equal(row(open0.html, "Total before delivery"), "NGN 0");
+  assert.equal(notice(open0.html), "");
+  const zoned = await update(open0.form, { delivery: ABUJA.id, discount_code: "ALLOFF" });
+  assert.equal(row(zoned.html, "Total"), "NGN 4,000");
+  assert.ok(hasPay(zoned.html));
+});
+
+// ---------------------------------------------------------------- the address
+
+const addressLabel = (html: string) => /<label class="field" for="f-address"><span>([^<]*)<\/span>/.exec(html)?.[1];
+
+test("the address is needed for a zone delivery: the label says so, and an order without one is refused under the field", async () => {
+  assert.equal(addressLabel((await open()).html), "Delivery address (optional)");
+  await configure({ delivery_zones: [] }); // pickup only
+  assert.equal(addressLabel((await open()).html), "Delivery address (optional)");
+  await configure();
+  const first = await open();
+  assert.equal(addressLabel(first.html), "Delivery address (needed for delivery)");
+  const shown = await update(first.form, { delivery: ABUJA.id });
+  const { res, html } = await post(shown.form, { values: { delivery: ABUJA.id, address: "  " } });
+  assert.equal(res.status, 422);
+  assert.match(html, /id="e-address">Enter the address to deliver to\.</);
+  assert.equal((await shop.orders()).length, 0);
+  const pickup = await update(shown.form, { delivery: "pickup" });
+  assert.equal((await send(pickup.form, { values: { delivery: "pickup", address: "" } })).status, 303);
+});
+
+// ---------------------------------------------------------------- delivery prices out of date
+
+test("delivery prices that need updating: no free delivery on the page, and the refusal is one message with no Pay button", async () => {
+  await configure({ delivery_zones: [], pickup_enabled: false });
+  const { html, form } = await open();
+  assert.ok(!html.includes('name="delivery"'));
+  assert.equal(row(html, "Delivery"), null);
+  shop.stub.checkout = () => Response.json({ error: { code: "delivery_unavailable", message: "UPSTREAM" } }, { status: 409 });
+  const paid = await post(form);
+  assert.equal(paid.res.status, 409);
+  assert.ok(paid.html.replaceAll("&#39;", "'").includes("This shop's delivery prices need updating. Please contact the shop to order."));
+  assert.ok(!paid.html.includes("<form") && !paid.html.includes("UPSTREAM"));
 });
 
 // ---------------------------------------------------------------- delivery refusals, escaping
@@ -360,6 +408,12 @@ test("a zone's name is text on the page", async () => {
   const { html } = await update((await open()).form, { delivery: "z1" });
   assert.ok(!html.includes("<script>"));
   assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;co&quot;"));
+});
+
+test("the mock API takes thirty quotes a minute from a visitor, like the API", async () => {
+  const quote = () => fetch(`${process.env.LURAN_API_BASE}/public/sites/${SECURE}/checkout/quote`, { method: "POST", headers: { "content-type": "application/json", "x-renderer-key": "k", "x-luran-client-ip": "198.51.100.9" }, body: JSON.stringify({ items: [{ offering_id: "off_agbada", qty: 1 }] }) });
+  for (let i = 0; i < 30; i++) assert.equal((await quote()).status, 200);
+  assert.equal((await quote()).status, 429);
 });
 
 test("an email address is required: without one nothing is sent", async () => {
@@ -435,11 +489,11 @@ test("without the visitor's address no quote is asked, and the page offers no pa
   assert.equal(shop.quotes().length, 0);
 });
 
-test("the renderer's own limit: the twenty-first quote in a minute does not reach the API", async () => {
+test("the renderer's own limit: the forty-first quote in a minute does not reach the API", async () => {
   shop.stub.quote = () => Response.json({ error: { code: "rate_limited", message: "x" } }, { status: 429 });
-  for (let i = 0; i < 20; i++) assert.equal((await get()).status, 429);
+  for (let i = 0; i < 40; i++) assert.equal((await get()).status, 429);
   const res = await get();
   assert.equal(res.status, 429);
   assert.ok(res.headers.get("retry-after"));
-  assert.equal(shop.quotes().length, 20);
+  assert.equal(shop.quotes().length, 40);
 });

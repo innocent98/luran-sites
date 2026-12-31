@@ -17,7 +17,7 @@
  *   POST /api/v1/public/sites/{host}/checkout            -> 201 {authorization_url, reference} | the guide's errors
  *        (optional `expected_total_minor`, `expected_currency`: a new order that would differ is 409 price_changed)
  *        (optional `delivery`, `discount_code`: once a zone or pickup is set up `delivery` is required; a bad code is 422 invalid_discount_code)
- *   POST /api/v1/public/sites/{host}/checkout/quote      -> 200 the figures of a cart, choice and code; stores nothing; 15 a minute per visitor.
+ *   POST /api/v1/public/sites/{host}/checkout/quote      -> 200 the figures of a cart, choice and code; stores nothing; 30 a minute per visitor.
  *        A choice that is not offered is quoted as not chosen (`delivery: null`), as the API does.
  *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok, checkout_url} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
@@ -406,7 +406,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const now = Date.now();
         const store = quoting ? quoteHits : payHits;
         const hits = (store.get(`${slug}|${ip}`) ?? []).filter((t) => now - t < 60_000);
-        if (hits.length >= (quoting ? 15 : 6)) return error(res, 429, "rate_limited", "Too many attempts. Try again in a minute.", { "retry-after": "60" }, { retryAfterSeconds: 60 });
+        if (hits.length >= (quoting ? 30 : 6)) return error(res, 429, "rate_limited", "Too many attempts. Try again in a minute.", { "retry-after": "60" }, { retryAfterSeconds: 60 });
         hits.push(now);
         store.set(`${slug}|${ip}`, hits);
         const lines = cartLines(slug, Array.isArray(body.items) ? body.items : []);
@@ -462,6 +462,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (price.shop.zones.length || price.shop.pickup) {
           if (!body.delivery) return error(res, 422, "delivery_required", "Choose delivery or pickup.");
           if (!price.chosen) return error(res, 422, "unknown_delivery", "That delivery choice is not available.");
+          if (price.chosen !== "pickup" && !(typeof by.address === "string" && by.address.trim())) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: { address: "required" } });
         }
         if (price.badCode) return error(res, 422, "invalid_discount_code", BAD_CODE);
         const total = price.total;

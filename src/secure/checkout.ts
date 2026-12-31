@@ -5,7 +5,7 @@
  *     anywhere else (./csrf.ts)
  *   - one rendered form sends one order: its key, bound to what was typed and chosen, makes a double click or a replay return the same payment
  *   - nobody is sent to pay a total they were not shown: the form carries it, only to be COMPARED (by the API, and here when the page is
- *     drawn again), never used as a price; a page with no quote has no Pay button
+ *     drawn again), never used as a price; a page with no quote, or with nothing to pay, has no Pay button
  *   - a buyer's details go to the API in the order's body and back into this form, never into a quote, an address or a log
  */
 import { createHash, randomUUID } from "node:crypto";
@@ -105,12 +105,12 @@ const FIELD: Record<BuyerField, { label: string; max: number; input?: string }> 
   note: { label: "Note for the shop (optional)", max: 500 },
 };
 
-function field(name: BuyerField, value: string, error: string | undefined): string {
+function field(name: BuyerField, value: string, error: string | undefined, label = FIELD[name].label): string {
   const f = FIELD[name];
   const attrs = `id="f-${name}" name="${name}" maxlength="${f.max}"${error ? ` aria-invalid="true" aria-describedby="e-${name}"` : ""}`;
   // The newline after <textarea> is dropped by the parser; without it, one that starts the value would be.
   const control = f.input ? `<input ${attrs} ${f.input} value="${esc(value)}">` : `<textarea ${attrs} autocomplete="${name === "address" ? "street-address" : "off"}">\n${esc(value)}</textarea>`;
-  return `<label class="field" for="f-${name}"><span>${f.label}</span>${control}${error ? `<small class="error" id="e-${name}">${esc(error)}</small>` : ""}</label>`;
+  return `<label class="field" for="f-${name}"><span>${label}</span>${control}${error ? `<small class="error" id="e-${name}">${esc(error)}</small>` : ""}</label>`;
 }
 
 const backLink = (theme: ShopTheme) => `<p><a href="${esc(theme.home)}">Back to the shop</a></p>`;
@@ -164,7 +164,7 @@ const codeField = (value: string, error: string | undefined) =>
 
 const errorOf = (reply: Reply) => (reply.body as { error?: { code?: string; message?: string; details?: { fields?: Record<string, string> } } }).error ?? {};
 /** The shop itself cannot take this order: no button to press again. */
-const SHOP_CLOSED: ReadonlySet<string> = new Set(["payments_not_configured", "payments_test_mode", "shop_not_found"]);
+const SHOP_CLOSED: ReadonlySet<string> = new Set(["payments_not_configured", "payments_test_mode", "delivery_unavailable", "shop_not_found"]);
 
 // Before "Pay now" in the form, so that Enter in any field updates the total and never pays.
 const UPDATE_BUTTON = `<button class="button second" type="submit" name="action" value="update" formnovalidate>Update total</button>`;
@@ -213,6 +213,11 @@ async function formPage(at: Selling, req: Request, form: Form): Promise<Response
     }
   }
 
+  // Nothing to pay, so no button that the API would only refuse. Not said while a delivery fee can still be added.
+  const free = !!quote && quote.total_minor === 0 && (quote.delivery !== null || !quote.delivery_options.some((z) => z.fee_minor > 0));
+  if (free) notice = CHECKOUT_COPY.order_too_small;
+  const zoned = !!quote?.delivery_options.length;
+
   const codeError = choice.code && (!possibleCode || quote?.discount_error) ? CHECKOUT_COPY.discount_error : undefined;
   return checkoutPage(theme, status, retryAfter, (token) => {
     const hidden: [string, string][] = [
@@ -228,8 +233,8 @@ ${hiddenInputs(hidden)}
 ${quote ? deliveryChoices(quote) : ""}
 ${codeField(choice.code, codeError)}
 ${UPDATE_BUTTON}
-${BUYER_FIELDS.map((f) => field(f, values[f], errors[f])).join("\n")}
-${quote ? `<p class="muted">You pay the shop directly, on Paystack's secure page. We never see your card details.</p>\n<button class="button" type="submit">Pay now</button>` : backLink(theme)}
+${BUYER_FIELDS.map((f) => field(f, values[f], errors[f], f === "address" && zoned ? "Delivery address (needed for delivery)" : undefined)).join("\n")}
+${!quote ? backLink(theme) : free ? "" : `<p class="muted">You pay the shop directly, on Paystack's secure page. We never see your card details.</p>\n<button class="button" type="submit">Pay now</button>`}
 </form>`;
   });
 }

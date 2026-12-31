@@ -19,7 +19,7 @@ export const FIELD_ERRORS = {
   name: { required: "Enter your name.", too_long: "That name is too long." },
   phone: { required: "Enter a phone number.", invalid: "Enter a phone number with 7 to 15 digits.", too_long: "That phone number is too long." },
   email: { required: "Enter your email address. Paystack sends your receipt there.", invalid: "Enter a valid email address.", too_long: "That email address is too long." },
-  address: { too_long: "That is too long (500 characters at most)." },
+  address: { required: "Enter the address to deliver to.", too_long: "That is too long (500 characters at most)." },
   note: { too_long: "That is too long (500 characters at most)." },
 } as const;
 

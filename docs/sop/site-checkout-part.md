@@ -142,7 +142,7 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | Decision | Why |
 |---|---|
 | Every figure (unit, line, items, discount, delivery, total) is `POST {API}/public/sites/{host}/checkout/quote`'s. The catalogue is read only to refuse a cart that cannot be sold | one source of truth for money |
-| At most **one quote per page drawn**; a payment that goes through (303) asks none | the API allows 15 a minute per visitor. The renderer's own first gate is 20 (`rate-limit.ts`) |
+| At most **one quote per page drawn**; a payment that goes through (303) asks none | the API allows 30 a minute per visitor. The renderer's own first gate is 40 (`rate-limit.ts`) |
 | Pay does **not** quote first. It sends the posted total and currency as `expected_total_minor` / `expected_currency`; the API refuses a different one (`price_changed`), and the page is drawn again from a new quote (409). A missing or misshapen posted total is never sent | the comparison is made where the order is made. A quote before Pay would, after a double click, report a single-use code as used (by the buyer's own waiting order) and lose the replay |
 | "Update total" is `name=action value=update formnovalidate`, the **first** submit button of the form | Enter in any field updates and never pays |
 | Update total passes the same origin and token checks as Pay, keeps what was typed and the order key | |
@@ -152,6 +152,8 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | What cannot be a code (`^[A-Z0-9-]{3,24}$` after trim and upper-case) is never sent; the field says it is not valid | |
 | A shop with no zones and no pickup shows no delivery section; the code field and "Update total" are always there | |
 | Nothing is pre-selected; until a choice is made the last row reads "Total before delivery". The radios are `required` | |
+| With zones, the address field reads "Delivery address (needed for delivery)"; a zone order without one is refused by the API (`validation_failed`, `address: required`): "Enter the address to deliver to." | without JavaScript the field cannot become required when a zone is picked, and pickup needs none |
+| A quoted total of 0 draws no Pay button, with the `order_too_small` words; not while a zone with a fee is still to be chosen | the API refuses it every time |
 
 | New refusal | The buyer reads |
 |---|---|
@@ -159,6 +161,7 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 | `unknown_delivery` | That delivery choice is no longer offered. Choose another, check the total, then pay. |
 | `invalid_discount_code` | That code is not valid or has ended. Remove it or try another, then pay. |
 | `order_too_small` | This order is too small to pay for online. Add an item, or contact the shop. |
+| `delivery_unavailable` (409) | This shop's delivery prices need updating. Please contact the shop to order. (one message, no form) |
 | quote failed | We could not work out your total just now. Please try again in a minute. |
 
 **What's involved.** `src/secure/checkout.ts` (the page), `src/api/checkout.ts` (`mapCheckoutQuote`, new codes and return fields), `src/api/checkout-handlers.ts` (`sendQuote`), `src/api/rate-limit.ts`, `src/secure/{page,return}.ts`, `src/secure/theme.ts` (the cache drop, `freshOfferings`, removed), `src/api/mock-server.ts` (the quote, `POST /__mock/shop`). No runtime (`src/parts`) change, so no new parts hash.
@@ -168,7 +171,7 @@ Also for the JS scan: tenant code may use `localStorage` key `luran-cart` only (
 **Operate / roll back.** Deploy **with or after** the API that has `checkout/quote`: without it the checkout page has no total and no Pay button. Opening the page now needs the visitor's address (`RENDERER_CLIENT_IP_HEADER`, already required for Pay). Email is required (it already was here). Roll back by reverting; the API's new fields are optional to an older renderer only for a shop with no zones and no pickup.
 
 **Follow-ups.**
-- The delivery address is still optional, also when a delivery zone is chosen (the contract does not require it). Decide whether it should be.
+- When the shop's zones are out of date the quote may list none. If pickup is also off, the page cannot tell this from a shop with no delivery: it shows the items total and Pay, and Pay is answered `delivery_unavailable`. A flag in the quote would let the page say so at once.
 - A code's uses include orders waiting to be paid, the buyer's own too: after an unknown outcome, or "back" from Paystack and "Update total", a code near its limit reads as not valid.
 - A quote answers a choice no longer offered with `delivery: null` (as the API's tests expect); the renderer would also cope with `422 unknown_delivery`.
 
