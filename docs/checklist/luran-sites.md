@@ -208,3 +208,15 @@ SOP: `docs/sop/site_order_tracking_page.md`. Branch `feature/site-order-stages`,
 - [ ] Edge rehearsal step 1d: first run is CI
 - [ ] Renderer and real API together (staging, after the API's `orders/track` is deployed); copy the nginx locations file and reload
 - [ ] SMTP provider click tracking off before order emails are switched on
+
+## Module: Buyer sign-in and account (shop, slice D, tasks D6 and D7)
+SOP: `docs/sop/site_buyer_sign_in.md`. Branch `feature/site-buyer-sign-in`, not pushed.
+
+- [x] Sign-in by emailed link on secure hosts: opening consumes nothing, confirm by button, session cookie, cart brought back (2027-01-02, mock API)
+- [x] Account page: orders with stage, details and saved addresses, sign out, sign out everywhere, delete (2027-01-02, mock API)
+- [x] Checkout: optional link, required sign-in, signed-in fields, ended session; "Your account" in the cart drawer (2027-01-02, mock API)
+- [x] nginx: sign-in tokens kept out of the error log; a visitor's session header removed (2027-01-02, written)
+- [ ] Edge rehearsal step 1e: first run is CI
+- [ ] Renderer and real API together (staging); copy both nginx files and reload
+- [ ] SMTP provider click tracking off before the API flag goes on
+- [ ] Republish sites after the deploy (new parts hash)
