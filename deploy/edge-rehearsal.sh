@@ -277,6 +277,9 @@ got="$(browse -o /dev/null -w '%{http_code} %{redirect_url}' --data-urlencode "c
 [ "$got" = "303 https://$SECURE_HOST/_luran/account" ] || fail "confirming answered '$got', expected a 303 to the account page"
 SESSION="$(awk '$6 == "__Host-luran_session" { print $7 }' "$JAR")"
 [ "${#SESSION}" = "43" ] || fail "confirming left no session cookie"
+code="$(browse -o "$WORK/account.html" -w '%{http_code}' "https://$SECURE_HOST/_luran/account" || true)"
+[ "$code" = "200" ] || fail "the account page answered '$code' to the signed-in browser"
+grep -qF "Signed in as <strong>$EMAIL</strong>" "$WORK/account.html" || fail "the account page does not name the signed-in address"
 got="$(curl -sk -o /dev/null -w '%{http_code}' --connect-to ":443:127.0.0.1:$TLS_PORT" "https://store-fashion.$DOMAIN/_luran/sign-in/confirm?t=$LINK" || true)"
 [ "$got" = "404" ] || fail "the public host answered $got for the sign-in path, expected 404"
 secure_curl -o /dev/null "https://$SECURE_HOST/_luran/sign-in/confirm/?t=$LINK" || true

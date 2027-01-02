@@ -309,7 +309,7 @@ test("an offline shop is themed with the defaults and has no catalogue", async (
 });
 
 test("sign-in and account paths are served only on secure hosts, offline shops too", async () => {
-  const pages: [string, string][] = [["/_luran/sign-in", "secure-sign-in"], ["/_luran/sign-in/confirm", "secure-confirm"]];
+  const pages: [string, string][] = [["/_luran/sign-in", "secure-sign-in"], ["/_luran/sign-in/confirm", "secure-confirm"], ["/_luran/account", "secure-account"]];
   for (const [p, route] of pages) {
     for (const host of [SECURE, "secure.moved-demo.example", "unpublished-demo--secure.sites.test", "suspended-abuse-demo--secure.sites.test"])
       for (const method of ["GET", "HEAD", "POST"]) {

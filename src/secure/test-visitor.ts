@@ -30,3 +30,17 @@ const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'")
 
 /** The value of the hidden field `name` in a page, or "". */
 export const hidden = (html: string, name: string) => unescape(new RegExp(`<input type="hidden" name="${name}" value="([^"]*)">`).exec(html)?.[1] ?? "");
+
+type Mailbox = { control: (path: string) => Promise<unknown> };
+
+/** The whole sign-in, as a buyer does it: ask, read the "mailbox", open the link, press. Answers what the button answered. */
+export async function signInAs(shop: Mailbox, at: ReturnType<typeof browser>, email: string): Promise<Response> {
+  const signIn = await import("@/app/lsb/secure-sign-in/[host]/route");
+  const confirm = await import("@/app/lsb/secure-confirm/[host]/route");
+  const form = await (await at.get(signIn.GET, "/_luran/sign-in")).text();
+  await (await at.post(signIn.POST, "/_luran/sign-in", { email, csrf: hidden(form, "csrf") })).text();
+  const { token } = ((await shop.control("mail")) as { token: string }[]).at(-1)!;
+  await at.get(confirm.GET, `/_luran/sign-in/confirm?t=${token}`);
+  const page = await (await at.get(confirm.GET, "/_luran/sign-in/confirm")).text();
+  return at.post(confirm.POST, "/_luran/sign-in/confirm", { csrf: hidden(page, "csrf"), link: hidden(page, "link") });
+}

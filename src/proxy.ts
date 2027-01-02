@@ -32,6 +32,7 @@
  *       GET      /_luran/order                     -> /lsb/secure-order/<host>       the order tracking page (offline shops too)
  *       GET|POST /_luran/sign-in                   -> /lsb/secure-sign-in/<host>     ask for a sign-in link (offline shops too)
  *       GET|POST /_luran/sign-in/confirm           -> /lsb/secure-confirm/<host>     the emailed link (offline shops too)
+ *       GET|POST /_luran/account                   -> /lsb/secure-account/<host>     the buyer's account (offline shops too)
  *       GET      /_luran/secure.<hash>.css         -> /lsb/secure-css/<host>/<file>
  *       anything else                              404
  *
@@ -69,6 +70,7 @@ const SECURE_PAGES: Record<string, { route: string; methods: string[] }> = {
   "/_luran/order": { route: "secure-order", methods: ["GET", "HEAD"] },
   "/_luran/sign-in": { route: "secure-sign-in", methods: ["GET", "HEAD", "POST"] },
   "/_luran/sign-in/confirm": { route: "secure-confirm", methods: ["GET", "HEAD", "POST"] },
+  "/_luran/account": { route: "secure-account", methods: ["GET", "HEAD", "POST"] },
 };
 const SECURE_CSS = /^\/_luran\/(secure\.[0-9a-f]{12}\.css)$/;
 

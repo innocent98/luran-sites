@@ -2,7 +2,7 @@
 // The rules of paying in Node: what the buyer may type, where the browser may be sent, and how the return page polls.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isReference, pollOrder, safeCheckoutUrl, safePaystackUrl, serverFieldError, validateBuyer, POLL_INTERVAL_MS, POLL_MAX_MS, type FetchResult, type OrderStatus } from "./pay";
+import { isReference, pollOrder, safeAccountUrl, safeCheckoutUrl, safePaystackUrl, serverFieldError, validateBuyer, POLL_INTERVAL_MS, POLL_MAX_MS, type FetchResult, type OrderStatus } from "./pay";
 
 const GOOD = { name: "Ada Obi", phone: "+234 801 234 5678", email: "ada@example.test", address: "12 Allen Avenue", note: "Call at the gate" };
 
@@ -191,4 +191,10 @@ test("pollOrder: stops asking when the page is gone", async () => {
   const h2 = harness([h.order("pending")], { cancelAfter: 2 });
   assert.equal(await h2.run(), "cancelled");
   assert.equal(h2.calls(), 2);
+});
+
+test("safeAccountUrl: exactly https://<secure host>/_luran/account", () => {
+  for (const good of ["https://shop--secure.sites.example/_luran/account", "https://secure.shop.example/_luran/account"]) assert.equal(safeAccountUrl(good), good, good);
+  for (const bad of ["http://secure.shop.example/_luran/account", "https://shop.example/_luran/account", "https://secure.shop.example/_luran/checkout", "https://secure.shop.example/_luran/account?next=x", "https://secure.shop.example:444/_luran/account", "https://u@secure.shop.example/_luran/account", "javascript:alert(1)", "", null, undefined, 5])
+    assert.equal(safeAccountUrl(bad as unknown), null, String(bad));
 });

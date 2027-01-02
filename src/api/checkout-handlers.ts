@@ -95,12 +95,12 @@ export async function sendQuote(host: string, ip: string, request: QuoteRequest)
   return mapped;
 }
 
-/** API `POST checkout` for `host`, as the browser may see it. `key` is a checked Idempotency-Key. */
-export async function sendCheckout(host: string, ip: string, cart: CheckoutOrder, key: string | null): Promise<Reply> {
+/** API `POST checkout` for `host`, as the browser may see it. `key` is a checked Idempotency-Key; `session`, a signed-in buyer's. */
+export async function sendCheckout(host: string, ip: string, cart: CheckoutOrder, key: string | null, session: string | null = null): Promise<Reply> {
   const u = upstream(host, "checkout", ip);
   let res: Response;
   try {
-    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(CREATE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json", ...(key ? { "idempotency-key": key } : {}) }, body: JSON.stringify(cart) });
+    res = await fetch(u.url, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(CREATE_TIMEOUT_MS), headers: { ...u.headers, "content-type": "application/json", ...(key ? { "idempotency-key": key } : {}), ...(session ? { "x-luran-session": session } : {}) }, body: JSON.stringify(cart) });
   } catch {
     return failed(503, "checkout_unavailable", UNAVAILABLE, "30");
   }
@@ -181,7 +181,7 @@ export async function checkoutStatus(req: Request, host: string): Promise<Respon
 }
 
 // One answer per host per minute, shared through globalThis like the limiters (separate route bundles, one Node process). Only a clean 200 is kept.
-type ConfigBody = { enabled: boolean; checkout_url?: string };
+type ConfigBody = { enabled: boolean; checkout_url?: string; account_url?: string };
 const cg = globalThis as unknown as { __lsCheckoutConfig?: Map<string, { at: number; body: ConfigBody }> };
 const configCache = () => (cg.__lsCheckoutConfig ??= new Map());
 

@@ -1,5 +1,5 @@
 import { cartCount, chatOrderPrompt, checkoutHref, estimate, loadCart, MAX_QTY, MIN_QTY, onCartChange, removeLine, saveCart, setLineQty, type Cart, type Money } from "./cart";
-import { checkoutAddress, checkoutEnabled } from "./config";
+import { accountAddress, checkoutAddress, checkoutEnabled } from "./config";
 import { openChat, whatsappNumber } from "./contact";
 import { el, fill, inPreview } from "./dom";
 import { clip, formatPrice, waLink } from "./logic";
@@ -20,6 +20,7 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
   if (!(await checkoutEnabled())) return host.replaceChildren();
   const label = clip(host.getAttribute("label"), 40) || "Cart";
   const preview = inPreview();
+  const account = preview ? null : await accountAddress();
   const lang = document.documentElement.lang || "en";
   const money = (m: Money | null) => (m ? formatPrice(m, lang) : null) ?? "";
   let cart: Cart = loadCart();
@@ -43,6 +44,8 @@ export async function renderCheckout(host: HTMLElement, uid: string) {
   const buy = el("div", { class: "lp-buy" }, undefined, el("p", { class: "lp-small" }, "You enter your details and pay on the shop's secure checkout page."), go);
   const alt = el("div", { class: "lp-alt" });
   dialog.append(el("div", { class: "lp-drawer-head" }, undefined, heading, closeBtn), empty, lines, total, clearBtn, buy, alt, status);
+  // A shop with buyer sign-in: the account (past orders, saved details) is on the secure address too.
+  if (account) dialog.insertBefore(el("a", { class: "lp-link", href: account }, "Your account"), status);
 
   // ---- drawing the cart
   const draw = () => {
