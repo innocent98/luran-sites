@@ -28,6 +28,21 @@ test("every form of the tracking path is served with its error lines dropped", (
   }
 });
 
+test("every form of a sign-in path is served with its error lines dropped: the emailed link's query is a bearer token", () => {
+  for (const uri of ["/_luran/sign-in", "/_luran/sign-in/", "/_luran/sign-in/confirm", "/_luran/sign-in/confirm/"]) {
+    const { body } = chosen(uri);
+    assert.match(body, /^\s*error_log \/var\/log\/nginx\/luran-sites-sign-in\.error\.log crit;$/m, uri);
+    assert.match(body, /^\s*include \/etc\/nginx\/luran-sites-proxy\.conf;$/m, uri);
+    assert.match(body, /^\s*proxy_pass http:\/\/luran_renderer;$/m, uri);
+  }
+  for (const uri of ["/", "/sign-in", "/_luran/sign-inx", "/_luran/account", "/_luran/checkout"]) assert.ok(!chosen(uri).body.includes("luran-sites-sign-in"), uri);
+});
+
+test("a visitor cannot send the renderer a session header", () => {
+  const proxy = readFileSync(path.join(process.cwd(), "deploy/edge/luran-sites-proxy.conf"), "utf8");
+  assert.match(proxy, /^proxy_set_header X-Luran-Session\s+"";$/m);
+});
+
 test("no other path is taken by it", () => {
   for (const uri of ["/", "/shop/order", "/_luran/checkout", "/_luran/checkout/return", "/_luran/orders", "/_luran/forms/order", "/api/_luran/order"]) assert.ok(!chosen(uri).body.includes("luran-sites-order"), uri);
 });

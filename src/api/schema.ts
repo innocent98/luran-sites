@@ -119,7 +119,13 @@ export const ErrorEnvelope = z.object({ error: z.object({ code: z.string(), mess
 export const HostsResponse = z.object({ siteId: z.string(), hosts: z.array(z.string()).max(50), primaryHost: z.string() });
 
 /** GET /public/sites/secure-host: which site a secure (checkout) host belongs to. */
-export const SecureHostResponse = z.object({ siteId: z.string().min(1), publicHost: z.string().min(1).max(253), state: z.enum(["published", "offline"]) });
+export const SecureHostResponse = z.object({
+  siteId: z.string().min(1),
+  publicHost: z.string().min(1).max(253),
+  state: z.enum(["published", "offline"]),
+  // Buyer sign-in. Absent (an older API) or odd means off: a shop never stops selling over it, and the API enforces a requirement itself.
+  signIn: z.object({ enabled: z.boolean(), required: z.boolean() }).optional().catch(undefined),
+});
 
 /** Body of POST /api/revalidate on the renderer. */
 export const RevalidateBody = z.strictObject({

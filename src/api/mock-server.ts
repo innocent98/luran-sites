@@ -23,6 +23,13 @@
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
  *   POST /api/v1/public/sites/{host}/orders/track {token} -> 200 {order} | 404 order_not_found (secure hosts only, offline shops too)
  * Control: POST /__mock/order-link {reference, token?, expired?} -> {token}; /__mock/order also takes {stage}
+ *
+ * Buyer sign-in (the API table of the shop plan, slice D; off for every shop until /__mock/sign-in). Secure hosts only, offline shops too.
+ * secure-host then answers `signIn {enabled, required}` and checkout config `account_url`; `POST checkout` takes `X-Luran-Session`.
+ *   POST .../account/link {email} -> 202 | POST .../account/link/peek {token} -> 200 {email} | POST .../account/link/consume {token} -> 200 {session, expires_at}
+ *   GET|PUT .../account | POST .../account/sign-out {everywhere} -> 204 | POST .../account/delete {} -> 204     (X-Luran-Session)
+ * Control: POST /__mock/sign-in {slug, enabled, required}, GET /__mock/mail -> [{slug, email, token}] (what would have been emailed),
+ * POST /__mock/expire-link {token}, POST /__mock/revoke-sessions {}
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
  * POST /__mock/idempotency {inProgressOnce:true} (the next keyed checkout answers 409 checkout_in_progress once; Idempotency-Key as in the guide),
  * GET /__mock/orders (what checkouts stored; buyer data included, it is a mock), POST /__mock/reset-orders,
@@ -79,6 +86,22 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const payments = new Map<string, "ok" | "not_configured" | "test_mode">();
   const idem = new Map<string, { sig: string; reference: string }>(); // `${slug}|${ip}|${key}`
   let inProgressOnce = false;
+  // Buyer sign-in. The real API keeps only hashes of links and sessions, and counts more limits than this.
+  type SignIn = { enabled: boolean; required: boolean };
+  type Who = { slug: string; email: string };
+  type Account = { name: string | null; phone: string | null; addresses: string[] };
+  const signIns = new Map<string, SignIn>();
+  const mail: (Who & { token: string })[] = [];
+  const loginLinks = new Map<string, Who & { dead: boolean }>();
+  const sessions = new Map<string, Who>();
+  const accounts = new Map<string, Account>(); // `${slug}|${email}`
+  const signInOf = (slug: string): SignIn => signIns.get(slug) ?? { enabled: false, required: false };
+  /** ASCII letters lowered only, as the API does. */
+  const emailKey = (email: string) => email.trim().replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const sessionOf = (req: IncomingMessage, slug: string) => {
+    const who = sessions.get(String(req.headers["x-luran-session"] ?? ""));
+    return who && who.slug === slug ? who : null;
+  };
   const payHits = new Map<string, number[]>();
   const entries: { slug: string; key: string; fields: Record<string, unknown>; ip: string; host: string; page: string; at: string }[] = [];
 
@@ -133,6 +156,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
     };
   };
   const BAD_CODE = "That code is not valid or has ended.";
+  /** What the tracking page and the account page may see of an order: no field of the buyer. */
+  const trackingView = (o: MockOrder) => ({ reference: o.reference, status: o.status, stage: o.stage ?? null, stage_updated_at: o.stage_updated_at ?? null, paid_at: o.paid_at, currency: o.currency, amount_minor: o.amount_minor, discount_minor: o.discount_minor, delivery_name: o.delivery_name, delivery_fee_minor: o.delivery_fee_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })) });
 
   const readSite = (slug: string) => {
     if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
@@ -208,6 +233,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (p === "/__mock/stats") return send(res, 200, stats);
         if (p === "/__mock/entries") return send(res, 200, entries);
         if (p === "/__mock/orders") return send(res, 200, [...orders.values()]);
+        if (p === "/__mock/mail") return send(res, 200, mail);
         if (p === "/__mock/reset-orders") {
           orders.clear();
           links.clear();
@@ -215,6 +241,11 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           idem.clear();
           quoteHits.clear();
           inProgressOnce = false;
+          signIns.clear();
+          mail.length = 0;
+          loginLinks.clear();
+          sessions.clear();
+          accounts.clear();
           return send(res, 200, { ok: true });
         }
         if (p === "/__mock/reset-limits") {
@@ -244,6 +275,12 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           return send(res, 200, { token });
         }
         if (p === "/__mock/shop") shops.set(b.slug, { zones: b.delivery_zones ?? [], pickup: b.pickup_enabled === true, codes: b.codes ?? [], unavailable: b.delivery_unavailable === true });
+        if (p === "/__mock/sign-in") signIns.set(b.slug, { enabled: b.enabled === true, required: b.required === true });
+        if (p === "/__mock/expire-link") {
+          const link = loginLinks.get(b.token);
+          if (link) link.dead = true;
+        }
+        if (p === "/__mock/revoke-sessions") sessions.clear();
         if (p === "/__mock/bump") versions.set(b.slug, (versions.get(b.slug) ?? 1) + 1);
         return send(res, 200, { ok: true });
       }
@@ -273,7 +310,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const body = slug ? envelope(slug, host) : null;
         if (!slug || !body) return error(res, 404, "site_not_found", "No site is mapped to this host.");
         const publicHost = CUSTOM_SECURE[host]?.publicHost ?? (slug === "moved-demo" ? "www.moved-demo.example" : `${slug}.${domain}`);
-        return send(res, 200, { siteId: body.siteId, publicHost, state: body.state === "published" ? "published" : "offline" }, { "cache-control": "no-store" });
+        return send(res, 200, { siteId: body.siteId, publicHost, state: body.state === "published" ? "published" : "offline", signIn: signInOf(slug) }, { "cache-control": "no-store" });
       }
 
       let m = rest.match(/^sites\/([^/]+)\/hosts$/);
@@ -382,6 +419,88 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         }
         return send(res, 202, accepted);
       }
+      m = rest.match(/^sites\/([^/]+)\/account(\/link|\/link\/peek|\/link\/consume|\/sign-out|\/delete)?$/);
+      if (m) {
+        const path_ = m[2] ?? "";
+        const slug = secureSlugOf(decodeURIComponent(m[1]).toLowerCase()); // secure hosts only
+        const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
+        if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
+        if (!slug || (!readSite(slug) && !readBundle(slug))) return error(res, 404, "site_not_found", "No site is mapped to this host."); // published or not
+        if (!signInOf(slug).enabled) return error(res, 404, "sign_in_unavailable", "Sign-in is not available for this shop.");
+        const noStore = { "cache-control": "no-store" };
+        const none = () => {
+          res.writeHead(204, noStore);
+          res.end();
+        };
+        if (path_ === "" ? req.method !== "GET" && req.method !== "PUT" : req.method !== "POST") return error(res, 405, "method_not_allowed", "Method not allowed.");
+        let body: Record<string, unknown> = {};
+        if (req.method !== "GET") {
+          if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return error(res, 415, "unsupported_media_type", "Send application/json.");
+          try {
+            body = JSON.parse(await readBody(req)) as Record<string, unknown>;
+          } catch {
+            return error(res, 422, "invalid_json", "The request body is not valid JSON.");
+          }
+        }
+        if (path_ === "/link") {
+          const email = typeof body.email === "string" ? emailKey(body.email) : "";
+          if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email) || email.length > 254) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: { email: "invalid" } });
+          if (mail.filter((x) => x.slug === slug && x.email === email).length < 3) {
+            const token = randomBytes(32).toString("base64url");
+            mail.push({ slug, email, token });
+            loginLinks.set(token, { slug, email, dead: false });
+          }
+          return send(res, 202, { ok: true }, noStore);
+        }
+        if (path_ === "/link/peek" || path_ === "/link/consume") {
+          const token = typeof body.token === "string" ? body.token : "";
+          const link = loginLinks.get(token);
+          if (!link || link.dead || link.slug !== slug) return error(res, 404, "link_invalid", "This link is no longer valid."); // one body for every reason
+          if (path_ === "/link/peek") return send(res, 200, { email: link.email }, noStore);
+          for (const other of loginLinks.values()) if (other.slug === slug && other.email === link.email) other.dead = true;
+          sessions.delete(String(req.headers["x-luran-session"] ?? ""));
+          if (!accounts.has(`${slug}|${link.email}`)) accounts.set(`${slug}|${link.email}`, { name: null, phone: null, addresses: [] });
+          const session = randomBytes(32).toString("base64url");
+          sessions.set(session, { slug, email: link.email });
+          return send(res, 200, { session, expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString() }, noStore);
+        }
+        const who = sessionOf(req, slug);
+        if (!who) return error(res, 401, "session_expired", "Your sign-in has ended.");
+        const key_ = `${who.slug}|${who.email}`;
+        const mine = () => [...sessions.entries()].filter(([, v]) => v.slug === who.slug && v.email === who.email);
+        if (path_ === "/sign-out") {
+          if (body.everywhere === true) for (const [t] of mine()) sessions.delete(t);
+          else sessions.delete(String(req.headers["x-luran-session"]));
+          return none();
+        }
+        if (path_ === "/delete") {
+          for (const [t] of mine()) sessions.delete(t);
+          for (const link of loginLinks.values()) if (link.slug === slug && link.email === who.email) link.dead = true;
+          accounts.delete(key_);
+          return none();
+        }
+        if (req.method === "PUT") {
+          const bad: Record<string, string> = {};
+          const text = (v: unknown, k: string, max: number) => {
+            if (v === null || v === undefined) return null;
+            if (typeof v !== "string" || Array.from(v).length > max) bad[k] = "too_long";
+            return typeof v === "string" && v.trim() ? v.trim() : null;
+          };
+          const name = text(body.name, "name", 120);
+          const phone = text(body.phone, "phone", 40);
+          const list = Array.isArray(body.addresses) ? body.addresses : [];
+          if (list.length > 5 || list.some((a) => typeof a !== "string" || Array.from(a).length > 500)) bad.addresses = "too_long";
+          if (Object.keys(bad).length) return error(res, 422, "validation_failed", "Please check the highlighted fields.", {}, { fields: bad });
+          accounts.set(key_, { name, phone, addresses: list as string[] });
+        }
+        const seenOrders = [...orders.values()]
+          .filter((o) => o.slug === slug && o.status === "paid" && emailKey(o.buyer.email ?? "") === who.email)
+          .reverse()
+          .slice(0, 50)
+          .map((o) => ({ ...trackingView(o), test: o.host.endsWith(`.${domain}`) }));
+        return send(res, 200, { account: { email: who.email, ...accounts.get(key_)! }, orders: seenOrders }, noStore);
+      }
+
       m = rest.match(/^sites\/([^/]+)\/checkout(\/return|\/config|\/quote)?$/);
       if (m) {
         const host = decodeURIComponent(m[1]).toLowerCase();
@@ -393,7 +512,8 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (m[2] === "/config") {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
           const on = (payments.get(slug) ?? "ok") === "ok";
-          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on, checkout_url: on ? `https://${slug}--secure.${domain}/_luran/checkout` : null }, { "cache-control": "public, max-age=60" });
+          const account_url = on && signInOf(slug).enabled ? `https://${slug}--secure.${domain}/_luran/account` : null;
+          return send(res, 200, { enabled: on, currency: on ? "NGN" : null, mode_ok: on, checkout_url: on ? `https://${slug}--secure.${domain}/_luran/checkout` : null, account_url }, { "cache-control": "public, max-age=60" });
         }
         if (m[2] === "/return") {
           if (req.method !== "GET") return error(res, 405, "method_not_allowed", "Use GET.");
@@ -442,6 +562,12 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
             discount_error: price.badCode ? BAD_CODE : null,
           }, { "cache-control": "no-store" });
         }
+        // Sign-in, checked before a replay: a session that does not resolve, or none on a shop that requires one, starts nothing.
+        const held = req.headers["x-luran-session"] !== undefined;
+        const who = signInOf(slug).enabled ? sessionOf(req, slug) : null;
+        if (signInOf(slug).enabled && held && !who) return error(res, 401, "session_expired", "Your sign-in has ended.");
+        if (signInOf(slug).enabled && !who && signInOf(slug).required) return error(res, 401, "sign_in_required", "Sign in to order from this shop.");
+        if (who) body.buyer = { ...(body.buyer ?? {}), email: who.email };
         // Idempotency-Key (guide 4a): optional; the same key from the same visitor on the same site and cart replays the same order.
         const rawKey = req.headers["idempotency-key"];
         const idemKey = typeof rawKey === "string" ? rawKey : "";
@@ -505,7 +631,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         const link = typeof token === "string" ? links.get(token) : undefined;
         const o = link && !link.expired ? orders.get(link.reference) : undefined;
         if (!o || o.slug !== slug) return error(res, 404, "order_not_found", "No order for that link."); // one body for every reason
-        return send(res, 200, { order: { reference: o.reference, status: o.status, stage: o.stage ?? null, stage_updated_at: o.stage_updated_at ?? null, paid_at: o.paid_at, currency: o.currency, amount_minor: o.amount_minor, discount_minor: o.discount_minor, delivery_name: o.delivery_name, delivery_fee_minor: o.delivery_fee_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })) } }, { "cache-control": "no-store" });
+        return send(res, 200, { order: trackingView(o) }, { "cache-control": "no-store" });
       }
 
       return error(res, 404, "not_found", "Unknown route.");

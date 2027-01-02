@@ -11,7 +11,7 @@ export type BuyerField = keyof Buyer;
 export const BUYER_FIELDS: readonly BuyerField[] = ["name", "phone", "email", "address", "note"];
 const MAX = { name: 120, phone: 40, email: 200, address: 500, note: 500 } as const;
 
-const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
+export const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 const PHONE_CHARS = /^[+0-9 ()\-.]+$/;
 
 /** What the buyer sees under a field. Plain words, no codes. */

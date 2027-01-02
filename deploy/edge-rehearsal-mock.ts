@@ -45,5 +45,7 @@ writeFileSync(path.join(boundDir, "store-fashion.json"), readFileSync("fixtures/
 const api = createMockApi({ port, host: "0.0.0.0", sitesDir, boundDir, domain, partsHash: "0123456789ab" });
 api.listen().then(async (p) => {
   await fetch(`http://127.0.0.1:${p}/__mock/state`, { method: "POST", body: JSON.stringify({ slug: "smoke-suspended", state: "suspended_abuse" }) });
+  // Buyer sign-in, optional, set before the renderer first asks (it keeps a shop's setting for a moment).
+  await fetch(`http://127.0.0.1:${p}/__mock/sign-in`, { method: "POST", body: JSON.stringify({ slug: "store-fashion", enabled: true }) });
   console.log(`rehearsal mock API on :${p} for *.${domain}`);
 });

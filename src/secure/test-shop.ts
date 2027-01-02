@@ -45,13 +45,15 @@ export async function startShop() {
   const logs: string[] = [];
   const realFetch = globalThis.fetch;
   /** Set to answer (or break) the next calls to the API's checkout without the mock. */
-  const stub: { checkout: ((call: ApiCall) => Response) | null; quote: ((call: ApiCall) => Response) | null; track: ((call: ApiCall) => Response) | null; beforeCheckout: (() => void) | null } = { checkout: null, quote: null, track: null, beforeCheckout: null };
+  const stub: { checkout: ((call: ApiCall) => Response) | null; quote: ((call: ApiCall) => Response) | null; track: ((call: ApiCall) => Response) | null; account: ((call: ApiCall) => Response | null) | null; beforeCheckout: (() => void) | null } = { checkout: null, quote: null, track: null, account: null, beforeCheckout: null };
   globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const call: ApiCall = { url: String(input), method: init?.method ?? "GET", headers: Object.fromEntries(new Headers(init?.headers)), body: typeof init?.body === "string" ? init.body : "" };
     calls.push(call);
     if (stub.checkout && /\/checkout(\/return)?(\?|$)/.test(call.url)) return stub.checkout(call);
     if (stub.quote && call.url.endsWith("/checkout/quote")) return stub.quote(call);
     if (stub.track && call.url.endsWith("/orders/track")) return stub.track(call);
+    const stubbed = stub.account && /\/account(\/|$)/.test(call.url) ? stub.account(call) : null; // null: let the mock answer this one
+    if (stubbed) return stubbed;
     if (stub.beforeCheckout && call.method === "POST" && call.url.endsWith("/checkout")) stub.beforeCheckout();
     return realFetch(input, init);
   };
@@ -69,9 +71,11 @@ export async function startShop() {
     stub.checkout = null;
     stub.quote = null;
     stub.track = null;
+    stub.account = null;
     stub.beforeCheckout = null;
     writeFileSync(boundFile, asWritten);
     delete (globalThis as { __lsCheckoutLimits?: unknown }).__lsCheckoutLimits;
+    delete (globalThis as { __lsSecureGate?: unknown }).__lsSecureGate; // it holds a shop's sign-in setting for a moment
   };
   const stop = () => {
     globalThis.fetch = realFetch;

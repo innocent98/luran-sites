@@ -1,5 +1,5 @@
 /**
- * The server calls behind paying: those the secure pages make (src/secure), and the public status and config routes as plain
+ * The server calls behind paying and signing in: those the secure pages make (src/secure), and the public status and config routes as plain
  * `Request -> Response` functions (the route handlers in src/app/lsb/checkout* are thin). They are the trust boundary between a visitor
  * and the API's checkout:
  *   - the tenant is the HOST the request came in on (the proxy passes it); nothing in the body or the query names one
@@ -10,6 +10,7 @@
  */
 import { apiBase, rendererKey, sourceMode } from "./config";
 import { peekHost } from "./client";
+import { mapAccount, mapConsume, mapDone, mapLinkRequest, mapPeek, mapSaved } from "./account";
 import { CHECKOUT_COPY, cleanCheckoutRequest, mapCheckoutConfig, mapCheckoutCreate, mapCheckoutQuote, mapCheckoutReturn, mapOrderTrack, UNAVAILABLE, type Reply } from "./checkout";
 import { clientIp } from "./forms";
 import { checkoutLimits } from "./rate-limit";
@@ -20,6 +21,7 @@ const STATUS_TIMEOUT_MS = 12_000; // and verifies with Paystack inside this one
 const CONFIG_TIMEOUT_MS = 6_000;
 const QUOTE_TIMEOUT_MS = 8_000;
 const TRACK_TIMEOUT_MS = 8_000;
+const ACCOUNT_TIMEOUT_MS = 8_000;
 const CONFIG_TTL_MS = 60_000; // the API says `max-age=60`; one answer per host per minute, whatever the visitors do
 
 /** Headers of every answer: never cached, never indexed, and the page that asked is never named to anyone (the reference is in its URL). */
@@ -32,7 +34,7 @@ const CONFIG_CACHE = "public, max-age=60";
 const err = (status: number, code: string, message: string, retryAfter?: string) => reply({ status, body: { error: { code, message } }, retryAfter });
 
 type Ready = { siteHost: string; ip: string };
-type Limit = "create" | "quote" | "status" | "config";
+type Limit = "create" | "quote" | "status" | "config" | "signin" | "account";
 
 /** The visitor's address (from the operator's trusted header), or the answer that stops the request. Shared with the secure pages. */
 export function visitor(req: Request, host: string, limit: Limit): { ip: string } | { stop: Reply } {
@@ -137,6 +139,37 @@ export async function askOrder(host: string, ip: string, token: string): Promise
   if (mapped.status >= 500) console.error(`checkout: order answered ${res.status}`);
   return mapped;
 }
+
+// ---------------------------------------------------------------- buyer sign-in and the account (secure hosts only)
+
+type AccountAsk = { method: "GET" | "POST" | "PUT"; path: string; body?: unknown; session?: string | null };
+
+/**
+ * One account call. An address and a token travel in the body and a session in a header, never in a URL (the API records URLs), and a
+ * redirect is refused so none of them is sent on anywhere else.
+ */
+async function callAccount(host: string, ip: string, ask: AccountAsk, map: (status: number, body: unknown, retryAfter: string | null) => Reply): Promise<Reply> {
+  const u = upstream(host, ask.path, ip);
+  const headers = { ...u.headers, ...(ask.body === undefined ? {} : { "content-type": "application/json" }), ...(ask.session ? { "x-luran-session": ask.session } : {}) };
+  let res: Response;
+  try {
+    res = await fetch(u.url, { method: ask.method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(ACCOUNT_TIMEOUT_MS), headers, ...(ask.body === undefined ? {} : { body: JSON.stringify(ask.body) }) });
+  } catch {
+    return failed(503, "unavailable", "We could not do that just now.", "30");
+  }
+  const mapped = map(res.status, await res.json().catch(() => null), res.headers.get("retry-after"));
+  if (mapped.status >= 500) console.error(`sign-in: ${ask.path} answered ${res.status}`);
+  return mapped;
+}
+
+export const askLink = (host: string, ip: string, email: string) => callAccount(host, ip, { method: "POST", path: "account/link", body: { email } }, mapLinkRequest);
+export const askPeek = (host: string, ip: string, token: string) => callAccount(host, ip, { method: "POST", path: "account/link/peek", body: { token } }, mapPeek);
+/** `session`: the one this browser already holds, which the API ends. */
+export const askConsume = (host: string, ip: string, token: string, session: string | null) => callAccount(host, ip, { method: "POST", path: "account/link/consume", body: { token }, session }, mapConsume);
+export const askAccount = (host: string, ip: string, session: string) => callAccount(host, ip, { method: "GET", path: "account", session }, mapAccount);
+export const saveAccount = (host: string, ip: string, session: string, details: { name: string; phone: string; addresses: string[] }) => callAccount(host, ip, { method: "PUT", path: "account", body: details, session }, mapSaved);
+export const askSignOut = (host: string, ip: string, session: string, everywhere: boolean) => callAccount(host, ip, { method: "POST", path: "account/sign-out", body: { everywhere }, session }, mapDone);
+export const askDelete = (host: string, ip: string, session: string) => callAccount(host, ip, { method: "POST", path: "account/delete", body: {}, session }, mapDone);
 
 /** GET /_luran/checkout/status?reference= */
 export async function checkoutStatus(req: Request, host: string): Promise<Response> {

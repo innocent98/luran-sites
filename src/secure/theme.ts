@@ -6,7 +6,7 @@
 import type { Bundle } from "@/bundle/schema";
 import { fontFamiliesIn, googleFontsHref } from "@/bundle/fonts";
 import { originOf, type PublishedBundle } from "@/bundle/serve";
-import { fetchByHost, peekSecureHost } from "@/api/client";
+import { fetchByHost, peekSecureHost, type SignIn } from "@/api/client";
 import { contrastRatio, parseColor } from "@/qa/color";
 
 export type ShopTheme = {
@@ -134,6 +134,7 @@ export type SecureShop = {
   publicHost: string;
   state: "published" | "offline";
   theme: ShopTheme;
+  signIn: SignIn;
   /** The published bundle of the public host (catalogue data in `bundle.bound`); null when offline or not a bundle site. */
   bundle: PublishedBundle | null;
 };
@@ -142,10 +143,10 @@ export type SecureShop = {
 export async function loadSecureShop(secureHost: string): Promise<SecureShop | null> {
   const site = await peekSecureHost(secureHost);
   if (site.kind === "not_found") return null;
-  const { siteId, publicHost, state } = site;
+  const { siteId, publicHost, state, signIn } = site;
   const origin = originOf({ primaryHost: publicHost, host: publicHost });
   const found = state === "published" ? await fetchByHost(publicHost) : null;
   // The same site, or nothing of it: an address that moved between the two calls must not lend one shop's look to another.
   const bundle = found?.kind === "published_bundle" && found.siteId === siteId ? found : null;
-  return { siteId, publicHost, state, theme: bundle ? shopTheme(bundle.bundle, origin) : defaultTheme(origin), bundle };
+  return { siteId, publicHost, state, signIn, theme: bundle ? shopTheme(bundle.bundle, origin) : defaultTheme(origin), bundle };
 }
