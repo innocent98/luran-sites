@@ -29,6 +29,7 @@
  *       /                                          303 to the public site
  *       GET|POST /_luran/checkout                  -> /lsb/secure-checkout/<host>
  *       GET      /_luran/checkout/return           -> /lsb/secure-return/<host>
+ *       GET      /_luran/order                     -> /lsb/secure-order/<host>       the order tracking page (offline shops too)
  *       GET      /_luran/secure.<hash>.css         -> /lsb/secure-css/<host>/<file>
  *       anything else                              404
  *
@@ -63,6 +64,7 @@ const STATIC = /^\/(?:_next\/static|_next\/image|favicon\.ico|assets\/|fonts\/)/
 const SECURE_PAGES: Record<string, { route: string; methods: string[] }> = {
   "/_luran/checkout": { route: "secure-checkout", methods: ["GET", "HEAD", "POST"] },
   "/_luran/checkout/return": { route: "secure-return", methods: ["GET", "HEAD"] },
+  "/_luran/order": { route: "secure-order", methods: ["GET", "HEAD"] },
 };
 const SECURE_CSS = /^\/_luran\/(secure\.[0-9a-f]{12}\.css)$/;
 
@@ -191,7 +193,7 @@ async function secureRoute(req: NextRequest, host: string): Promise<Response | n
 
   const publicOrigin = originOf({ primaryHost: site.publicHost, host: site.publicHost });
   if (pathname === "/") return new Response(null, { status: 303, headers: { ...secureHeaders(), location: `${publicOrigin}/` } });
-  // An offline shop sells nothing. A buyer coming back from paying may still ask what became of the order.
+  // An offline shop sells nothing. A buyer who paid may still ask what became of the order.
   if (pathname === "/_luran/checkout" && site.state !== "published") return secureMessage(503, "This shop is not taking orders right now", publicOrigin);
 
   const query = new URLSearchParams(req.nextUrl.search);

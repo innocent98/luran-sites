@@ -21,6 +21,8 @@
  *        A choice that is not offered is quoted as not chosen (`delivery: null`), as the API does.
  *   GET  /api/v1/public/sites/{host}/checkout/config     -> 200 {enabled, currency, mode_ok, checkout_url} (enabled only when payments mode is "ok")
  *   GET  /api/v1/public/sites/{host}/checkout/return?reference=   -> 200 {order} | 404 order_not_found
+ *   POST /api/v1/public/sites/{host}/orders/track {token} -> 200 {order} | 404 order_not_found (secure hosts only, offline shops too)
+ * Control: POST /__mock/order-link {reference, token?, expired?} -> {token}; /__mock/order also takes {stage}
  * Control: POST /__mock/payments {slug, mode: "ok"|"not_configured"|"test_mode"}, POST /__mock/order {reference, status},
  * POST /__mock/idempotency {inProgressOnce:true} (the next keyed checkout answers 409 checkout_in_progress once; Idempotency-Key as in the guide),
  * GET /__mock/orders (what checkouts stored; buyer data included, it is a mock), POST /__mock/reset-orders,
@@ -66,13 +68,14 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
   const limits = new Map<string, number[]>();
   const seen = new Set<string>();
   type Priced = { discount_code: string | null; discount_minor: number; delivery_name: string | null; delivery_fee_minor: number };
-  type MockOrder = Priced & { reference: string; host: string; slug: string; status: string; currency: string; amount_minor: number; items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number; offering_id: string }[]; buyer: Record<string, string>; created_at: string; paid_at: string | null };
+  type MockOrder = Priced & { stage?: string | null; stage_updated_at?: string | null; reference: string; host: string; slug: string; status: string; currency: string; amount_minor: number; items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number; offering_id: string }[]; buyer: Record<string, string>; created_at: string; paid_at: string | null };
   type Zone = { id: string; name: string; fee_minor: number };
   type Code = { code: string; kind: "percent" | "fixed"; value: number; max_uses?: number; active?: boolean; ends_at?: string };
   const shops = new Map<string, { zones: Zone[]; pickup: boolean; codes: Code[]; unavailable?: boolean }>();
   const shopOf = (slug: string) => shops.get(slug) ?? { zones: [], pickup: false, codes: [] };
   const quoteHits = new Map<string, number[]>();
   const orders = new Map<string, MockOrder>();
+  const links = new Map<string, { reference: string; expired: boolean }>(); // tracking token -> order (the API keeps only a hash)
   const payments = new Map<string, "ok" | "not_configured" | "test_mode">();
   const idem = new Map<string, { sig: string; reference: string }>(); // `${slug}|${ip}|${key}`
   let inProgressOnce = false;
@@ -207,6 +210,7 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         if (p === "/__mock/orders") return send(res, 200, [...orders.values()]);
         if (p === "/__mock/reset-orders") {
           orders.clear();
+          links.clear();
           payHits.clear();
           idem.clear();
           quoteHits.clear();
@@ -230,7 +234,14 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
           if (o) {
             o.status = b.status;
             o.paid_at = b.status === "paid" ? new Date().toISOString() : null;
+            o.stage = b.status === "paid" ? (b.stage ?? "received") : null;
+            o.stage_updated_at = o.stage ? new Date().toISOString() : null;
           }
+        }
+        if (p === "/__mock/order-link") {
+          const token = typeof b.token === "string" ? b.token : randomBytes(32).toString("base64url");
+          links.set(token, { reference: b.reference, expired: b.expired === true });
+          return send(res, 200, { token });
         }
         if (p === "/__mock/shop") shops.set(b.slug, { zones: b.delivery_zones ?? [], pickup: b.pickup_enabled === true, codes: b.codes ?? [], unavailable: b.delivery_unavailable === true });
         if (p === "/__mock/bump") versions.set(b.slug, (versions.get(b.slug) ?? 1) + 1);
@@ -475,6 +486,26 @@ export function createMockApi(opts: MockOptions = {}): { server: Server; stats: 
         orders.set(reference, { reference, host, slug, status: "pending", currency, amount_minor: total, items, discount_code: price.code, discount_minor: price.discount, delivery_name: price.name, delivery_fee_minor: price.fee, buyer: Object.fromEntries(Object.entries(by).filter(([, v]) => typeof v === "string")) as Record<string, string>, created_at: new Date().toISOString(), paid_at: null });
         if (idemKey) idem.set(`${slug}|${ip}|${idemKey}`, { sig, reference });
         return send(res, 201, { authorization_url: `https://checkout.paystack.com/${reference.slice(-8)}`, reference }, { "cache-control": "no-store" });
+      }
+
+      m = rest.match(/^sites\/([^/]+)\/orders\/track$/);
+      if (m) {
+        if (req.method !== "POST") return error(res, 405, "method_not_allowed", "Use POST.");
+        const slug = secureSlugOf(decodeURIComponent(m[1]).toLowerCase()); // secure hosts only
+        const ip = String(req.headers["x-luran-client-ip"] ?? "").trim();
+        if (!isIP(ip)) return error(res, 400, "invalid_request", "X-Luran-Client-Ip must be the visitor's IP address.");
+        if (!slug || (!readSite(slug) && !readBundle(slug))) return error(res, 404, "site_not_found", "No site is mapped to this host."); // published or not
+        if (!(req.headers["content-type"] ?? "").startsWith("application/json")) return error(res, 415, "unsupported_media_type", "Send application/json.");
+        let token: unknown;
+        try {
+          token = (JSON.parse(await readBody(req)) as { token?: unknown }).token;
+        } catch {
+          return error(res, 422, "invalid_json", "The request body is not valid JSON.");
+        }
+        const link = typeof token === "string" ? links.get(token) : undefined;
+        const o = link && !link.expired ? orders.get(link.reference) : undefined;
+        if (!o || o.slug !== slug) return error(res, 404, "order_not_found", "No order for that link."); // one body for every reason
+        return send(res, 200, { order: { reference: o.reference, status: o.status, stage: o.stage ?? null, stage_updated_at: o.stage_updated_at ?? null, paid_at: o.paid_at, currency: o.currency, amount_minor: o.amount_minor, discount_minor: o.discount_minor, delivery_name: o.delivery_name, delivery_fee_minor: o.delivery_fee_minor, items: o.items.map((i) => ({ name: i.name, qty: i.qty, unit_amount_minor: i.unit_amount_minor, line_amount_minor: i.line_amount_minor })) } }, { "cache-control": "no-store" });
       }
 
       return error(res, 404, "not_found", "Unknown route.");

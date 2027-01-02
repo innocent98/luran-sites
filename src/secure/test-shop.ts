@@ -45,12 +45,13 @@ export async function startShop() {
   const logs: string[] = [];
   const realFetch = globalThis.fetch;
   /** Set to answer (or break) the next calls to the API's checkout without the mock. */
-  const stub: { checkout: ((call: ApiCall) => Response) | null; quote: ((call: ApiCall) => Response) | null; beforeCheckout: (() => void) | null } = { checkout: null, quote: null, beforeCheckout: null };
+  const stub: { checkout: ((call: ApiCall) => Response) | null; quote: ((call: ApiCall) => Response) | null; track: ((call: ApiCall) => Response) | null; beforeCheckout: (() => void) | null } = { checkout: null, quote: null, track: null, beforeCheckout: null };
   globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
     const call: ApiCall = { url: String(input), method: init?.method ?? "GET", headers: Object.fromEntries(new Headers(init?.headers)), body: typeof init?.body === "string" ? init.body : "" };
     calls.push(call);
     if (stub.checkout && /\/checkout(\/return)?(\?|$)/.test(call.url)) return stub.checkout(call);
     if (stub.quote && call.url.endsWith("/checkout/quote")) return stub.quote(call);
+    if (stub.track && call.url.endsWith("/orders/track")) return stub.track(call);
     if (stub.beforeCheckout && call.method === "POST" && call.url.endsWith("/checkout")) stub.beforeCheckout();
     return realFetch(input, init);
   };
@@ -67,6 +68,7 @@ export async function startShop() {
     logs.length = 0;
     stub.checkout = null;
     stub.quote = null;
+    stub.track = null;
     stub.beforeCheckout = null;
     writeFileSync(boundFile, asWritten);
     delete (globalThis as { __lsCheckoutLimits?: unknown }).__lsCheckoutLimits;

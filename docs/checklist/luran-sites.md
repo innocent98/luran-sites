@@ -199,3 +199,12 @@ SOP: `docs/sop/site-checkout-part.md` ("Delivery, pickup and discount codes"). B
 - [ ] Renderer and real API together (staging, after the API's `checkout/quote` is deployed)
 - [ ] Redo the screenshots and HTTP captures in `docs/evidence/site-checkout-part/`
 - [x] Review fixes: address needed for a zone delivery; no Pay button at a total of 0; `delivery_unavailable`; quote limit 30 (renderer 40) (2026-12-31, mock API)
+
+## Module: Order tracking page (shop, slice C, task C4)
+SOP: `docs/sop/site_order_tracking_page.md`. Branch `feature/site-order-stages`, not pushed.
+
+- [x] `/_luran/order` on secure hosts only: the emailed `?t=` becomes a cookie and a clean address; read-only page with stage, items, totals; offline shops too (2026-12-31, mock API)
+- [x] nginx location that keeps the token out of the error log, with rehearsal checks for both logs (2026-12-31, written)
+- [ ] Edge rehearsal step 1d: first run is CI
+- [ ] Renderer and real API together (staging, after the API's `orders/track` is deployed); copy the nginx locations file and reload
+- [ ] SMTP provider click tracking off before order emails are switched on

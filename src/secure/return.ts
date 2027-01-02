@@ -18,7 +18,8 @@ const UNKNOWN_TITLE = "We could not check your order just now";
 
 type Order = { reference: string; status: OrderStatus; currency: string; amount_minor: number; items: { name: string; qty: number; line_amount_minor: number }[]; discount_minor?: number; delivery_name?: string; delivery_fee_minor?: number };
 
-function summary(order: Order): string {
+/** The lines and total of an order, as the API says them. The tracking page shows the same card. */
+export function summary(order: Order): string {
   if (!order.items.length) return "";
   const money = (minor: number) => esc(formatPrice({ amount: minor / 100, currency: order.currency }, "en"));
   const row = (label: string, value: string) => `<tr><td>${label}</td><td>${value}</td></tr>`;

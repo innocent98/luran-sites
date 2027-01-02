@@ -5,13 +5,14 @@
  *   GET and POST /_luran/checkout (secure host)   the page's figures: API `POST /public/sites/{host}/checkout/quote` (stores nothing)
  *   GET  /_luran/checkout/config   browser -> renderer -> API `GET  /public/sites/{host}/checkout/config`   -> { enabled, checkout_url? }
  *   GET  /_luran/checkout/status   browser -> renderer -> API `GET  /public/sites/{host}/checkout/return?reference=`   -> { order }
+ *   GET  /_luran/order (secure host)   src/secure/order.ts -> API `POST /public/sites/{host}/orders/track` { token }   -> { order }
  *
  * The contract is docs/fe-integration-guide-site-payments.md of the API repo (branch feature/site-payments-backend). Nothing the API
  * answers reaches the browser unchecked: only documented codes pass, and the messages are the guide's own words or our copies of them.
  * No buyer data is ever logged here.
  */
 import { clip } from "@/parts/logic";
-import { isReference, ORDER_STATUSES, safeCheckoutUrl, safePaystackUrl } from "@/parts/pay";
+import { isReference, ORDER_STATUSES, safeCheckoutUrl, safePaystackUrl, type OrderStatus } from "@/parts/pay";
 
 export type Reply = { status: number; body: unknown; retryAfter?: string };
 const fail = (status: number, code: string, message: string, extra: Partial<Reply> & { details?: unknown } = {}): Reply => ({
@@ -283,6 +284,44 @@ export function mapCheckoutReturn(status: number, body: unknown, retryAfter: str
   }
   if (status === 404) return fail(404, "order_not_found", "No order with that reference.");
   if (status === 429) return fail(429, "rate_limited", "Too many checks. Please wait a moment.", { retryAfter: String(Math.max(1, Math.min(300, Number(retryAfter) || 5))) });
+  return fail(502, "status_unavailable", "We could not check your order just now.");
+}
+
+// ---------------------------------------------------------------- the tracking page's order
+export const ORDER_STAGES = ["received", "packed", "shipped", "delivered", "cancelled"] as const;
+export type OrderStage = (typeof ORDER_STAGES)[number];
+export type TrackedOrder = {
+  reference: string;
+  status: OrderStatus;
+  stage: OrderStage | null;
+  stage_updated_at: string | null;
+  paid_at: string | null;
+  currency: string;
+  amount_minor: number;
+  discount_minor?: number;
+  delivery_name?: string;
+  delivery_fee_minor?: number;
+  items: { name: string; qty: number; unit_amount_minor: number; line_amount_minor: number }[];
+};
+
+/**
+ * `POST orders/track` answer -> reply. The order is read as the return page reads it (so nothing of a buyer passes), plus its stage.
+ * A link is "not valid" only when the API says so in its own codes: any other 404 (an API without the endpoint) is "try again".
+ */
+export function mapOrderTrack(status: number, body: unknown, retryAfter: string | null): Reply {
+  const o = record(body);
+  if (status === 200) {
+    const read = mapCheckoutReturn(200, body, null);
+    const sent = record(o.order);
+    const stage = sent.stage ?? null;
+    if (read.status === 200 && (stage === null || (ORDER_STAGES as readonly unknown[]).includes(stage))) {
+      const { order } = read.body as { order: object };
+      return { status: 200, body: { order: { ...order, stage, stage_updated_at: typeof sent.stage_updated_at === "string" ? clip(sent.stage_updated_at, 40) : null } } };
+    }
+  }
+  const code = record(o.error).code;
+  if (status === 404 && (code === "order_not_found" || code === "site_not_found")) return fail(404, "order_not_found", "This link is no longer valid.");
+  if (status === 429) return fail(429, "rate_limited", "Too many checks. Please wait a moment.", { retryAfter: String(Math.max(1, Math.min(300, Number(retryAfter) || 60))) });
   return fail(502, "status_unavailable", "We could not check your order just now.");
 }
 
