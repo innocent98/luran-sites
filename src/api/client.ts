@@ -171,7 +171,8 @@ export async function peekHost(host: string): Promise<Gate> {
 // ---------------------------------------------------------------- the secure address
 
 /** Which site a secure host belongs to. `offline`: there is a site, but it sells nothing now. */
-export type SecureGate = { kind: "secure"; siteId: string; publicHost: string; state: "published" | "offline" } | { kind: "not_found" };
+export type SignIn = { enabled: boolean; required: boolean };
+export type SecureGate = { kind: "secure"; siteId: string; publicHost: string; state: "published" | "offline"; signIn: SignIn } | { kind: "not_found" };
 
 type SecureEntry = { at: number; gate: SecureGate };
 const gs = globalThis as unknown as { __lsSecureGate?: Map<string, SecureEntry> };
@@ -193,7 +194,8 @@ async function callSecureHost(host: string): Promise<SecureGate> {
   const body = SecureHostResponse.safeParse(await res.json().catch(() => null));
   // `publicHost` becomes a Location header and the links of the page: a plain host name, never a `--secure` one or this one (a loop).
   if (!body.success || normalizeHost(body.data.publicHost) !== body.data.publicHost || !mayBeWebsite(body.data.publicHost) || body.data.publicHost === host) throw new UpstreamError("secure-host response failed validation");
-  return { kind: "secure", siteId: body.data.siteId, publicHost: body.data.publicHost, state: body.data.state };
+  const enabled = body.data.signIn?.enabled === true; // a requirement counts only while sign-in is on
+  return { kind: "secure", siteId: body.data.siteId, publicHost: body.data.publicHost, state: body.data.state, signIn: { enabled, required: enabled && body.data.signIn!.required } };
 }
 
 /** Like peekHost, for a secure host. Throws UpstreamError only when there is no copy to fall back on. */

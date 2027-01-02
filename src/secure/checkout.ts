@@ -7,21 +7,25 @@
  *   - nobody is sent to pay a total they were not shown: the form carries it, only to be COMPARED (by the API, and here when the page is
  *     drawn again), never used as a price; a page with no quote, or with nothing to pay, has no Pay button
  *   - a buyer's details go to the API in the order's body and back into this form, never into a quote, an address or a log
+ *   - on a shop with buyer sign-in (./sign-in.ts): the session is sent with the order, a shop that requires one shows the sign-in form
+ *     instead, and a session the API no longer knows is forgotten and said, with nothing ordered. The API enforces all of it itself
  */
 import { createHash, randomUUID } from "node:crypto";
 import type { BoundOffering } from "@/api/schema";
 import { CART_PROBLEMS, CHECKOUT_COPY, cleanCheckoutRequest, DELIVERY_CHOICE, DISCOUNT_CODE, IDEMPOTENCY_KEY, UNAVAILABLE, type Quote, type Reply } from "@/api/checkout";
-import { sendCheckout, sendQuote, visitor, type CheckoutOrder } from "@/api/checkout-handlers";
-import { readCapped } from "@/api/forms";
+import type { Account } from "@/api/account";
+import { askAccount, sendCheckout, sendQuote, visitor, type CheckoutOrder } from "@/api/checkout-handlers";
+import type { SignIn } from "@/api/client";
 import { formatPrice } from "@/parts/logic";
 import { BUYER_FIELDS, requestSignature, safePaystackUrl, serverFieldError, validateBuyer, type BuyerField } from "@/parts/pay";
-import { csrfCookie, csrfMatches, newCsrfToken, sameSecureOrigin } from "./csrf";
+import { csrfCookie, csrfMatches, newCsrfToken, readForm, saysOurs } from "./csrf";
 import { secureHeaders } from "./headers";
 import { esc } from "./page";
 import { findShop, htmlResponse, notFound } from "./respond";
+import { cartCookie, CART_COOKIE, clearCookie, readSession, SESSION_COOKIE } from "./session";
+import { ACCOUNT, signInPage, TRY_AGAIN } from "./sign-in";
 import { defaultTheme, type ShopTheme } from "./theme";
 
-const MAX_BYTES = 16 * 1024;
 const MAX_LINES = 40;
 const MAX_QTY = 50;
 const MAX_ITEMS_CHARS = 4000; // 40 entries of the longest id fit well inside
@@ -37,6 +41,7 @@ const CHECK_FIELDS = "Please check the highlighted fields.";
 const PRESS_AGAIN = "Press Pay now again in a few seconds."; // nothing here updates by itself
 /** The API says the total changed, and its quote still says what the form did. */
 const PRICE_WAIT = "Your total changed, and nothing was charged. Wait a minute, then press Pay now again to see the new total. If you have already paid, do not pay again.";
+const ENDED = "Your sign-in has ended. Sign in again to use your account.";
 
 // ---------------------------------------------------------------- the cart
 
@@ -123,9 +128,9 @@ const hiddenInputs = (pairs: [string, string][]) => pairs.map(([n, v]) => `<inpu
 const noticeLine = (text: string | undefined) => (text ? `<p class="notice error" role="alert">${esc(text)}</p>` : "");
 
 /** A checkout page and a fresh token for its form, set in the cookie of the same answer. */
-function checkoutPage(theme: ShopTheme, status: number, retryAfter: string | undefined, body: (token: string) => string): Response {
+function checkoutPage(theme: ShopTheme, status: number, retryAfter: string | undefined, body: (token: string) => string, cookies: string[] = []): Response {
   const token = newCsrfToken();
-  return htmlResponse(theme, status, { title: "Checkout", body: `<h1>Checkout</h1>\n${body(token)}` }, { "set-cookie": csrfCookie(token), ...(retryAfter ? { "retry-after": retryAfter } : {}) });
+  return htmlResponse(theme, status, { title: "Checkout", body: `<h1>Checkout</h1>\n${body(token)}` }, retryAfter ? { "retry-after": retryAfter } : {}, [csrfCookie(token), ...cookies]);
 }
 
 /** The quote's lines and figures, as the quote gives them. */
@@ -169,8 +174,24 @@ const SHOP_CLOSED: ReadonlySet<string> = new Set(["payments_not_configured", "pa
 // Before "Pay now" in the form, so that Enter in any field updates the total and never pays.
 const UPDATE_BUTTON = `<button class="button second" type="submit" name="action" value="update" formnovalidate>Update total</button>`;
 
+/**
+ * A signed-in buyer's address: one of the saved ones (a radio) or another in the box. What is typed in the box wins, so nobody's order
+ * goes to a saved address while they are looking at the one they typed.
+ */
+function savedAddresses(saved: string[], value: string, error: string | undefined, label: string): string {
+  const picked = saved.includes(value) ? value : "";
+  const radio = (v: string, text: string) => `<label class="choice"><input type="radio" name="saved" value="${esc(v)}"${picked === v ? " checked" : ""}><span>${text}</span></label>`;
+  return `<fieldset><legend>Saved addresses</legend>
+${[...saved.map((a) => radio(a, esc(a).replace(/\n/g, "<br>"))), radio("", "No saved address")].join("\n")}
+</fieldset>
+${field("address", picked ? "" : value, error, `${label}: or another one, used instead of a saved one`)}`;
+}
+
+const readOnlyEmail = (email: string) =>
+  `<label class="field" for="f-email"><span>Email address</span><input id="f-email" name="email" type="email" maxlength="254" readonly value="${esc(email)}"></label>`;
+
 /** The shop that can sell on this host right now. */
-type Selling = { host: string; theme: ShopTheme; offerings: BoundOffering[] };
+type Selling = { host: string; theme: ShopTheme; offerings: BoundOffering[]; signIn: SignIn };
 
 type Form = {
   cart: Cart;
@@ -183,14 +204,58 @@ type Form = {
   retryAfter?: string;
   /** Say so when the quote no longer agrees with what the form showed; `same` is what to say when it still does. */
   compare?: { shown: Shown; same?: string };
+  /** The buyer's session cookie, on a shop with sign-in. */
+  session: string | null;
+  /** The API has just said this session is over. */
+  ended?: boolean;
+  /** The API says this order needs a sign-in, whatever this renderer last heard. */
+  mustSignIn?: boolean;
+  /** Fill the empty fields from the account: a page the buyer has not typed into. */
+  prefill?: boolean;
 };
+
+/** The account behind the session: `ended` when the API no longer knows it, `unknown` when it cannot say. */
+async function lookUp(at: Selling, req: Request, session: string): Promise<Account | "ended" | "unknown"> {
+  const who = visitor(req, at.host, "account");
+  if ("stop" in who) return "unknown";
+  const reply = await askAccount(at.host, who.ip, session);
+  if (reply.status === 200) return (reply.body as { account: Account }).account;
+  return reply.status === 401 ? "ended" : "unknown";
+}
 
 /** The cart priced by the API (one quote), the buyer's choices and details, and the buttons. Without a quote there is nothing to pay. */
 async function formPage(at: Selling, req: Request, form: Form): Promise<Response> {
   const { theme } = at;
-  const { cart, values, errors = {} } = form;
-  let { status, notice, retryAfter, choice } = form;
+  const { cart, errors = {} } = form;
+  let { status, notice, retryAfter, choice, values } = form;
   const possibleCode = DISCOUNT_CODE.test(choice.code);
+
+  // Who is buying, before anything is drawn.
+  let account: Account | null = null;
+  let signed = false;
+  let ended = !!form.ended;
+  if (form.session) {
+    const found = await lookUp(at, req, form.session);
+    if (found === "ended") ended = true;
+    else if (found !== "unknown") {
+      account = found;
+      signed = true;
+    }
+    // Their own post still has the address the page showed. A fresh page does not, and must not quietly turn into a guest's.
+    else if (values.email) signed = true;
+    else return message(theme, 503, "Checkout", TRY_AGAIN);
+  }
+  const cookies = [...(at.signIn.enabled ? [cartCookie(cart.items)] : []), ...(ended ? [clearCookie(SESSION_COOKIE)] : [])];
+  if (ended && !notice) notice = ENDED;
+  if (!signed && (at.signIn.required || form.mustSignIn)) {
+    const title = "Sign in to check out";
+    return signInPage(theme, { status, title, notice: ended ? ENDED : form.mustSignIn || status === 401 ? CHECKOUT_COPY.sign_in_required : notice, cookies });
+  }
+  const saved = account?.addresses ?? [];
+  if (account) {
+    values = { ...values, email: account.email };
+    if (form.prefill) values = { ...values, name: values.name || account.name, phone: values.phone || account.phone, address: values.address || (saved[0] ?? "") };
+  }
 
   const who = visitor(req, at.host, "quote");
   const reply = "stop" in who ? who.stop : await sendQuote(at.host, who.ip, { items: cart.items, ...(choice.delivery ? { delivery: choice.delivery } : {}), ...(possibleCode ? { discount_code: choice.code } : {}) });
@@ -222,6 +287,17 @@ async function formPage(at: Selling, req: Request, form: Form): Promise<Response
   const zoned = !!quote?.delivery_options.length;
 
   const codeError = choice.code && (!possibleCode || quote?.discount_error) ? CHECKOUT_COPY.discount_error : undefined;
+  const addressLabel = zoned ? "Delivery address (needed for delivery)" : undefined;
+  const control = (f: BuyerField): string => {
+    if (f === "email" && signed) return readOnlyEmail(values.email);
+    if (f === "address" && saved.length) return savedAddresses(saved, values.address, errors.address, addressLabel ?? "Delivery address (optional)");
+    return field(f, values[f], errors[f], f === "address" ? addressLabel : undefined);
+  };
+  const whoIs = signed
+    ? `<p class="muted">Signed in as <strong>${esc(values.email)}</strong>. <a href="${ACCOUNT}">Your account</a></p>`
+    : at.signIn.enabled
+      ? `<p class="muted"><a href="/_luran/sign-in">Sign in</a> to use your saved details.</p>`
+      : "";
   return checkoutPage(theme, status, retryAfter, (token) => {
     const hidden: [string, string][] = [
       ["items", cart.items.map((i) => `${i.offering_id}:${i.qty}`).join(",")],
@@ -231,15 +307,16 @@ async function formPage(at: Selling, req: Request, form: Form): Promise<Response
     ];
     return `${noticeLine(notice)}
 ${quote ? summary(theme, quote) : ""}
+${whoIs}
 <form method="post" action="/_luran/checkout">
 ${hiddenInputs(hidden)}
 ${quote ? deliveryChoices(quote) : ""}
 ${codeField(choice.code, codeError)}
 ${UPDATE_BUTTON}
-${BUYER_FIELDS.map((f) => field(f, values[f], errors[f], f === "address" && zoned ? "Delivery address (needed for delivery)" : undefined)).join("\n")}
+${BUYER_FIELDS.map(control).join("\n")}
 ${!quote ? backLink(theme) : free ? "" : `<p class="muted">You pay the shop directly, on Paystack's secure page. We never see your card details.</p>\n<button class="button" type="submit">Pay now</button>`}
 </form>`;
-  });
+  }, cookies);
 }
 
 /**
@@ -266,7 +343,7 @@ async function sellingShop(rawHost: string): Promise<Response | Selling> {
   const { host, shop } = found;
   // Only a published bundle site takes payments.
   if (shop.state !== "published" || !shop.bundle) return closed(shop.theme);
-  return { host, theme: shop.theme, offerings: shop.bundle.bound.offerings };
+  return { host, theme: shop.theme, offerings: shop.bundle.bound.offerings, signIn: shop.signIn };
 }
 
 // ---------------------------------------------------------------- GET
@@ -276,7 +353,8 @@ export async function showCheckout(req: Request, rawHost: string): Promise<Respo
   if (at instanceof Response) return at;
   const cart = readCart(new URL(req.url).searchParams.getAll("items"), at.offerings);
   if ("problem" in cart) return cartProblem(at.theme, cart.problem);
-  return formPage(at, req, { cart, values: EMPTY, choice: NO_CHOICE, key: randomUUID(), status: 200 });
+  const session = at.signIn.enabled ? readSession(req.headers.get("cookie")) : null;
+  return formPage(at, req, { cart, values: EMPTY, choice: NO_CHOICE, key: randomUUID(), status: 200, session, prefill: true });
 }
 
 // ---------------------------------------------------------------- POST
@@ -299,30 +377,32 @@ export async function submitCheckout(req: Request, rawHost: string, { sleep = wa
   const at = await sellingShop(rawHost);
   if (at instanceof Response) return at;
   const { host, theme } = at;
-  if (!sameSecureOrigin(req.headers, host)) return message(theme, 403, "Checkout", REFUSED);
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/x-www-form-urlencoded")) return message(theme, 415, "Checkout", REFUSED);
-  const text = await readCapped(req, MAX_BYTES);
-  if (text === null) return message(theme, 413, "Checkout", CHECKOUT_COPY.payload_too_large);
+  const sent = await readForm(req, host);
+  if (typeof sent === "number") return message(theme, sent, "Checkout", sent === 413 ? CHECKOUT_COPY.payload_too_large : REFUSED);
 
-  const sent = new URLSearchParams(text);
   const cart = readCart(sent.getAll("items"), at.offerings);
   if ("problem" in cart) return cartProblem(theme, cart.problem);
-  const values = Object.fromEntries(BUYER_FIELDS.map((f) => [f, (sent.get(f) ?? "").replace(/\r\n?/g, "\n").trim()])) as Values;
+  const typed = (name: string) => (sent.get(name) ?? "").replace(/\r\n?/g, "\n").trim();
+  const values = Object.fromEntries(BUYER_FIELDS.map((f) => [f, typed(f)])) as Values;
+  values.address ||= typed("saved"); // the ticked saved address, unless another was typed
   const given = sent.get("key") ?? "";
   const key = IDEMPOTENCY_KEY.test(given) ? given : randomUUID();
   const choice = readChoice(sent);
   // What the buyer was shown. It is compared, never read as a price.
   const shown = readShown(sent);
-  const again = (status: number, extra: Partial<Form>) => formPage(at, req, { cart, values, choice, key, status, ...extra });
+  const session = at.signIn.enabled ? readSession(req.headers.get("cookie")) : null;
+  const again = (status: number, extra: Partial<Form>) => formPage(at, req, { cart, values, choice, key, status, session, ...extra });
 
   if (!csrfMatches(req.headers.get("cookie"), sent.get("csrf"))) {
     // What was typed comes back only when the browser says this post was our own page's: a form made elsewhere must not fill ours.
-    const ours = req.headers.get("sec-fetch-site") === "same-origin" || req.headers.get("origin") === `https://${host}`;
-    return again(403, ours ? { notice: STALE, compare: { shown } } : { values: EMPTY, choice: NO_CHOICE, notice: STALE });
+    const ours = saysOurs(req.headers, host);
+    return again(403, ours ? { notice: STALE, compare: { shown } } : { values: EMPTY, choice: NO_CHOICE, notice: STALE, prefill: true });
   }
   if (sent.get("action") === "update") return again(200, {});
+  if (at.signIn.required && !session) return again(401, {});
 
-  const checked = validateBuyer(values);
+  // A signed-in order carries the account's address (the API puts it there itself): the shown one is not the buyer's to correct.
+  const checked = validateBuyer(session ? { ...values, email: "signed-in@account.invalid" } : values);
   if (!checked.ok) return again(422, { errors: checked.errors, notice: CHECK_FIELDS, compare: { shown } });
   if (!shown) return again(409, { notice: CHECKOUT_COPY.price_changed });
   if (choice.code && !DISCOUNT_CODE.test(choice.code)) return again(422, { notice: CHECKOUT_COPY.invalid_discount_code });
@@ -330,13 +410,13 @@ export async function submitCheckout(req: Request, rawHost: string, { sleep = wa
   if ("stop" in who) return again(who.stop.status, { notice: errorOf(who.stop).message, retryAfter: who.stop.retryAfter, compare: { shown } });
 
   const order: CheckoutOrder = {
-    ...cleanCheckoutRequest({ items: cart.items, buyer: checked.buyer })!,
+    ...cleanCheckoutRequest({ items: cart.items, buyer: { ...checked.buyer, email: values.email } })!,
     ...(choice.delivery ? { delivery: choice.delivery } : {}),
     ...(choice.code ? { discount_code: choice.code } : {}),
     expected_total_minor: shown.total,
     expected_currency: shown.currency,
   };
-  const send = () => sendCheckout(host, who.ip, order, orderKey(key, order));
+  const send = () => sendCheckout(host, who.ip, order, orderKey(key, order), session);
   let reply = await send();
   // A double click: the browser shows the answer to the second request, while the first is still with Paystack. Wait for it.
   for (const ms of BUSY_WAITS_MS) {
@@ -347,10 +427,14 @@ export async function submitCheckout(req: Request, rawHost: string, { sleep = wa
 
   if (reply.status === 201) {
     const url = safePaystackUrl((reply.body as { authorization_url?: unknown }).authorization_url);
-    if (url) return new Response(null, { status: 303, headers: { ...secureHeaders(), location: url } });
+    // The cart is on its way to being paid: signing in later must not bring it back.
+    if (url) return new Response(null, { status: 303, headers: { ...secureHeaders(), location: url, ...(at.signIn.enabled ? { "set-cookie": clearCookie(CART_COOKIE) } : {}) } });
     return again(502, { notice: UNAVAILABLE, compare: { shown } });
   }
   const error = errorOf(reply);
+  // Nothing was ordered. What was typed stays on the page; a saved address stays only if the session does.
+  if (error.code === "session_expired") return again(401, { session: null, ended: true, notice: error.message });
+  if (error.code === "sign_in_required") return again(401, { session: null, mustSignIn: true });
   if (error.code === "checkout_in_progress") {
     const carried: [string, string][] = [
       ["items", cart.items.map((i) => `${i.offering_id}:${i.qty}`).join(",")],

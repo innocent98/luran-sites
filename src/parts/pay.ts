@@ -11,7 +11,7 @@ export type BuyerField = keyof Buyer;
 export const BUYER_FIELDS: readonly BuyerField[] = ["name", "phone", "email", "address", "note"];
 const MAX = { name: 120, phone: 40, email: 200, address: 500, note: 500 } as const;
 
-const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
+export const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 const PHONE_CHARS = /^[+0-9 ()\-.]+$/;
 
 /** What the buyer sees under a field. Plain words, no codes. */
@@ -65,9 +65,16 @@ const CHECKOUT_URL = /^https:\/\/([a-z0-9-]+)(?:\.[a-z0-9-]+)+\/_luran\/checkout
  * or ending `--secure`. Nothing else: no port, user, query or other path. The renderer's config route checks it and the browser checks
  * it again before navigating.
  */
-export function safeCheckoutUrl(u: unknown): string | null {
+export const safeCheckoutUrl = (u: unknown): string | null => secureAddress(CHECKOUT_URL, u);
+
+const ACCOUNT_URL = /^https:\/\/([a-z0-9-]+)(?:\.[a-z0-9-]+)+\/_luran\/account$/;
+
+/** Where "Your account" in the cart drawer may lead, or null: the same rule, for `https://<secure host>/_luran/account`. */
+export const safeAccountUrl = (u: unknown): string | null => secureAddress(ACCOUNT_URL, u);
+
+function secureAddress(shape: RegExp, u: unknown): string | null {
   if (typeof u !== "string" || u.length > 500) return null;
-  const label = CHECKOUT_URL.exec(u)?.[1];
+  const label = shape.exec(u)?.[1];
   return label && (label === "secure" || label.endsWith("--secure")) ? u : null;
 }
 

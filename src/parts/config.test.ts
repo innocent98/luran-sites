@@ -16,6 +16,14 @@ test("readConfig: an explicit false, or enabled with no usable secure address, t
   for (const unknown of [null, undefined, {}, [], "no", 0, { enabled: "false" }, { enabled: 0 }, { enabled: null }, { checkout_url: URL_OK }]) assert.deepEqual(readConfig(unknown), UNKNOWN, JSON.stringify(unknown));
 });
 
+test("readConfig: a shop with buyer sign-in also says where the account is; only a secure account address is taken", () => {
+  const account = "https://shop--secure.sites.test/_luran/account";
+  assert.deepEqual(readConfig({ enabled: true, checkout_url: URL_OK, account_url: account }), { enabled: true, checkoutUrl: URL_OK, accountUrl: account });
+  for (const bad of [null, "", "https://evil.test/_luran/account", "http://shop--secure.sites.test/_luran/account", URL_OK, `${account}?x=1`, "javascript:alert(1)", 5])
+    assert.deepEqual(readConfig({ enabled: true, checkout_url: URL_OK, account_url: bad }), { enabled: true, checkoutUrl: URL_OK }, String(bad));
+  assert.deepEqual(readConfig({ enabled: false, account_url: account }), OFF);
+});
+
 test("fetchCheckoutConfig: asks the renderer's own path and reads the answer", async () => {
   let seen = "";
   const f = (async (u: string) => ((seen = u), new Response(JSON.stringify({ enabled: false })))) as unknown as typeof fetch;

@@ -12,7 +12,7 @@
  * No buyer data is ever logged here.
  */
 import { clip } from "@/parts/logic";
-import { isReference, ORDER_STATUSES, safeCheckoutUrl, safePaystackUrl, type OrderStatus } from "@/parts/pay";
+import { isReference, ORDER_STATUSES, safeAccountUrl, safeCheckoutUrl, safePaystackUrl, type OrderStatus } from "@/parts/pay";
 
 export type Reply = { status: number; body: unknown; retryAfter?: string };
 const fail = (status: number, code: string, message: string, extra: Partial<Reply> & { details?: unknown } = {}): Reply => ({
@@ -92,6 +92,8 @@ export const CHECKOUT_COPY = {
   shop_not_found: "This shop is not available.",
   idempotency_key_reused: "Your cart changed. Please try paying again.",
   invalid_idempotency_key: "We could not send that. Please try again.",
+  sign_in_required: "This shop asks you to sign in before you order. Nothing was charged.",
+  session_expired: "Your sign-in has ended, and nothing was charged. Sign in again to use your account.",
 } as const;
 const CART_RULES: Record<string, string> = {
   invalid_quantity: CHECKOUT_COPY.invalid_quantity,
@@ -150,6 +152,8 @@ export function mapCheckoutCreate(status: number, body: unknown, retryAfter: str
     if (code === "idempotency_key_reused") return fail(422, code, CHECKOUT_COPY.idempotency_key_reused);
     if (code === "invalid_idempotency_key") return fail(422, code, CHECKOUT_COPY.invalid_idempotency_key);
   }
+  // Only these two: any other 401 is our own key being refused, which is not the buyer's business.
+  if (status === 401 && (code === "sign_in_required" || code === "session_expired")) return fail(401, code, CHECKOUT_COPY[code]);
   if (status === 409 && code === "checkout_in_progress") {
     // The first request is still talking to Paystack: the checkout page waits this long, then sends the same request again.
     const secs = Math.max(1, Math.min(10, Number(retryAfter) || 2));
@@ -327,15 +331,16 @@ export function mapOrderTrack(status: number, body: unknown, retryAfter: string 
 
 /**
  * `GET checkout/config` answer -> reply: `{ enabled }` and, for a shop that can sell, `checkout_url`, passed on only when it is a secure
- * address (`safeCheckoutUrl`); without one the cart has nowhere to go, so checkout is off. The API's `currency` and `mode_ok` are not
- * needed by any part and are not passed on.
+ * address (`safeCheckoutUrl`); without one the cart has nowhere to go, so checkout is off. `account_url` (a shop with buyer sign-in) is
+ * passed on the same way. The API's `currency` and `mode_ok` are not needed by any part and are not passed on.
  */
 export function mapCheckoutConfig(status: number, body: unknown, retryAfter: string | null): Reply {
   const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const code = ((o.error && typeof o.error === "object" ? (o.error as Record<string, unknown>).code : "") ?? "") as unknown;
   if (status === 200 && typeof o.enabled === "boolean") {
     const url = o.enabled ? safeCheckoutUrl(o.checkout_url) : null;
-    return { status: 200, body: url ? { enabled: true, checkout_url: url } : { enabled: false } };
+    const account = url ? safeAccountUrl(o.account_url) : null;
+    return { status: 200, body: url ? { enabled: true, checkout_url: url, ...(account ? { account_url: account } : {}) } : { enabled: false } };
   }
   if (status === 404 && code === "site_not_found") return fail(404, "shop_not_found", "This shop is not available.");
   if (status === 429) {

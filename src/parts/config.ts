@@ -5,9 +5,10 @@
  * Only an explicit `false` (or `true` with no address we may follow) hides the cart button, the drawer and the "Add to cart" buttons;
  * a failed or odd answer is "unknown" and the cart stays, asking again when "Checkout" is pressed.
  */
-import { safeCheckoutUrl } from "./pay";
+import { safeAccountUrl, safeCheckoutUrl } from "./pay";
 
-export type CheckoutConfig = { enabled: boolean; checkoutUrl: string | null };
+/** `accountUrl`: only for a shop with buyer sign-in. */
+export type CheckoutConfig = { enabled: boolean; checkoutUrl: string | null; accountUrl?: string };
 export const CONFIG_URL = "/_luran/checkout/config";
 const UNKNOWN: CheckoutConfig = { enabled: true, checkoutUrl: null };
 const OFF: CheckoutConfig = { enabled: false, checkoutUrl: null };
@@ -18,7 +19,9 @@ export function readConfig(body: unknown): CheckoutConfig {
   if (b.enabled === false) return OFF;
   if (b.enabled !== true) return UNKNOWN;
   const checkoutUrl = safeCheckoutUrl(b.checkout_url);
-  return checkoutUrl ? { enabled: true, checkoutUrl } : OFF;
+  if (!checkoutUrl) return OFF;
+  const accountUrl = safeAccountUrl(b.account_url);
+  return { enabled: true, checkoutUrl, ...(accountUrl ? { accountUrl } : {}) };
 }
 
 /** Asks the renderer once. A failure of any kind (404, 5xx, offline, odd body) is "unknown". */
@@ -35,6 +38,9 @@ let memo: Promise<CheckoutConfig> | null = null;
 const config = () => (memo ??= fetchCheckoutConfig());
 /** One request per page, shared by `<luran-checkout>` and `<luran-products>`. */
 export const checkoutEnabled = (): Promise<boolean> => config().then((c) => c.enabled);
+
+/** Where "Your account" leads, or null: a shop without buyer sign-in has none. */
+export const accountAddress = (): Promise<string | null> => config().then((c) => c.accountUrl ?? null);
 
 /** Where "Checkout" goes, or null. An answer that never came is asked for again, so one network blip does not strand the cart. */
 export async function checkoutAddress(): Promise<string | null> {

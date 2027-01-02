@@ -36,7 +36,10 @@ input,textarea,select{width:100%;font:inherit;color:inherit;background:#fff;bord
 textarea{min-height:5rem}
 input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#b42318}
 :focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-input[type="radio"]{width:auto;margin:0;padding:0;flex:none}
+input[type="radio"],input[type="checkbox"]{width:auto;margin:0;padding:0;flex:none}
+input[readonly]{background:#f1f0ec}
+h2{font-size:1.2rem;margin:32px 0 12px}
+h3{font-size:1.05rem;margin:0 0 4px}
 fieldset{border:0;margin:0 0 14px;padding:0}
 legend{font-weight:600;margin:0 0 4px;padding:0}
 .choice{display:flex;align-items:center;gap:10px;padding:8px 0}

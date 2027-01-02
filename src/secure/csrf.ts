@@ -3,7 +3,7 @@
  * does not say it came from anywhere but this secure host. Server only.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import type { Hdrs } from "@/api/forms";
+import { readCapped, type Hdrs } from "@/api/forms";
 
 export const CSRF_COOKIE = "__Host-luran_csrf";
 
@@ -48,3 +48,16 @@ export function sameSecureOrigin(h: Hdrs, host: string): boolean {
   const origin = h.get("origin");
   return origin === null || origin === "null" || origin === `https://${host}`;
 }
+
+const MAX_BYTES = 16 * 1024;
+
+/** The fields of a post to a secure page, or the status to refuse it with. The token (csrfMatches) is still the caller's to check. */
+export async function readForm(req: Request, host: string): Promise<URLSearchParams | 403 | 413 | 415> {
+  if (!sameSecureOrigin(req.headers, host)) return 403;
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/x-www-form-urlencoded")) return 415;
+  const text = await readCapped(req, MAX_BYTES);
+  return text === null ? 413 : new URLSearchParams(text);
+}
+
+/** Whether the browser itself says a post was our own page's: only then does what was typed come back after a failed token. */
+export const saysOurs = (h: Hdrs, host: string): boolean => h.get("sec-fetch-site") === "same-origin" || h.get("origin") === `https://${host}`;

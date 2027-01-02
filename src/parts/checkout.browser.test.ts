@@ -571,3 +571,24 @@ test("return page: the reference goes only to this site's status endpoint, never
   assert.equal(await o.page.evaluate(() => document.referrer), "");
   await close(o);
 });
+
+test("a shop with buyer sign-in has \"Your account\" in the drawer; one without, or with an odd address, does not", CHROME, async () => {
+  products = { body: SHOP };
+  const account = "https://ankara--secure.sites.test/_luran/account";
+  try {
+    for (const [account_url, links] of [[account, 1], [null, 0], ["https://evil.test/_luran/account", 0], ["javascript:alert(1)", 0]] as const) {
+      configReply = { body: { enabled: true, checkout_url: SECURE, account_url } };
+      const o = await open(`<luran-checkout></luran-checkout>`);
+      await o.page.waitForSelector("luran-checkout .lp-cart-btn");
+      await openCart(o.page);
+      const link = o.page.locator("luran-checkout a", { hasText: "Your account" });
+      assert.equal(await link.count(), links, String(account_url));
+      if (links) assert.equal(await link.getAttribute("href"), account);
+      assert.deepEqual(o.csp, []);
+      assert.equal(posts, 0);
+      await close(o);
+    }
+  } finally {
+    configReply = config();
+  }
+});

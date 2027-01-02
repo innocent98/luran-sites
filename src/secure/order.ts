@@ -46,7 +46,10 @@ function readOrderCookie(header: string | null): string | null {
   return null;
 }
 
-function day(iso: string | null): string {
+/** The headline and line for an order. Paid with no stage yet: paid before stages existed. */
+export const stageCopy = (order: Pick<TrackedOrder, "status" | "stage">) => (order.status !== "paid" ? NOT_PAID : STAGE[order.stage ?? "received"]);
+
+export function day(iso: string | null): string {
   const at = iso ? Date.parse(iso) : NaN;
   return Number.isNaN(at) ? "" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(at);
 }
@@ -96,6 +99,6 @@ export async function showOrder(req: Request, rawHost: string): Promise<Response
   if (reply.status === 404) return gone();
   if (reply.status !== 200) return unknown(reply.status, reply.retryAfter);
   const order = (reply.body as { order: TrackedOrder }).order;
-  const copy = order.status !== "paid" ? NOT_PAID : STAGE[order.stage ?? "received"]; // paid with no stage yet: paid before stages
+  const copy = stageCopy(order);
   return view(theme, { status: 200, title: copy.title, text: copy.text, order });
 }

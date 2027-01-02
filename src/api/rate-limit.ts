@@ -24,5 +24,7 @@ export function createLimiter(max: number, windowMs: number, maxKeys = 10_000): 
 }
 
 // Shared through globalThis like the gate cache: the route handlers are separate bundles in one Node process.
-const g = globalThis as unknown as { __lsCheckoutLimits?: { create: Limiter; quote: Limiter; status: Limiter; config: Limiter } };
-export const checkoutLimits = () => (g.__lsCheckoutLimits ??= { create: createLimiter(10, 60_000), quote: createLimiter(40, 60_000), status: createLimiter(60, 60_000), config: createLimiter(60, 60_000) });
+type Limits = { create: Limiter; quote: Limiter; status: Limiter; config: Limiter; signin: Limiter; account: Limiter };
+const g = globalThis as unknown as { __lsCheckoutLimits?: Limits };
+export const checkoutLimits = () =>
+  (g.__lsCheckoutLimits ??= { create: createLimiter(10, 60_000), quote: createLimiter(40, 60_000), status: createLimiter(60, 60_000), config: createLimiter(60, 60_000), signin: createLimiter(10, 60_000), account: createLimiter(60, 60_000) });

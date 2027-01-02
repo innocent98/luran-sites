@@ -11,6 +11,8 @@
 #   - the secure address (<slug>--secure.<domain>) goes through the sites vhost: the checkout page with its headers, and no tenant path;
 #   - an order tracking link (/_luran/order?t=) becomes a cookie and a clean address, and its token is in no log, also when the
 #     renderer is down;
+#   - signing in by emailed link works through the edge, and neither the link's token nor the session is in any log, also when the
+#     renderer is down;
 #   - inbound X-Luran-* / X-Renderer-Key never reach the renderer (a tiny echo upstream behind the same proxy include records them);
 #   - customer domains (luran-sites-custom.conf, the catch-all): a name with a certificate in customer-certs/ is served over TLS and
 #     reaches the renderer with that Host, plain http goes to https, the ACME challenge is answered, any other name gets nothing;
@@ -247,6 +249,65 @@ if grep -qF -e "$TOKEN" "$WORK/order-down.log"; then fail "the tracking token re
 sed 's#server 127.0.0.1:3100;#server renderer:3000;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
 start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
 echo "ok: the link became a cookie and a clean address, the order was shown, and no log holds the token"
+
+echo; echo "== 1e. buyer sign-in: ask for a link, open it, confirm; the token and the session are in no log"
+JAR="$WORK/signin.jar"
+EMAIL="rehearsal-buyer@example.test"
+browse() { secure_curl -c "$JAR" -b "$JAR" "$@"; }
+hidden() { sed -n "s/.*<input type=\"hidden\" name=\"$1\" value=\"\([^\"]*\)\">.*/\1/p" "$2" | head -1; }
+browse -o "$WORK/signin.html" "https://$SECURE_HOST/_luran/sign-in"
+code="$(browse -o "$WORK/signin-sent.html" -w '%{http_code}' --data-urlencode "email=$EMAIL" --data-urlencode "csrf=$(hidden csrf "$WORK/signin.html")" "https://$SECURE_HOST/_luran/sign-in" || true)"
+[ "$code" = "200" ] || fail "asking for a sign-in link answered '$code'"
+grep -qF "Check your email" "$WORK/signin-sent.html" || fail "asking for a link did not say to check the email"
+LINK="$(curl -sS --max-time 10 "http://127.0.0.1:$MOCK_PORT/__mock/mail" | node -e 'console.log(JSON.parse(require("fs").readFileSync(0,"utf8")).at(-1).token)')"
+code="$(browse -D "$WORK/link.raw" -o /dev/null -w '%{http_code}' "https://$SECURE_HOST/_luran/sign-in/confirm?t=$LINK" || true)"
+[ "$code" = "303" ] || fail "the sign-in link answered '$code', expected a 303"
+tr -d '\r' < "$WORK/link.raw" > "$WORK/link.headers"
+for header in \
+  "location: /_luran/sign-in/confirm" \
+  "set-cookie: __Host-luran_link=$LINK; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax" \
+  "referrer-policy: no-referrer" \
+  "cache-control: no-store"; do
+  grep -qixF "$header" "$WORK/link.headers" || { sed "s/$LINK/<token>/g" "$WORK/link.headers" >&2; fail "the sign-in link's answer is missing: ${header%%=*}"; }
+done
+browse -o "$WORK/confirm.html" "https://$SECURE_HOST/_luran/sign-in/confirm"
+grep -qF "Sign in as $EMAIL?" "$WORK/confirm.html" || fail "the confirm page does not name the address"
+if grep -qF -e "$LINK" "$WORK/confirm.html"; then fail "the sign-in token is written into the confirm page"; fi
+got="$(browse -o /dev/null -w '%{http_code} %{redirect_url}' --data-urlencode "csrf=$(hidden csrf "$WORK/confirm.html")" --data-urlencode "link=$(hidden link "$WORK/confirm.html")" "https://$SECURE_HOST/_luran/sign-in/confirm" || true)"
+[ "$got" = "303 https://$SECURE_HOST/_luran/account" ] || fail "confirming answered '$got', expected a 303 to the account page"
+SESSION="$(awk '$6 == "__Host-luran_session" { print $7 }' "$JAR")"
+[ "${#SESSION}" = "43" ] || fail "confirming left no session cookie"
+code="$(browse -o "$WORK/account.html" -w '%{http_code}' "https://$SECURE_HOST/_luran/account" || true)"
+[ "$code" = "200" ] || fail "the account page answered '$code' to the signed-in browser"
+grep -qF "Signed in as <strong>$EMAIL</strong>" "$WORK/account.html" || fail "the account page does not name the signed-in address"
+got="$(curl -sk -o /dev/null -w '%{http_code}' --connect-to ":443:127.0.0.1:$TLS_PORT" "https://store-fashion.$DOMAIN/_luran/sign-in/confirm?t=$LINK" || true)"
+[ "$got" = "404" ] || fail "the public host answered $got for the sign-in path, expected 404"
+secure_curl -o /dev/null "https://$SECURE_HOST/_luran/sign-in/confirm/?t=$LINK" || true
+docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.access.log > "$WORK/signin-access.log"
+docker exec "luran-reh-nginx-$ID" sh -c 'cat /var/log/nginx/luran-sites-staging.error.log /var/log/nginx/luran-sites-sign-in.error.log' > "$WORK/signin-error.log"
+docker logs "luran-reh-nginx-$ID" > "$WORK/signin-nginx.log" 2>&1
+docker logs "luran-reh-renderer-$ID" > "$WORK/signin-renderer.log" 2>&1
+grep -qF '"GET /_luran/sign-in/confirm"' "$WORK/signin-access.log" || fail "the sign-in link is not in the access log: the token check below would prove nothing"
+for log in signin-access signin-error signin-nginx signin-renderer; do
+  if grep -qF -e "$LINK" -e "$SESSION" -e "$EMAIL" "$WORK/$log.log"; then fail "a sign-in token, a session or the address is in $log.log"; fi
+done
+# The renderer is stopped (as in 1d): nginx writes an error line with the whole request, but not for the sign-in paths.
+sed 's#server 127.0.0.1:3100;#server renderer:9;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
+start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
+for link_path in /_luran/sign-in/confirm /_luran/sign-in/confirm/ /_luran/sign-in; do
+  got="$(secure_curl -o /dev/null -w '%{http_code}' -H "cookie: __Host-luran_session=$SESSION" "https://$SECURE_HOST$link_path?t=$LINK" || true)"
+  [ "$got" = "502" ] || fail "with no renderer $link_path answered $got, expected 502"
+done
+secure_curl -o /dev/null "https://$SECURE_HOST/control?marker=SIGNIN-CONTROL" || true
+docker exec "luran-reh-nginx-$ID" sh -c 'cat /var/log/nginx/luran-sites-staging.error.log /var/log/nginx/luran-sites-sign-in.error.log' > "$WORK/signin-down.log"
+docker exec "luran-reh-nginx-$ID" cat /var/log/nginx/luran-sites-staging.access.log > "$WORK/signin-down-access.log"
+grep -qF 'SIGNIN-CONTROL' "$WORK/signin-down.log" || fail "the control request left no error line with its query: the check below would prove nothing"
+for log in signin-down signin-down-access; do
+  if grep -qF -e "$LINK" -e "$SESSION" "$WORK/$log.log"; then fail "a sign-in token or session reached nginx's $log.log"; fi
+done
+sed 's#server 127.0.0.1:3100;#server renderer:3000;#' "$ROOT/deploy/edge/luran-sites-http.conf" > "$WORK/nginx/00-http.conf"
+start_nginx "luran-reh-nginx-$ID" "$ROOT/deploy/edge/luran-sites-proxy.conf"
+echo "ok: signed in by emailed link, and no log holds the token or the session"
 
 echo; echo "== 2. what the API stored: exactly ONE address, and it is the real peer (not forged, not nginx's, not the renderer's)"
 entries="$(curl -s "http://127.0.0.1:$MOCK_PORT/__mock/entries")"

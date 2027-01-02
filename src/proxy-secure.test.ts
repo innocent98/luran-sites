@@ -307,3 +307,25 @@ test("an offline shop is themed with the defaults and has no catalogue", async (
   assert.equal(shop.theme.name, "Shop");
   assert.equal(await loadSecureShop("nobody--secure.sites.test"), null);
 });
+
+test("sign-in and account paths are served only on secure hosts, offline shops too", async () => {
+  const pages: [string, string][] = [["/_luran/sign-in", "secure-sign-in"], ["/_luran/sign-in/confirm", "secure-confirm"], ["/_luran/account", "secure-account"]];
+  for (const [p, route] of pages) {
+    for (const host of [SECURE, "secure.moved-demo.example", "unpublished-demo--secure.sites.test", "suspended-abuse-demo--secure.sites.test"])
+      for (const method of ["GET", "HEAD", "POST"]) {
+        const r = await call(`${p}?t=${"a".repeat(43)}`, host, method);
+        assert.ok(rewrite(r).endsWith(`/lsb/${route}/${host}?t=${"a".repeat(43)}`), `${method} ${host}${p} ${rewrite(r)}`);
+        assertSecure(r, host);
+        assert.equal(r.headers.get("set-cookie"), null, "the route sets cookies, not the proxy");
+      }
+    const put = await call(p, SECURE, "PUT");
+    assert.equal(put.status, 405, p);
+    assert.equal(put.headers.get("allow"), "GET, HEAD, POST");
+    for (const host of [PUBLIC, "secure.com.ng", "secure.nobody.example", "nobody--secure.sites.test"]) {
+      const r = await call(p, host);
+      assert.ok(!rewrite(r).includes(route), `${host}${p} ${rewrite(r)}`);
+      assert.equal(r.status, 404, `${host}${p}`);
+    }
+    for (const extra of [`${p}/`, `${p}x`, `/lsb/${route}/${SECURE}`]) assert.equal((await call(extra)).status, 404, extra);
+  }
+});

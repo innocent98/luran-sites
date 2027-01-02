@@ -534,3 +534,22 @@ test("idempotency: checkout_in_progress comes back as 409 with a short Retry-Aft
   assert.equal((await send(cart(), KEY1)).status, 201);
   assert.equal((await orders()).length, 1);
 });
+
+// ---------------------------------------------------------------- buyer sign-in
+
+test("mapCheckoutCreate: a shop that wants a sign-in, and a sign-in that ended, are said; any other 401 is ours to fix, not the buyer's", () => {
+  for (const code of ["sign_in_required", "session_expired"] as const) {
+    const r = mapCheckoutCreate(401, { error: { code, message: "upstream words" } }, null);
+    assert.equal(r.status, 401);
+    assert.deepEqual(r.body, { error: { code, message: CHECKOUT_COPY[code] } });
+  }
+  assert.equal(mapCheckoutCreate(401, { error: { code: "unauthorized", message: "bad renderer key" } }, null).status, 502);
+});
+
+test("mapCheckoutConfig: the account address is passed on only when it is a secure one", () => {
+  const account_url = "https://shop--secure.sites.test/_luran/account";
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: true, checkout_url: SECURE_URL, account_url }, null).body, { enabled: true, checkout_url: SECURE_URL, account_url });
+  for (const bad of [null, "https://evil.test/_luran/account", "http://shop--secure.sites.test/_luran/account", SECURE_URL, 7])
+    assert.deepEqual(mapCheckoutConfig(200, { enabled: true, checkout_url: SECURE_URL, account_url: bad }, null).body, { enabled: true, checkout_url: SECURE_URL }, String(bad));
+  assert.deepEqual(mapCheckoutConfig(200, { enabled: false, account_url }, null).body, { enabled: false });
+});
